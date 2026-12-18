@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Freehand 学习营 · Agent Harness 入门</title>
+  <meta name="description" content="从工具循环、上下文管理到离线测试，以 Freehand 源码为例学习 Agent Harness。">
+  <meta name="theme-color" content="#faf9f4">
+  <link rel="icon" href="cat.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="art.js"></script>
+  <script defer src="lab.js"></script>
+  <script defer src="course.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header><div class="wrap bar">
+    <a class="brand" href="#home"><img src="cat.svg" width="42" height="42" alt="">Freehand</a>
+    <nav aria-label="主导航"></nav>
+    <div class="actions">
+      <button id="search" aria-label="搜索课程、术语和源码"></button>
+      <a class="github" href="https://github.com/microsoft/FreeHand" target="_blank"
+         rel="noopener noreferrer" aria-label="Freehand GitHub 项目" title="GitHub 项目">
+        <svg viewBox="0 0 16 16" width="23" height="23" aria-hidden="true">
+          <path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.39v-1.48
+          c-2.23.48-2.7-.94-2.7-.94-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83
+          .71 1.23 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15
+          -.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.7 7.7 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82
+          .44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.08-1.87 3.75-3.66 3.95.29.25.54.74.54 1.5v2.17
+          c0 .22.15.46.55.39A8 8 0 0 0 8 0z"/>
+        </svg>
+      </a>
+    </div>
+  </div></header>
+  <div class="wrap" id="warning" role="status"></div>
+  <main class="wrap" id="main" tabindex="-1">
+    <noscript>学习营需要启用 JavaScript。所有课程和演示文件均在本地。</noscript>
+  </main>
+  <footer class="wrap"><span>Freehand 学习营 · 基于 v0.1.5</span>
+    <span id="storage">学习进度保存在此浏览器</span>
+    <button id="export">导出学习记录 ↓</button>
+  </footer>
+  <dialog aria-label="站内搜索">
+    <form method="dialog"><input type="search" aria-label="输入关键词" placeholder="搜索课程、术语、文件或函数…" autofocus>
+      <button>关闭</button>
+    </form>
+    <div id="results"></div>
+  </dialog>
+</body>
+</html>
