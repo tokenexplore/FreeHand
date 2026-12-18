@@ -1,5 +1,10 @@
+// 中文导读｜界面语言适配：为界面文本和动态 DOM 提供中文翻译。
+// 主流程：建立翻译表 → 识别静态与动态节点 → 按当前语言替换 → 保留代码及用户内容。
+// 设计原因：界面翻译不能改变模型消息和代码内容；集中词表比在每个组件里散写翻译更容易核对。
 // UI chrome only. Messages, code, paths, terminal output and model/provider diagnostics are never translated.
+// 立即执行的初始化函数：建立独立作用域，避免临时变量污染全局。
 (() => {
+  // zh：检查当前页面是否为中文的函数；此处为 按字段组织的对象。
   const zh = {
     "Saved connections": "已保存的连接", "Connection name": "连接名称", "Service preset": "服务预设",
     "Context window": "上下文窗口", "Output token limit": "输出 Token 上限",
@@ -236,6 +241,7 @@
     "(no title)": "（无标题）",
   };
   // strings with a number or a name in them
+  // patterns：匹配模式；此处为 有序数组。
   const patterns = [
     [new RegExp("^(?:The files could not be restored: )?Cannot restore files: nested Git repository at "
       + "([\\s\\S]+)\\. The checkpoint does not contain its files or history\\. "
@@ -255,15 +261,27 @@
     [/^(\d+) files? changed$/, "$1 个文件有改动"], [/^(\d+) files?$/, "$1 个文件"],
     [/^Show (\d+) more$/, "再显示 $1 个"], [/^(\d+)m$/, "$1 分钟"], [/^(\d+)h$/, "$1 小时"],
   ];
+  // translate：translate；此处为 可重复调用的函数，函数体在调用时才执行。
+  // translate：在调用或事件触发时处理下方逻辑。 参数：source＝原始来源。
   const translate = (source) => {
+    // key：查找键；此处为 调用 source.trim 的结果。
     const key = source.trim();
+    // 按条件 zh[key] 选择处理路径；不满足时继续后续分支。
+    // 返回 zh[key]，本次函数调用到此结束。
     if (zh[key]) return zh[key];
+    // 逐项遍历 patterns；读取成员值。
+    // re：re；此处为 undefined（没有显式提供值）。 to：转为；此处为 undefined（没有显式提供值）。
+    // 按条件 re.test(key) 选择处理路径；不满足时继续后续分支。
+    // 返回 调用 key.replace 的结果，本次函数调用到此结束。
     for (const [re, to] of patterns) if (re.test(key)) return key.replace(re, to);
+    // 返回 null，本次函数调用到此结束。
     return null;
   };
+  // Object.assign：调用assign操作。
   Object.assign(zh, { "No conversations yet": "还没有会话", "No sessions yet": "还没有会话", "High": "高",
     "Medium": "中", "Low": "低", "Minimal": "最低", "Max": "最高", "Extra high": "极高" });
   // What a walk through every page in Chinese still found in English: page bodies, tooltips, the pickers.
+  // Object.assign：调用assign操作。
   Object.assign(zh, {
     "Context": "上下文", "Hide the sidebar": "隐藏侧栏", "Close the sidebar": "关闭侧栏",
     "Show the sidebar": "显示侧栏", "New conversation without a project": "新建不属于项目的会话",
@@ -337,6 +355,7 @@
     "Archived": "已归档", "Unarchived": "已取消归档", "Pinned to the top": "已置顶", "Unpinned": "已取消置顶",
   });
   // the first things a new person meets: connecting a model, and whether a folder is trusted
+  // Object.assign：调用assign操作。
   Object.assign(zh, {
     "Freehand talks to the model service you choose, with your own account or key.":
       "Freehand 直接连接你选择的模型服务，使用你自己的账户或密钥。",
@@ -356,6 +375,7 @@
       + "trust."]: "无论如何选择，命令都以你的权限运行：Freehand 没有沙箱。不信任的代码请放在容器中运行。",
     "Delete this session?": "删除这个会话？", "A title for this session.": "为这个会话起个标题。",
   });
+  // patterns.push：按顺序保存新项。
   patterns.push(
     [new RegExp("^(.+)\\nEither way, commands run with your permissions: Freehand has no sandbox\\. "
       + "Use a container for code you do not trust\\.$"),
@@ -365,6 +385,7 @@
      "“$1”\n它会被移到 Freehand 主目录的废纸篓，而不是被抹除。它改动过的文件保持原样。"],
   );
   // what the foot of the page says after an action (said with a capital)
+  // Object.assign：调用assign操作。
   Object.assign(zh, {
     "Archived: out of the list, and found by search": "已归档：不再显示在列表中，仍可通过搜索找到",
     "Back in the list": "已回到列表", "Pinned to the top of the list": "已置顶", "Restored": "已恢复",
@@ -386,6 +407,7 @@
     "Worktree created. New conversations here have an isolated working folder.":
       "工作树已创建，在这里新建的会话会使用独立的工作文件夹。",
   });
+  // patterns.push：按顺序保存新项。
   patterns.push(
     [/^(\d+) files? restored$/, "已恢复 $1 个文件"], [/^Reverted (\d+) files?$/, "已还原 $1 个文件"],
     [/^Model: (.+), for this new session$/, "模型：$1，用于这个新会话"],
@@ -406,6 +428,7 @@
     [/^(.+) in managed workspaces · (.+) disk space available$/, "托管工作空间占用 $1 · 磁盘可用 $2"],
   );
   // the settings window and the side panel, as redrawn: pages of grouped rows, a panel with tabs in its header
+  // Object.assign：调用assign操作。
   Object.assign(zh, {
     "Shortcuts": "快捷键", "Advanced": "高级", "Tools": "工具", "Data": "数据",
     "Progress updates": "进度汇报",
@@ -497,6 +520,7 @@
     "Close (Esc)": "关闭（Esc）", "Show": "显示", "Sort by": "排序",
     "View options and actions": "显示选项与操作", "Folder actions": "文件夹操作", "Filter this folder": "筛选当前文件夹",
   });
+  // patterns.push：按顺序保存新项。
   patterns.push(
     [/^(\d+)% left$/, "剩余 $1%"], [/^Resets in (.+)$/, "$1 后重置"], [/^(\d+)h limit$/, "$1 小时限额"],
     [/^(\d+)-day limit$/, "$1 天限额"], [/^Weekly limit$/, "每周限额"],
@@ -521,54 +545,106 @@
     [/^Not written yet\. Write (.+) and the model reads it at the start of every conversation\.$/,
       "尚未创建。写好 $1 后，模型会在每个会话开始时读取。"],
   );
+  // originals：originals；此处为 创建 WeakMap 实例。
   const originals = new WeakMap();
+  // language：language；此处为 文本 "en"。 scheduled：scheduled；此处为 false。
   let language = "en", scheduled = false;
   // the conversation itself is never translated, only the chrome around it (the welcome page, the folded work's
   // summaries, the footers of replies)
+  // excluded：excluded；此处为 "#log .say,#log .you,#log .step,code,pre,.math,textarea,.file-name,.commit-row," + 。
   const excluded = "#log .say,#log .you,#log .step,code,pre,.math,textarea,.file-name,.commit-row,"
     + ".palette-option,#title,.terminal-screen,.d-body,.diagnostic,.model-status,#next-question-text,.raw";
+  // roots：根目录；此处为 "#side,#head,#drawer,#dialog,dialog,.pop,#findbar,#dock,#notice,#toasts,.termdock,#。
   const roots = "#side,#head,#drawer,#dialog,dialog,.pop,#findbar,#dock,#notice,#toasts,.termdock,#log .welcome,"
     + "#log details.work > summary,#log .turn > summary,#log .retry-status,#log .transport-warning,"
     + "#log .foot,#log .ctx,#log .tag,#log .chip,#latest";
+  // 更新：在调用或事件触发时处理下方逻辑。
   function update() {
+    // 更新 scheduled；采用 false。
     scheduled = false;
+    // 逐项遍历 document.querySelectorAll(roots)；读取成员值。
+    // root：根目录或入口节点；此处为 undefined（没有显式提供值）。
     for (const root of document.querySelectorAll(roots)) {
+      // walker：walker；此处为 调用 document.createTreeWalker 的结果。
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      // 在 walker.nextNode() 成立期间持续处理；循环体负责推进状态。
       while (walker.nextNode()) {
+        // node：当前 DOM 节点；此处为 walker.currentNode。
         const node = walker.currentNode;
+        // 按条件 node.parentElement?.closest(excluded) 选择处理路径；不满足时继续后续分支。
+        // 跳过本次剩余处理，进入下一次循环。
         if (node.parentElement?.closest(excluded)) continue;
+        // source：原始来源；此处为 originals.get(node) || node.nodeValue。
         let source = originals.get(node) || node.nodeValue;
+        // 按条件 node.nodeValue !== source && node.nodeValue !== translate(source) 选择处理路径；不满足时继续后续分支。
+        // 更新 source；采用 node.nodeValue。
         if (node.nodeValue !== source && node.nodeValue !== translate(source)) source = node.nodeValue;
+        // translated：translated；此处为 调用 translate 的结果。
         const translated = translate(source);
+        // 按条件 !translated 选择处理路径；不满足时继续后续分支。
+        // 跳过本次剩余处理，进入下一次循环。
         if (!translated) continue;
+        // originals.set：更新映射或指定状态。
         originals.set(node, source);
+        // value：当前待处理的值；此处为 按 language === "zh" 选择候选值。
         const value = language === "zh" ? translated : source;
+        // 按条件 node.nodeValue !== value 选择处理路径；不满足时继续后续分支。
+        // 更新 node.nodeValue；采用 value。
         if (node.nodeValue !== value) node.nodeValue = value;
       }
+      // 逐项遍历 root.querySelectorAll("[placeholder],[aria-label],[title]")；读取成员值。
+      // node：当前 DOM 节点；此处为 undefined（没有显式提供值）。
       for (const node of root.querySelectorAll("[placeholder],[aria-label],[title]")) {
+        // 按条件 node.closest(excluded) 选择处理路径；不满足时继续后续分支。
+        // 跳过本次剩余处理，进入下一次循环。
         if (node.closest(excluded)) continue;
+        // 逐项遍历 ["placeholder", "aria-label", "title"]；读取成员值。
+        // key：查找键；此处为 undefined（没有显式提供值）。
         for (const key of ["placeholder", "aria-label", "title"]) {
+          // originalKey：原始键；此处为 "data-i18n-" + key。
           const originalKey = "data-i18n-" + key;
+          // now：当前时刻；此处为 调用 node.getAttribute 的结果。
           const now = node.getAttribute(key);
+          // original：操作前保留的原始对象；此处为 node.getAttribute(originalKey) || now。
           let original = node.getAttribute(originalKey) || now;
           // set anew by the page since (a tooltip that says what is current): that is the original now
+          // 按条件 now !== null && now !== original && now !== translate(original) 选择处理路径；不满足时继续后续分支。
+          // 更新 original；采用 now。
           if (now !== null && now !== original && now !== translate(original)) original = now;
           // a tooltip with a key in it ("Hide the sidebar (⌘B)") is found by pattern, as text is
+          // to：转为；此处为 按 original === null 选择候选值。
           const to = original === null ? null : translate(original);
+          // 按条件 !to 选择处理路径；不满足时继续后续分支。
+          // 按条件 node.hasAttribute(originalKey) 选择处理路径；不满足时继续后续分支。
+          // node.removeAttribute：移除不再适用的节点属性。
+          // 跳过本次剩余处理，进入下一次循环。
           if (!to) { if (node.hasAttribute(originalKey)) node.removeAttribute(originalKey); continue; }
+          // node.setAttribute：设置节点属性，供布局、交互或无障碍功能读取。
           node.setAttribute(originalKey, original);
+          // node.setAttribute：设置节点属性，供布局、交互或无障碍功能读取。
           node.setAttribute(key, language === "zh" ? to : original);
         }
       }
     }
   }
+  // observer：运行时事件观察函数；此处为 创建 MutationObserver 实例。
+  // 回调：在调用或事件触发时处理下方逻辑。
   const observer = new MutationObserver(() => {
+    // 按条件 !scheduled 选择处理路径；不满足时继续后续分支。
+    // 更新 scheduled；采用 true。
+    // requestAnimationFrame：把下一次绘制安排到浏览器帧周期。
     if (!scheduled) { scheduled = true; requestAnimationFrame(update); }
   });
+  // observer.observe：调用通知观察器操作。
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  // 更新 window.freehandLanguage；采用 可重复调用的函数，函数体在调用时才执行。
+  // 回调：在调用或事件触发时处理下方逻辑。 参数：value＝当前待处理的值。
   window.freehandLanguage = (value) => {
+    // 更新 language；采用 value。
     language = value;
+    // 更新 document.documentElement.lang；采用 按 value === "zh" 选择候选值。
     document.documentElement.lang = value === "zh" ? "zh-CN" : "en";
+    // update：调用更新操作。
     update();
   };
 })();

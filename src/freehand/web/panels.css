@@ -1,241 +1,454 @@
+/* 中文导读｜侧栏与终端样式：定义工作区菜单、终端停靠区、预览和侧边面板布局。 */
+/* 主流程：主布局提供容器 → 面板控制可见性与尺寸 → 窄屏覆盖停靠方式。 */
+/* 设计原因：侧栏样式独立于消息组件，减少工作台扩展时对对话排版的影响。 */
 /* The header's project controls, the side panel's tabs and the terminal drawer (panels.js). */
+/* 作用范围 .head-tools > .icon：此组规则共同控制该组件或状态的展示。 */
 .head-tools > .icon { width: 30px; height: 30px; flex: none; }
+/* 作用范围 .head-tools > .icon .i：此组规则共同控制该组件或状态的展示。 */
 .head-tools > .icon .i { width: 20px; height: 20px; }
+/* 作用范围 .head-tools > .icon[aria-pressed="true"], .head-tools > .icon.open：此组规则共同控制该组件或状态的展示。 */
 .head-tools > .icon[aria-pressed="true"], .head-tools > .icon.open { color: var(--ink); background: var(--press); }
+/* 作用范围 .head-tools > .icon:disabled：此组规则共同控制该组件或状态的展示。 */
 .head-tools > .icon:disabled { opacity: .4; cursor: default; background: none; }
+/* 作用范围 .workspace-overview：此组规则共同控制该组件或状态的展示。 */
 .workspace-overview { width: 280px; }
+/* 作用范围 .overview-row：此组规则共同控制该组件或状态的展示。 */
 .overview-row { display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%; }
+/* 作用范围 .overview-row .i：此组规则共同控制该组件或状态的展示。 */
 .overview-row .i { width: 16px; height: 16px; flex: none; }
+/* 作用范围 .overview-row .i:not(.file-type)：此组规则共同控制该组件或状态的展示。 */
 .overview-row .i:not(.file-type) { color: var(--muted); }
+/* 作用范围 .overview-row .menu-label：此组规则共同控制该组件或状态的展示。 */
 .overview-row .menu-label { flex: 1; min-width: 0; }
+/* 作用范围 .overview-hint：此组规则共同控制该组件或状态的展示。 */
 .overview-hint { color: var(--faint); font-size: 11px; max-width: 100px;
+  /* 限制溢出内容，必要时允许滚动而不撑破布局 */
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* 作用范围 #composer .bar .chip.branch：此组规则共同控制该组件或状态的展示。 */
 #composer .bar .chip.branch { max-width: 46%; display: inline-flex; align-items: center; gap: 5px; }
+/* 作用范围 #composer .bar .chip.branch span：此组规则共同控制该组件或状态的展示。 */
 #composer .bar .chip.branch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 作用范围 #composer .bar .chip.branch.worktree：此组规则共同控制该组件或状态的展示。 */
 #composer .bar .chip.branch.worktree { color: var(--violet);
+  /* border-color：调整此组件的对应视觉属性；实际取值见紧接的声明。 */
   border-color: color-mix(in srgb, var(--violet) 40%, transparent); }
+/* 作用范围 #composer .bar .chip.branch .i：此组规则共同控制该组件或状态的展示。 */
 #composer .bar .chip.branch .i { width: 13px; height: 13px; flex: none; }
 
 /* The side panel's tabs, in its header where a title would be: one segmented control, as the window's own */
+/* 作用范围 .drawer-tabs：此组规则共同控制该组件或状态的展示。 */
 .drawer-tabs { display: inline-flex; gap: 0; padding: 2px; border-radius: 9px; background: var(--fill);
+               /* 控制弹性伸缩比例与基础尺寸 */
                flex: none; overflow-x: auto; scrollbar-width: none; }
+/* 作用范围 .drawer-tabs[hidden]：此组规则共同控制该组件或状态的展示。 */
 .drawer-tabs[hidden] { display: none; }
+/* 作用范围 .drawer-tabs button：此组规则共同控制该组件或状态的展示。 */
 .drawer-tabs button { border: 0; background: none; color: var(--soft); font-size: 12.5px; padding: 4px 11px;
+                      /* 设置边角圆弧 */
                       border-radius: 7px; white-space: nowrap; cursor: pointer; line-height: 1.45; }
+/* 作用范围 .drawer-tabs button:hover：此组规则共同控制该组件或状态的展示。 */
 .drawer-tabs button:hover { color: var(--ink); }
+/* 作用范围 .drawer-tabs button.on：此组规则共同控制该组件或状态的展示。 */
 .drawer-tabs button.on { color: var(--ink); background: var(--thumb); font-weight: 500;
+                         /* 通过阴影区分浮层与底层内容 */
                          box-shadow: 0 1px 2px rgba(0, 0, 0, .1), 0 0 0 .5px rgba(0, 0, 0, .05); }
+/* 作用范围 #drawer.tabbed > header > h2：此组规则共同控制该组件或状态的展示。 */
 #drawer.tabbed > header > h2 { visibility: hidden; }
+/* 作用范围 #drawer > header > .drawer-back：此组规则共同控制该组件或状态的展示。 */
 #drawer > header > .drawer-back { margin-left: -6px; }
+/* 作用范围 #drawer-tools .icon.toggle[aria-pressed="true"]：此组规则共同控制该组件或状态的展示。 */
 #drawer-tools .icon.toggle[aria-pressed="true"] { background: var(--press); color: var(--ink); }
 
 /* the terminal drawer, under the conversation */
+/* 作用范围 .termdock：此组规则共同控制该组件或状态的展示。 */
 .termdock { --term-bg: #111113; --term-fg: #e4e4e7; flex: none; height: var(--term-height, 260px);
+            /* 选择布局模型，让容器里的元素按块、弹性盒或网格排列 */
             display: flex; flex-direction: column; border-top: 1px solid var(--hair); background: var(--term-bg);
+            /* 设置文字或 SVG currentColor 使用的前景色 */
             color: var(--term-fg); position: relative; min-height: 120px; }
+/* 作用范围 .termdock[hidden]：此组规则共同控制该组件或状态的展示。 */
 .termdock[hidden] { display: none; }
+/* 作用范围 .term-grip：此组规则共同控制该组件或状态的展示。 */
 .term-grip { position: absolute; top: -4px; left: 0; right: 0; height: 8px; cursor: row-resize; z-index: 2; }
+/* 作用范围 .term-bar：此组规则共同控制该组件或状态的展示。 */
 .term-bar { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid #26262b;
+            /* 建立文字大小层级 */
             font-size: 12px; flex: none; }
+/* 作用范围 .term-bar .grow：此组规则共同控制该组件或状态的展示。 */
 .term-bar .grow { flex: 1; }
+/* 作用范围 .term-bar button：此组规则共同控制该组件或状态的展示。 */
 .term-bar button { color: #a1a1aa; }
+/* 作用范围 .term-bar button:hover：此组规则共同控制该组件或状态的展示。 */
 .term-bar button:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+/* 作用范围 .term-bar .quiet：此组规则共同控制该组件或状态的展示。 */
 .term-bar .quiet { border: 0; background: none; padding: 4px 8px; border-radius: 6px; font-size: 12px;
+  /* 提示当前区域可以执行的鼠标操作 */
   cursor: pointer; }
+/* 作用范围 .term-tabs：此组规则共同控制该组件或状态的展示。 */
 .term-tabs { display: flex; gap: 2px; min-width: 0; overflow-x: auto; }
+/* 作用范围 .term-tab：此组规则共同控制该组件或状态的展示。 */
 .term-tab { display: inline-flex; align-items: center; border-radius: 6px; }
+/* 作用范围 .term-tab > button:first-child：此组规则共同控制该组件或状态的展示。 */
 .term-tab > button:first-child { border: 0; background: none; padding: 4px 4px 4px 9px; font-size: 12px;
+  /* 提示当前区域可以执行的鼠标操作 */
   cursor: pointer;
+                                 /* 控制空白和换行保留方式 */
                                  white-space: nowrap; }
+/* 作用范围 .term-tab .icon：此组规则共同控制该组件或状态的展示。 */
 .term-tab .icon { width: 20px; height: 20px; }
+/* 作用范围 .term-tab .icon .i：此组规则共同控制该组件或状态的展示。 */
 .term-tab .icon .i { width: 12px; height: 12px; }
+/* 作用范围 .term-tab.on：此组规则共同控制该组件或状态的展示。 */
 .term-tab.on { background: rgba(255, 255, 255, .09); }
+/* 作用范围 .term-tab.on > button:first-child：此组规则共同控制该组件或状态的展示。 */
 .term-tab.on > button:first-child { color: #fff; }
+/* 作用范围 .termdock .terminal-screen：此组规则共同控制该组件或状态的展示。 */
 .termdock .terminal-screen { flex: 1; min-height: 0; height: auto; max-height: none; resize: none; overflow: auto;
+            /* 安排组件与外部相邻元素的距离 */
             margin: 0; padding: 6px 10px; font: 12.5px/1.35 var(--mono); white-space: pre; background: var(--term-bg);
+            /* 设置文字或 SVG currentColor 使用的前景色 */
             color: var(--term-fg); border: 0; border-radius: 0; cursor: text; }
+/* 作用范围 .termdock .terminal-screen > div：此组规则共同控制该组件或状态的展示。 */
 .termdock .terminal-screen > div { min-height: 1.35em; }
+/* 作用范围 .termdock .terminal-screen .cursor：此组规则共同控制该组件或状态的展示。 */
 .termdock .terminal-screen .cursor { background: var(--term-fg); color: var(--term-bg); }
+/* 作用范围 .termdock:not(:focus-within) .terminal-screen .cursor：此组规则共同控制该组件或状态的展示。 */
 .termdock:not(:focus-within) .terminal-screen .cursor { background: none; color: inherit;
+            /* 提供不占布局空间的边线，常用来显示键盘焦点 */
             outline: 1px solid rgba(228, 228, 231, .6); outline-offset: -1px; }
+/* 作用范围 .term-input：此组规则共同控制该组件或状态的展示。 */
 .term-input { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+/* 作用范围 .term-status：此组规则共同控制该组件或状态的展示。 */
 .term-status { font-size: 11px; color: #71717a; padding: 2px 10px 4px; flex: none; white-space: nowrap;
+  /* 限制溢出内容，必要时允许滚动而不撑破布局 */
   overflow: hidden;
+               /* 为被裁切的单行文本添加省略提示 */
                text-overflow: ellipsis; }
 
 /* project scripts */
+/* 作用范围 dialog.scripts .script-list：此组规则共同控制该组件或状态的展示。 */
 dialog.scripts .script-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; padding: 2px;
+  /* 限制最大高度，为周围组件留出空间 */
   max-height: min(340px, 40dvh); overflow-y: auto; }
+/* 作用范围 dialog.scripts .script-row：此组规则共同控制该组件或状态的展示。 */
 dialog.scripts .script-row { display: grid; grid-template-columns: 150px 1fr auto 28px; gap: 8px; align-items: center; }
+/* 作用范围 dialog.scripts .script-row input:not([type])：此组规则共同控制该组件或状态的展示。 */
 dialog.scripts .script-row input:not([type]) { border: 1px solid var(--hair); border-radius: 6px; padding: 6px 8px;
+            /* 设置组件背景 */
             background: var(--bg); color: var(--ink); min-width: 0; font: inherit; }
+/* 作用范围 dialog.scripts .script-row input:not([type]) + input：此组规则共同控制该组件或状态的展示。 */
 dialog.scripts .script-row input:not([type]) + input { font-family: var(--mono); font-size: 12.5px; }
+/* 作用范围 dialog.scripts .setup：此组规则共同控制该组件或状态的展示。 */
 dialog.scripts .setup { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted);
+            /* 控制空白和换行保留方式 */
             white-space: nowrap; }
+/* 作用范围 dialog.scripts：此组规则共同控制该组件或状态的展示。 */
 dialog.scripts { padding: 18px 20px; overflow-y: auto; }
+/* 作用范围 dialog.scripts .row：此组规则共同控制该组件或状态的展示。 */
 dialog.scripts .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+/* 响应式条件 @media (max-width: 600px) ：在对应设备或偏好下覆盖基础样式。 */
 @media (max-width: 600px) {
+  /* 作用范围 dialog.scripts .script-row：此组规则共同控制该组件或状态的展示。 */
   dialog.scripts .script-row { grid-template-columns: minmax(0, 1fr) 28px;
+    /* border-bottom：调整此组件的对应视觉属性；实际取值见紧接的声明。 */
     border-bottom: 1px solid var(--hair); padding-bottom: 12px; }
+  /* 作用范围 dialog.scripts .script-row > input:nth-child(2)：此组规则共同控制该组件或状态的展示。 */
   dialog.scripts .script-row > input:nth-child(2) { grid-column: 1 / -1; }
+  /* 作用范围 dialog.scripts .script-row > .setup：此组规则共同控制该组件或状态的展示。 */
   dialog.scripts .script-row > .setup { grid-column: 1; }
+  /* 作用范围 dialog.scripts .script-row > .icon：此组规则共同控制该组件或状态的展示。 */
   dialog.scripts .script-row > .icon { grid-column: 2; grid-row: 1; }
 }
 
 /* settings pages drawn by the workbench, in the settings window */
+/* 作用范围 dialog.settings .workbench：此组规则共同控制该组件或状态的展示。 */
 dialog.settings .workbench { display: flex; flex-direction: column; gap: 12px; }
+/* 作用范围 dialog.stacked：此组规则共同控制该组件或状态的展示。 */
 dialog.stacked { z-index: 2; }
 
+/* 作用范围 #inbox .i：此组规则共同控制该组件或状态的展示。 */
 #inbox .i { width: 16px; height: 16px; }
 
 /* diffs: line numbers that take a comment, the file's own actions */
+/* 作用范围 .d-num：此组规则共同控制该组件或状态的展示。 */
 .d-num { width: 44px; flex: none; text-align: right; padding-right: 6px; color: var(--faint); user-select: none;
+         /* 提示当前区域可以执行的鼠标操作 */
          cursor: pointer; font-variant-numeric: tabular-nums; }
+/* 作用范围 .d-num:hover：此组规则共同控制该组件或状态的展示。 */
 .d-num:hover { color: var(--ink); background: var(--hover); }
+/* 作用范围 .d-num:hover::before：此组规则共同控制该组件或状态的展示。 */
 .d-num:hover::before { content: "💬 "; font-size: 10px; }
+/* 作用范围 .d-tools：此组规则共同控制该组件或状态的展示。 */
 .d-tools { display: flex; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--hair); }
+/* 作用范围 .d-tools .btn：此组规则共同控制该组件或状态的展示。 */
 .d-tools .btn { font-size: 12px; padding: 4px 10px; }
 
 /* a narrow window (a laptop split screen): the sidebar opens over the page from the header, as beside the side
    panel, so the conversation keeps the width */
+/* 响应式条件 @media (max-width: 1000px) and (min-width: 761px) ：在对应设备或偏好下覆盖基础样式。 */
 @media (max-width: 1000px) and (min-width: 761px) {
+  /* 作用范围 #app, #app.noside：此组规则共同控制该组件或状态的展示。 */
   #app, #app.noside { grid-template-columns: minmax(0, 1fr); }
+  /* 作用范围 #side, #app.noside #side：此组规则共同控制该组件或状态的展示。 */
   #side, #app.noside #side { display: flex; position: fixed; inset: 0 auto 0 0; width: 280px; z-index: 15;
+                             /* 在不重新安排文档流的情况下移动或缩放元素 */
                              transform: translateX(-100%); transition: transform .2s; }
+  /* 作用范围 #app.nav #side：此组规则共同控制该组件或状态的展示。 */
   #app.nav #side { transform: none; box-shadow: var(--shadow); }
+  /* 作用范围 #app.nav #scrim：此组规则共同控制该组件或状态的展示。 */
   #app.nav #scrim { display: block; }
+  /* 作用范围 #menu：此组规则共同控制该组件或状态的展示。 */
   #menu { display: inline-flex; }
+  /* 作用范围 .resize-side：此组规则共同控制该组件或状态的展示。 */
   .resize-side { display: none; }
+  /* 作用范围 .desktop.mac #head：此组规则共同控制该组件或状态的展示。 */
   .desktop.mac #head { padding-left: 84px; }
 }
 
 /* A document is the panel, not a card nested below a path and a second toolbar. */
+/* 作用范围 #app:has(#drawer.document-preview)：此组规则共同控制该组件或状态的展示。 */
 #app:has(#drawer.document-preview) { --drawer-width: 48vw; }
+/* 作用范围 #drawer.document-preview > header：此组规则共同控制该组件或状态的展示。 */
 #drawer.document-preview > header { padding: 0 8px; gap: 6px; min-height: 46px; flex-wrap: nowrap; }
+/* 作用范围 #drawer.document-preview #drawer-title, #drawer.document-preview > .drawer-tabs：此组规则共同控制该组件或状态的展示。 */
 #drawer.document-preview #drawer-title, #drawer.document-preview > .drawer-tabs { display: none; }
+/* 作用范围 #drawer.document-preview #drawer-tools：此组规则共同控制该组件或状态的展示。 */
 #drawer.document-preview #drawer-tools { flex: 1; min-width: 0; overflow: hidden; }
+/* 作用范围 #drawer.document-preview #drawer-close：此组规则共同控制该组件或状态的展示。 */
 #drawer.document-preview #drawer-close { flex: none; }
+/* 作用范围 #drawer.document-preview #drawer-body：此组规则共同控制该组件或状态的展示。 */
 #drawer.document-preview #drawer-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+/* 作用范围 .document-preview .file-tabs：此组规则共同控制该组件或状态的展示。 */
 .document-preview .file-tabs { display: flex; overflow-x: auto; flex: 1; min-width: 0; margin: 0; padding: 6px 0;
+  /* 统一相邻项目间距，避免分别维护每个子元素的外边距 */
   gap: 4px; scrollbar-width: thin; -webkit-app-region: no-drag; }
+/* 作用范围 .document-preview .file-tab：此组规则共同控制该组件或状态的展示。 */
 .document-preview .file-tab { display: flex; align-items: center; flex: none; color: var(--muted); border: 0;
+  /* 设置边角圆弧 */
   border-radius: 7px; max-width: min(280px, 70vw); height: 32px; }
+/* 作用范围 .document-preview .file-tab.current：此组规则共同控制该组件或状态的展示。 */
 .document-preview .file-tab.current { background: var(--hover); color: var(--ink); }
+/* 作用范围 .document-preview .tab-name：此组规则共同控制该组件或状态的展示。 */
 .document-preview .tab-name { display: flex; align-items: center; gap: 7px; min-width: 0;
+  /* 保留内容与边框之间的空间 */
   padding: 5px 6px 5px 9px; font-size: 12.5px; }
+/* 作用范围 .document-preview .tab-name .file-name：此组规则共同控制该组件或状态的展示。 */
 .document-preview .tab-name .file-name { overflow: hidden; text-overflow: ellipsis; }
+/* 作用范围 .document-preview .file-type：此组规则共同控制该组件或状态的展示。 */
 .document-preview .file-type { width: 16px; height: 16px; flex: none; }
+/* 作用范围 .document-preview .type-pdf：此组规则共同控制该组件或状态的展示。 */
 .document-preview .type-pdf { color: #e26065; }
+/* 作用范围 .document-preview .type-spreadsheet：此组规则共同控制该组件或状态的展示。 */
 .document-preview .type-spreadsheet { color: var(--ok); }
+/* 作用范围 .document-preview .file-tab > .icon：此组规则共同控制该组件或状态的展示。 */
 .document-preview .file-tab > .icon { width: 24px; height: 24px; margin-right: 3px; flex: none; font-size: 16px; }
+/* 作用范围 .preview-toolbar：此组规则共同控制该组件或状态的展示。 */
 .preview-toolbar { display: flex; flex: none; align-items: center; gap: 6px; min-width: 0;
+  /* 设置显示高度 */
   height: 42px; padding: 4px 10px; border-bottom: 1px solid var(--hair); }
+/* 作用范围 .preview-toolbar .icon：此组规则共同控制该组件或状态的展示。 */
 .preview-toolbar .icon { flex: none; width: 28px; height: 28px; color: var(--muted); }
+/* 作用范围 .preview-toolbar .icon .i：此组规则共同控制该组件或状态的展示。 */
 .preview-toolbar .icon .i { width: 16px; height: 16px; }
+/* 作用范围 .preview-breadcrumb：此组规则共同控制该组件或状态的展示。 */
 .preview-breadcrumb { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; font-size: 12px; }
+/* 作用范围 .preview-parent：此组规则共同控制该组件或状态的展示。 */
 .preview-parent { color: var(--muted); max-width: 32%; }
+/* 作用范围 .preview-parent, .preview-filename：此组规则共同控制该组件或状态的展示。 */
 .preview-parent, .preview-filename { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 作用范围 .preview-filename：此组规则共同控制该组件或状态的展示。 */
 .preview-filename { font-weight: 500; }
+/* 作用范围 .preview-separator：此组规则共同控制该组件或状态的展示。 */
 .preview-separator { color: var(--faint); flex: none; }
+/* 作用范围 .preview-toolbar .preview-tools：此组规则共同控制该组件或状态的展示。 */
 .preview-toolbar .preview-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 3px; margin: 0; }
+/* 作用范围 .preview-mode：此组规则共同控制该组件或状态的展示。 */
 .preview-mode { border: 0; background: none; padding: 5px 7px; font-size: 12px; color: var(--muted);
+  /* 设置边角圆弧 */
   border-radius: 5px; cursor: pointer; }
+/* 作用范围 .preview-mode:hover：此组规则共同控制该组件或状态的展示。 */
 .preview-mode:hover { background: var(--hover); color: var(--ink); }
+/* 作用范围 .preview-content：此组规则共同控制该组件或状态的展示。 */
 .preview-content { display: flex; flex: 1; min-height: 0; min-width: 0; overflow: hidden; background: var(--side); }
+/* 作用范围 .preview-content > .file-preview：此组规则共同控制该组件或状态的展示。 */
 .preview-content > .file-preview { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 20px 24px;
+  /* overscroll-behavior：调整此组件的对应视觉属性；实际取值见紧接的声明。 */
   overscroll-behavior: contain; }
+/* 作用范围 .preview-content > .file-preview[hidden]：此组规则共同控制该组件或状态的展示。 */
 .preview-content > .file-preview[hidden] { display: none; }
+/* 作用范围 .preview-content > :is(.pdf-document, .html-document)：此组规则共同控制该组件或状态的展示。 */
 .preview-content > :is(.pdf-document, .html-document) { display: flex; padding: 0; overflow: hidden; }
+/* 作用范围 #drawer :is(.preview-pdf, .preview-html)：此组规则共同控制该组件或状态的展示。 */
 #drawer :is(.preview-pdf, .preview-html) { display: block; flex: 1; min-height: 0; width: 100%; height: 100%;
+  /* 绘制组件边界 */
   border: 0; border-radius: 0; }
+/* 作用范围 #drawer .preview-html：此组规则共同控制该组件或状态的展示。 */
 #drawer .preview-html { background: white; color-scheme: light; }
+/* 作用范围 .preview-content .preview-markdown：此组规则共同控制该组件或状态的展示。 */
 .preview-content .preview-markdown { padding: 24px 28px; background: var(--bg); border-radius: 4px;
+  /* 通过阴影区分浮层与底层内容 */
   box-shadow: 0 2px 14px #0000000a; }
+/* 作用范围 .preview-content .preview-source .code：此组规则共同控制该组件或状态的展示。 */
 .preview-content .preview-source .code { margin-top: 0; }
+/* 作用范围 .preview-unavailable：此组规则共同控制该组件或状态的展示。 */
 .preview-unavailable { display: flex; flex-direction: column; align-items: center; text-align: center;
+  /* 限制最大宽度，避免文字行在宽屏上过长 */
   max-width: 420px; margin: min(12vh, 80px) auto; gap: 12px; }
+/* 作用范围 .preview-file-icon .i：此组规则共同控制该组件或状态的展示。 */
 .preview-file-icon .i { width: 40px; height: 40px; color: var(--muted); }
+/* 作用范围 .preview-unavailable h3：此组规则共同控制该组件或状态的展示。 */
 .preview-unavailable h3 { margin: 0; font-size: 15px; font-weight: 500; }
+/* 作用范围 .preview-unavailable .preview-error：此组规则共同控制该组件或状态的展示。 */
 .preview-unavailable .preview-error { margin: 0; padding: 0; border: 0; color: var(--muted);
+  /* 建立文字大小层级 */
   font-size: 13px; overflow-wrap: anywhere; }
+/* 作用范围 .preview-fallback-actions：此组规则共同控制该组件或状态的展示。 */
 .preview-fallback-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+/* 响应式条件 @media (max-width: 480px) ：在对应设备或偏好下覆盖基础样式。 */
 @media (max-width: 480px) {
+  /* 作用范围 .preview-parent, .preview-separator：此组规则共同控制该组件或状态的展示。 */
   .preview-parent, .preview-separator { display: none; }
+  /* 作用范围 .preview-content > .file-preview:not(.pdf-document, .html-document)：此组规则共同控制该组件或状态的展示。 */
   .preview-content > .file-preview:not(.pdf-document, .html-document) { padding: 14px; }
+  /* 作用范围 .preview-content .preview-markdown：此组规则共同控制该组件或状态的展示。 */
   .preview-content .preview-markdown { padding: 18px; }
 }
 
 /* an empty panel: what would be here, and how it gets here, in the middle of the space */
+/* 作用范围 .panel-empty：此组规则共同控制该组件或状态的展示。 */
 .panel-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+  /* 保留内容与边框之间的空间 */
   padding: 56px 24px 40px; margin: auto; max-width: 360px; }
+/* 作用范围 .panel-empty .mark：此组规则共同控制该组件或状态的展示。 */
 .panel-empty .mark { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px;
+  /* 设置边角圆弧 */
   border-radius: 12px; background: var(--fill); color: var(--muted); }
+/* 作用范围 .panel-empty .mark .i：此组规则共同控制该组件或状态的展示。 */
 .panel-empty .mark .i { width: 22px; height: 22px; stroke-width: 1.5; }
+/* 作用范围 .panel-empty h3：此组规则共同控制该组件或状态的展示。 */
 .panel-empty h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+/* 作用范围 .panel-empty p：此组规则共同控制该组件或状态的展示。 */
 .panel-empty p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+/* 作用范围 .panel-empty .actions：此组规则共同控制该组件或状态的展示。 */
 .panel-empty .actions { display: flex; gap: 8px; margin-top: 14px; }
+/* 作用范围 .panel-empty .btn：此组规则共同控制该组件或状态的展示。 */
 .panel-empty .btn { height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--fill);
+  /* 建立文字大小层级 */
   font-size: 13px; }
+/* 作用范围 .panel-empty .btn:hover：此组规则共同控制该组件或状态的展示。 */
 .panel-empty .btn:hover { background: var(--fill-strong); }
+/* 作用范围 .panel-empty .btn.ink：此组规则共同控制该组件或状态的展示。 */
 .panel-empty .btn.ink { background: var(--ink); color: var(--bg); }
+/* 作用范围 #drawer-body:has(> .panel-empty:only-child), #drawer-body .git-files:has(> .panel-empty)：此组规则共同控制该组件或状态的展示。 */
 #drawer-body:has(> .panel-empty:only-child), #drawer-body .git-files:has(> .panel-empty) { display: flex; }
+/* 作用范围 .git-files:has(> .panel-empty)：此组规则共同控制该组件或状态的展示。 */
 .git-files:has(> .panel-empty) { border: 0; }
 
 /* what changed, and the way to take it back */
+/* 作用范围 .d-summary：此组规则共同控制该组件或状态的展示。 */
 .d-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+/* 作用范围 .d-summary .lede：此组规则共同控制该组件或状态的展示。 */
 .d-summary .lede { margin: 0; }
+/* 作用范围 .d-summary .btn：此组规则共同控制该组件或状态的展示。 */
 .d-summary .btn { height: 28px; padding: 0 11px; border: 0; border-radius: 8px; background: var(--fill);
+  /* 建立文字大小层级 */
   font-size: 12.5px; flex: none; }
+/* 作用范围 .d-summary .btn:hover：此组规则共同控制该组件或状态的展示。 */
 .d-summary .btn:hover { background: var(--fill-strong); }
 
 /* Files: the path as steps back up, the options in the menu, the list as a list */
+/* 作用范围 .files-bar：此组规则共同控制该组件或状态的展示。 */
 .files-bar { flex-wrap: nowrap; justify-content: space-between; gap: 8px; }
+/* 作用范围 .wb-breadcrumb：此组规则共同控制该组件或状态的展示。 */
 .wb-breadcrumb { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; flex: 1; }
+/* 作用范围 .wb-breadcrumb .crumb：此组规则共同控制该组件或状态的展示。 */
 .wb-breadcrumb .crumb { border: 0; background: none; padding: 3px 6px; border-radius: 6px; font-size: 13px;
+  /* 设置字重以区分正文和强调信息 */
   font-weight: 500; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  /* 设置收缩下限；为零时允许长内容在布局里继续收缩 */
   min-width: 0; flex: 0 1 auto; }
+/* 作用范围 .wb-breadcrumb .crumb:hover:not(:disabled)：此组规则共同控制该组件或状态的展示。 */
 .wb-breadcrumb .crumb:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+/* 作用范围 .wb-breadcrumb .crumb:disabled：此组规则共同控制该组件或状态的展示。 */
 .wb-breadcrumb .crumb:disabled { opacity: 1; color: var(--ink); cursor: default; flex-shrink: 0; }
+/* 作用范围 .wb-breadcrumb .crumb-sep：此组规则共同控制该组件或状态的展示。 */
 .wb-breadcrumb .crumb-sep { color: var(--faint); font-size: 12px; flex: none; }
+/* 作用范围 #drawer .file-tree：此组规则共同控制该组件或状态的展示。 */
 #drawer .file-tree { border: 0; border-radius: 0; max-height: none; overflow: visible; margin: 0 -6px; }
+/* 作用范围 #drawer .file-row：此组规则共同控制该组件或状态的展示。 */
 #drawer .file-row { border-bottom: 0; border-radius: 7px; padding: 0 2px; }
+/* 作用范围 #drawer .file-row .file-name.btn：此组规则共同控制该组件或状态的展示。 */
 #drawer .file-row .file-name.btn { padding: 6px; }
 
 /* Git: the branch as a chip, the views as a segmented control */
+/* 作用范围 .git-heading：此组规则共同控制该组件或状态的展示。 */
 .git-heading { flex-wrap: nowrap; }
+/* 作用范围 .git-branch：此组规则共同控制该组件或状态的展示。 */
 .git-branch { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 13px; }
+/* 作用范围 .git-branch .i：此组规则共同控制该组件或状态的展示。 */
 .git-branch .i { width: 15px; height: 15px; color: var(--muted); }
+/* 作用范围 .git-branch b：此组规则共同控制该组件或状态的展示。 */
 .git-branch b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 作用范围 .git-sync：此组规则共同控制该组件或状态的展示。 */
 .git-sync { color: var(--muted); font-size: 12px; white-space: nowrap; }
+/* 作用范围 .workbench .wb-tabs：此组规则共同控制该组件或状态的展示。 */
 .workbench .wb-tabs { display: inline-flex; align-self: flex-start; gap: 0; padding: 2px; border: 0;
+  /* 设置边角圆弧 */
   border-radius: 9px; background: var(--fill); flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
+  /* scrollbar-width：调整此组件的对应视觉属性；实际取值见紧接的声明。 */
   scrollbar-width: none; }
+/* 作用范围 .workbench .wb-tabs .btn：此组规则共同控制该组件或状态的展示。 */
 .workbench .wb-tabs .btn { border: 0; background: none; color: var(--soft); padding: 3px 10px; border-radius: 7px;
+  /* 建立文字大小层级 */
   font-size: 12px; font-weight: 400; }
+/* 作用范围 .workbench .wb-tabs .btn.on：此组规则共同控制该组件或状态的展示。 */
 .workbench .wb-tabs .btn.on { background: var(--thumb); color: var(--ink); font-weight: 500;
+  /* 通过阴影区分浮层与底层内容 */
   box-shadow: 0 1px 2px rgba(0, 0, 0, .1), 0 0 0 .5px rgba(0, 0, 0, .05); }
 
 /* Preview: a browser's bar, then the page, edge to edge */
+/* 作用范围 #drawer-body:has(> .workbench[data-section="preview"])：此组规则共同控制该组件或状态的展示。 */
 #drawer-body:has(> .workbench[data-section="preview"]) { padding: 0; display: flex; flex-direction: column; }
+/* 作用范围 .workbench[data-section="preview"]：此组规则共同控制该组件或状态的展示。 */
 .workbench[data-section="preview"] { flex: 1; gap: 0; padding: 0; min-height: 0; }
+/* 作用范围 .preview-bar：此组规则共同控制该组件或状态的展示。 */
 .preview-bar { display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--hair);
+  /* 控制弹性伸缩比例与基础尺寸 */
   flex: none; }
+/* 作用范围 .preview-address：此组规则共同控制该组件或状态的展示。 */
 .preview-address { flex: 1; min-width: 0; height: 30px; padding: 0 12px; border: 1px solid transparent;
+  /* 设置边角圆弧 */
   border-radius: 8px; background: var(--fill); color: var(--ink); font: 13px/1 var(--sans); }
+/* 作用范围 .preview-address:focus：此组规则共同控制该组件或状态的展示。 */
 .preview-address:focus { outline: none; border-color: var(--muted); box-shadow: var(--ring); background: var(--bg); }
+/* 作用范围 .preview-devices：此组规则共同控制该组件或状态的展示。 */
 .preview-devices { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--fill); flex: none; }
+/* 作用范围 .preview-devices .icon：此组规则共同控制该组件或状态的展示。 */
 .preview-devices .icon { width: 26px; height: 24px; border-radius: 7px; }
+/* 作用范围 .preview-devices .icon[aria-pressed="true"]：此组规则共同控制该组件或状态的展示。 */
 .preview-devices .icon[aria-pressed="true"] { background: var(--thumb); color: var(--ink);
+  /* 通过阴影区分浮层与底层内容 */
   box-shadow: 0 1px 2px rgba(0, 0, 0, .1), 0 0 0 .5px rgba(0, 0, 0, .05); }
+/* 作用范围 .preview-stage：此组规则共同控制该组件或状态的展示。 */
 .preview-stage { flex: 1; min-height: 0; display: flex; background: var(--bg); }
+/* 作用范围 .preview-stage .dev-preview：此组规则共同控制该组件或状态的展示。 */
 .preview-stage .dev-preview { flex: 1; width: 100%; height: auto; min-height: 0; border: 0; border-radius: 0;
+  /* 安排组件与外部相邻元素的距离 */
   margin: 0; }
+/* 作用范围 .preview-stage.phone:has(> .dev-preview)：此组规则共同控制该组件或状态的展示。 */
 .preview-stage.phone:has(> .dev-preview) { background: var(--side); padding: 18px 0; justify-content: center; }
+/* 作用范围 .preview-stage.phone .dev-preview：此组规则共同控制该组件或状态的展示。 */
 .preview-stage.phone .dev-preview { flex: none; width: 390px; max-width: calc(100% - 24px); border-radius: 18px;
+  /* 通过阴影区分浮层与底层内容 */
   box-shadow: 0 0 0 1px var(--hair), 0 12px 32px -12px rgba(0, 0, 0, .25); }
+/* 作用范围 .preview-problem：此组规则共同控制该组件或状态的展示。 */
 .preview-problem { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--muted);
+  /* border-top：调整此组件的对应视觉属性；实际取值见紧接的声明。 */
   border-top: 1px solid var(--hair);
+  /* 控制弹性伸缩比例与基础尺寸 */
   flex: none; }
+/* 作用范围 .preview-problem:empty：此组规则共同控制该组件或状态的展示。 */
 .preview-problem:empty { display: none; }
+/* 作用范围 .preview-stage:has(> .panel-empty) + .preview-problem:not(:empty)：此组规则共同控制该组件或状态的展示。 */
 .preview-stage:has(> .panel-empty) + .preview-problem:not(:empty) { color: var(--red); }

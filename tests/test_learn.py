@@ -57,3 +57,46 @@ def test_learn_offline(chrome_binary):
         assert not page.exceptions and not page.console_errors
     finally:
         page.close()
+
+
+def test_learn_architecture_covers_sources_and_supports_navigation(chrome_binary):
+    root = Path(__file__).resolve().parents[1]
+    source_root = root / "src" / "freehand"
+    code_types = {".py", ".js", ".css", ".html", ".sh"}
+    expected = sorted(p.relative_to(source_root).as_posix() for p in source_root.rglob("*")
+                      if p.suffix in code_types)
+    page = CDPPage(chrome_binary)
+    try:
+        page.call("Page.navigate", {"url": (root / "docs" / "learn" / "index.html").as_uri()})
+        page.wait_for("!!document.querySelector('nav a[href=\"#architecture\"]')")
+        assert page.eval("moduleNotes.map(m => m.path).sort()") == expected
+        assert page.eval("moduleNotes.every(m => m.role && m.flow && m.why)")
+        assert page.eval("architectureGuides.every(g => g.files.every(p => moduleNotes.some(m => m.path === p)))")
+        assert page.eval("moduleNotes.every(m => moduleLayers.filter(layer => layer[2](m)).length === 1)")
+
+        page.eval("document.querySelector('nav a[href=\"#architecture\"]').click()")
+        page.wait_for("!!document.querySelector('.module-directory')")
+        assert page.eval("document.querySelectorAll('.module-list a').length") == len(expected)
+        page.eval("document.querySelector('a[href=\"#architecture/module-runtime-agent-py\"]').click()")
+        page.wait_for("document.querySelector('.guide-article h2')?.textContent === 'Agent 核心循环'")
+        assert "call_model" in page.eval("document.querySelector('.guide-article').textContent")
+
+        page.eval("location.hash = '#architecture/memory'")
+        page.wait_for("!!document.querySelector('.architecture-flow')")
+        assert "相同前缀" in page.eval("document.querySelector('.guide-article').textContent")
+        page.eval("document.querySelector('#search').click()")
+        page.eval("""const input = document.querySelector('dialog input');
+                     input.value = 'compaction.py';
+                     input.dispatchEvent(new Event('input', {bubbles: true}))""")
+        page.eval("document.querySelector('#results a[href=\"#architecture/module-runtime-compaction-py\"]').click()")
+        page.wait_for("document.querySelector('.guide-article h2')?.textContent === '可选上下文摘要'")
+
+        page.call("Emulation.setDeviceMetricsOverride", {
+            "width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": False,
+        })
+        page.eval("location.hash = '#architecture'")
+        page.wait_for("!!document.querySelector('.module-directory')")
+        assert page.eval("document.documentElement.scrollWidth <= innerWidth")
+        assert not page.exceptions and not page.console_errors
+    finally:
+        page.close()

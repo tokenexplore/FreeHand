@@ -1,189 +1,361 @@
+/* 中文导读｜文件与设置样式：定义文件树、编辑器、Git 状态和配置表单的视觉规则。 */
+/* 主流程：组件类名匹配 workbench.js 节点 → 继承主题变量 → 根据状态类控制选中、错误和禁用样式。 */
+/* 设计原因：视觉状态由类名表达，不需要在每次交互时拼接一大段内联样式。 */
+/* 作用范围 .workbench-nav：此组规则共同控制该组件或状态的展示。 */
 .workbench-nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--hair); }
+/* 作用范围 .workbench-nav .btn：此组规则共同控制该组件或状态的展示。 */
 .workbench-nav .btn { flex: 1; padding: 5px 7px; font-size: 12px; white-space: nowrap; }
+/* 作用范围 .workbench-nav .on：此组规则共同控制该组件或状态的展示。 */
 .workbench-nav .on { background: var(--ink); color: var(--bg); }
+/* 作用范围 .workbench：此组规则共同控制该组件或状态的展示。 */
 .workbench { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-bottom: 24px; }
+/* 作用范围 .workbench h3：此组规则共同控制该组件或状态的展示。 */
 .workbench h3 { margin: 8px 0 0; font-size: 15px; }
+/* 作用范围 .workbench p：此组规则共同控制该组件或状态的展示。 */
 .workbench p { margin: 0; line-height: 1.55; }
+/* 作用范围 .workbench select, #drawer-tools select：此组规则共同控制该组件或状态的展示。 */
 .workbench select, #drawer-tools select { color: var(--ink); background-color: var(--raised);
+  /* 绘制组件边界 */
   border: 1px solid var(--hair); border-radius: 6px; padding: 6px 26px 6px 8px; max-width: 100%; font-size: 12px; }
+/* 作用范围 .wb-row：此组规则共同控制该组件或状态的展示。 */
 .wb-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+/* 作用范围 .wb-tabs：此组规则共同控制该组件或状态的展示。 */
 .wb-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--hair); padding-bottom: 10px; }
+/* 作用范围 .wb-tabs .btn：此组规则共同控制该组件或状态的展示。 */
 .wb-tabs .btn { border-color: transparent; background: none; color: var(--muted); font-weight: 400;
+  /* 保留内容与边框之间的空间 */
   padding: 5px 9px; font-size: 12px; }
+/* 作用范围 .wb-tabs .btn:hover, .wb-tabs .on：此组规则共同控制该组件或状态的展示。 */
 .wb-tabs .btn:hover, .wb-tabs .on { background: var(--hover); color: var(--ink); }
+/* 作用范围 .git-heading：此组规则共同控制该组件或状态的展示。 */
 .git-heading { justify-content: space-between; }
+/* 作用范围 .git-options：此组规则共同控制该组件或状态的展示。 */
 .git-options { border-color: transparent; font-size: 12px; color: var(--muted); }
+/* 作用范围 .git-content：此组规则共同控制该组件或状态的展示。 */
 .git-content { display: flex; flex-direction: column; gap: 12px; }
+/* 作用范围 .git-content > .btn：此组规则共同控制该组件或状态的展示。 */
 .git-content > .btn { align-self: flex-end; }
+/* 作用范围 .git-selection[hidden]：此组规则共同控制该组件或状态的展示。 */
 .git-selection[hidden] { display: none; }
+/* 作用范围 .git-files > .lede：此组规则共同控制该组件或状态的展示。 */
 .git-files > .lede { padding: 16px; }
+/* 作用范围 .git-content .wb-review：此组规则共同控制该组件或状态的展示。 */
 .git-content .wb-review { padding-top: 0; }
+/* 作用范围 .git-content .wb-review .wb-row > p：此组规则共同控制该组件或状态的展示。 */
 .git-content .wb-review .wb-row > p { margin-right: auto; font-size: 12px; }
+/* 作用范围 .git-content .wb-review .btn：此组规则共同控制该组件或状态的展示。 */
 .git-content .wb-review .btn { font-size: 12px; padding: 4px 8px; }
+/* 作用范围 .wb-field：此组规则共同控制该组件或状态的展示。 */
 .wb-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+/* 作用范围 .wb-field input, .wb-field textarea：此组规则共同控制该组件或状态的展示。 */
 .wb-field input, .wb-field textarea { width: 100%; min-width: 0; border: 1px solid var(--hair); border-radius: 6px;
+  /* 保留内容与边框之间的空间 */
   padding: 9px; font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); }
+/* 作用范围 .wb-field textarea：此组规则共同控制该组件或状态的展示。 */
 .wb-field textarea { min-height: 95px; resize: vertical; font-family: var(--mono); }
+/* 作用范围 .wb-error：此组规则共同控制该组件或状态的展示。 */
 .wb-error { color: var(--bad, #b42318); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 作用范围 .wb-summary：此组规则共同控制该组件或状态的展示。 */
 .wb-summary { font-weight: 600; }
+/* 作用范围 .wb-breadcrumb：此组规则共同控制该组件或状态的展示。 */
 .wb-breadcrumb { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* 作用范围 .wb-breadcrumb code, .wb-path：此组规则共同控制该组件或状态的展示。 */
 .wb-breadcrumb code, .wb-path { overflow-wrap: anywhere; font-size: 12px; color: var(--muted); }
+/* 作用范围 .file-tree, .git-files：此组规则共同控制该组件或状态的展示。 */
 .file-tree, .git-files { border: 1px solid var(--hair); border-radius: 8px; overflow: auto; max-height: 40vh; }
+/* 作用范围 .file-row：此组规则共同控制该组件或状态的展示。 */
 .file-row { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-bottom: 1px solid var(--hair); }
+/* 作用范围 .file-row:last-child：此组规则共同控制该组件或状态的展示。 */
 .file-row:last-child { border-bottom: 0; }
+/* 作用范围 .file-row:hover：此组规则共同控制该组件或状态的展示。 */
 .file-row:hover { background: var(--hover); }
+/* 作用范围 .file-row.selected：此组规则共同控制该组件或状态的展示。 */
 .file-row.selected { background: var(--press); }
 /* a file is a name with its kind beside it, read from the left, as a file browser has it */
+/* 作用范围 .file-row .file-name.btn：此组规则共同控制该组件或状态的展示。 */
 .file-row .file-name.btn { justify-content: flex-start; gap: 9px; padding: 5px 6px; font: 400 13px/1.4 var(--sans);
+  /* 设置文字或 SVG currentColor 使用的前景色 */
   color: var(--ink); }
+/* 作用范围 .file-row .file-name .i：此组规则共同控制该组件或状态的展示。 */
 .file-row .file-name .i { width: 15px; height: 15px; color: var(--muted); }
+/* 作用范围 .file-row .file-name.folder .i：此组规则共同控制该组件或状态的展示。 */
 .file-row .file-name.folder .i { color: var(--violet); }
+/* 作用范围 .file-row .file-name span：此组规则共同控制该组件或状态的展示。 */
 .file-row .file-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 作用范围 .file-row .sub：此组规则共同控制该组件或状态的展示。 */
 .file-row .sub { color: var(--faint); font-variant-numeric: tabular-nums; }
+/* 作用范围 .file-row .row-more：此组规则共同控制该组件或状态的展示。 */
 .file-row .row-more { width: 26px; height: 26px; visibility: hidden; }
+/* 作用范围 .file-row:hover .row-more, .file-row:focus-within .row-more, .file-row.selected */
+/* .row-more：此组规则共同控制该组件或状态的展示。 */
 .file-row:hover .row-more, .file-row:focus-within .row-more, .file-row.selected .row-more { visibility: visible; }
+/* 响应式条件 @media (hover: none) ：在对应设备或偏好下覆盖基础样式。 */
 @media (hover: none) { .file-row .row-more { visibility: visible; } }
+/* 作用范围 .file-tree > .empty：此组规则共同控制该组件或状态的展示。 */
 .file-tree > .empty { padding: 14px; margin: 0; }
+/* 作用范围 .wb-filter：此组规则共同控制该组件或状态的展示。 */
 .wb-filter { width: 100%; padding: 6px 10px; border: 1px solid var(--hair); border-radius: 8px; background: var(--bg);
+  /* 设置文字或 SVG currentColor 使用的前景色 */
   color: var(--ink); font-size: 13px; }
+/* 作用范围 .wb-filter:focus：此组规则共同控制该组件或状态的展示。 */
 .wb-filter:focus { outline: none; border-color: var(--muted); box-shadow: var(--ring); }
+/* 作用范围 .wb-breadcrumb .icon：此组规则共同控制该组件或状态的展示。 */
 .wb-breadcrumb .icon { width: 26px; height: 26px; }
+/* 作用范围 .file-row .file-name, .git-files .file-name：此组规则共同控制该组件或状态的展示。 */
 .file-row .file-name, .git-files .file-name { border: 0; background: transparent; text-align: left; min-width: 0;
+  /* 控制弹性伸缩比例与基础尺寸 */
   flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 12px; }
+/* 作用范围 .file-row .sub：此组规则共同控制该组件或状态的展示。 */
 .file-row .sub { font-size: 11px; white-space: nowrap; }
+/* 作用范围 .git-files .wb-row：此组规则共同控制该组件或状态的展示。 */
 .git-files .wb-row { flex-wrap: nowrap; padding: 5px 8px; border-bottom: 1px solid var(--hair); }
+/* 作用范围 .git-patch, .git-history：此组规则共同控制该组件或状态的展示。 */
 .git-patch, .git-history { white-space: pre; overflow: auto; font-size: 12px; line-height: 1.6; background: var(--side);
+  /* 保留内容与边框之间的空间 */
   padding: 12px; border: 1px solid var(--hair); border-radius: 8px; max-height: 55vh; tab-size: 4; }
+/* 作用范围 .wb-review：此组规则共同控制该组件或状态的展示。 */
 .wb-review { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; }
+/* 作用范围 .terminal-screen：此组规则共同控制该组件或状态的展示。 */
 .terminal-screen { min-height: 320px; height: 45vh; max-height: 75vh; resize: vertical; overflow: auto; margin: 0;
+  /* 设置组件背景 */
   background: #101318; color: #e6edf3; border: 1px solid #38404c; border-radius: 8px; padding: 10px;
+  /* font：调整此组件的对应视觉属性；实际取值见紧接的声明。 */
   font: 13px/19px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; cursor: text; tab-size: 8; }
+/* 作用范围 .terminal-screen:focus：此组规则共同控制该组件或状态的展示。 */
 .terminal-screen:focus { outline: 2px solid #618eef; outline-offset: 2px; }
+/* 作用范围 .preview-pdf, .dev-preview：此组规则共同控制该组件或状态的展示。 */
 .preview-pdf, .dev-preview { width: 100%; height: 70vh; border: 1px solid var(--hair); border-radius: 8px;
+  /* 设置组件背景 */
   background: white; max-width: 100%; }
+/* 作用范围 .dev-preview：此组规则共同控制该组件或状态的展示。 */
 .dev-preview { min-height: 400px; margin: 0 auto; }
+/* 作用范围 .data-table：此组规则共同控制该组件或状态的展示。 */
 .data-table { border-collapse: collapse; font-size: 12px; white-space: pre-wrap; width: max-content; min-width: 100%; }
+/* 作用范围 .data-table td, .data-table th：此组规则共同控制该组件或状态的展示。 */
 .data-table td, .data-table th { padding: 6px 10px; border: 1px solid var(--hair); text-align: left; max-width: 360px;
+  /* 允许过长内容在必要时折行 */
   overflow-wrap: anywhere; }
+/* 作用范围 .data-table th：此组规则共同控制该组件或状态的展示。 */
 .data-table th { position: sticky; top: 0; background: var(--side); font-weight: 600; }
+/* 作用范围 .wb-card：此组规则共同控制该组件或状态的展示。 */
 .wb-card { border: 1px solid var(--hair); border-radius: 8px; padding: 12px; display: flex;
+  /* 选择弹性项目的排列方向 */
   flex-direction: column; gap: 8px; }
+/* 作用范围 .workbench progress：此组规则共同控制该组件或状态的展示。 */
 .workbench progress { width: 100%; accent-color: var(--ink); }
+/* 作用范围 .workbench .card：此组规则共同控制该组件或状态的展示。 */
 .workbench .card { flex-wrap: wrap; gap: 8px; }
+/* 作用范围 .appearance-row：此组规则共同控制该组件或状态的展示。 */
 .appearance-row { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  /* 设置高度下限 */
   min-height: 48px; border-bottom: 1px solid var(--hair); font-size: 13px; }
+/* 作用范围 .appearance-row select, .appearance-row input：此组规则共同控制该组件或状态的展示。 */
 .appearance-row select, .appearance-row input { width: 150px; flex: none; padding: 7px 10px;
+  /* 绘制组件边界 */
   border: 1px solid var(--hair); border-radius: 7px; color: var(--ink); background-color: var(--raised);
+  /* font：调整此组件的对应视觉属性；实际取值见紧接的声明。 */
   font: inherit; }
+/* 作用范围 .appearance-row select：此组规则共同控制该组件或状态的展示。 */
 .appearance-row select { padding-right: 28px; }
+/* 作用范围 .shortcut-settings：此组规则共同控制该组件或状态的展示。 */
 .shortcut-settings { margin-top: 12px; }
+/* 作用范围 .shortcut-settings summary：此组规则共同控制该组件或状态的展示。 */
 .shortcut-settings summary { padding: 10px 0; cursor: pointer; font-size: 13px; font-weight: 500; }
+/* 作用范围 .shortcut-settings > p：此组规则共同控制该组件或状态的展示。 */
 .shortcut-settings > p { font-size: 12px; color: var(--muted); }
+/* 作用范围 .shortcut-settings > .btn：此组规则共同控制该组件或状态的展示。 */
 .shortcut-settings > .btn { margin-top: 14px; }
+/* 响应式条件 @media (max-width: 420px) ：在对应设备或偏好下覆盖基础样式。 */
 @media (max-width: 420px) { .appearance-row select, .appearance-row input { width: 120px; } }
+/* 作用范围 .draft-storage-status：此组规则共同控制该组件或状态的展示。 */
 .draft-storage-status { display: block; color: #b42318; background: #fff1ed; border: 1px solid #f0c4b8;
+  /* 保留内容与边框之间的空间 */
   padding: 8px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 8px; text-align: left; }
+/* 作用范围 .draft-storage-status[hidden]：此组规则共同控制该组件或状态的展示。 */
 .draft-storage-status[hidden] { display: none; }
 :root { --user-font-size: 14px; }
+/* 作用范围 #input, #log .say, #log .user：此组规则共同控制该组件或状态的展示。 */
 #input, #log .say, #log .user { font-size: var(--user-font-size); }
 :root[data-font="mono"] #input, :root[data-font="mono"] #log .say { font-family: ui-monospace, monospace; }
 :root[data-font="serif"] #input, :root[data-font="serif"] #log .say { font-family: Georgia, "Songti SC", serif; }
 :root[data-density="compact"] #sessions .row { padding-top: 3px; padding-bottom: 3px; }
 :root[data-density="compact"] .workbench { gap: 8px; }
 :root[data-density="compact"] #log > .user, :root[data-density="compact"] #log > .assistant { margin-top: 14px; }
+/* 响应式条件 @media (max-width: 600px) ：在对应设备或偏好下覆盖基础样式。 */
 @media (max-width: 600px) {
+  /* 作用范围 .workbench .wb-row > .btn：此组规则共同控制该组件或状态的展示。 */
   .workbench .wb-row > .btn { flex-grow: 1; }
+  /* 作用范围 #drawer-tools select：此组规则共同控制该组件或状态的展示。 */
   #drawer-tools select { max-width: 140px; }
+  /* 作用范围 .terminal-screen：此组规则共同控制该组件或状态的展示。 */
   .terminal-screen { font-size: 12px; }
 }
 /* Git changes: names left-aligned with a coloured status, the open file marked */
+/* 作用范围 .git-files .file-name：此组规则共同控制该组件或状态的展示。 */
 .git-files .file-name { justify-content: flex-start; gap: 8px; }
+/* 作用范围 .git-files .wb-row.on：此组规则共同控制该组件或状态的展示。 */
 .git-files .wb-row.on { background: var(--side); }
+/* 作用范围 .git-st：此组规则共同控制该组件或状态的展示。 */
 .git-st { font: 600 11px/1 var(--mono); min-width: 1.6em; text-align: center; padding: 2px 4px; border-radius: 4px;
+  /* 设置文字或 SVG currentColor 使用的前景色 */
   color: var(--muted); background: var(--hover); }
+/* 作用范围 .git-st.st-M：此组规则共同控制该组件或状态的展示。 */
 .git-st.st-M { color: #b7791f; } .git-st.st-A, .git-st.st-U { color: #15803d; } .git-st.st-D { color: #b42318; }
+/* 作用范围 .git-st.st-R：此组规则共同控制该组件或状态的展示。 */
 .git-st.st-R { color: #2563eb; }
+/* 作用范围 .git-unchecked：此组规则共同控制该组件或状态的展示。 */
 .git-unchecked { margin-left: auto; font-size: 11px; color: var(--muted, #6b7280); white-space: nowrap; }
+/* 作用范围 .git-patch.diff：此组规则共同控制该组件或状态的展示。 */
 .git-patch.diff { padding: 0; background: var(--bg); }
+/* 作用范围 .workbench .fine-print：此组规则共同控制该组件或状态的展示。 */
 .workbench .fine-print { font-size: 11.5px; color: var(--faint); }
+/* 作用范围 .workbench .usage-empty：此组规则共同控制该组件或状态的展示。 */
 .workbench .usage-empty { padding: 18px 0; text-align: center; color: var(--faint); border: 1px dashed var(--hair);
+  /* 设置边角圆弧 */
   border-radius: 10px; }
 /* Activity: a row per conversation, kept and changed in place. Its state on the left, what it is and how far it
    has got in the middle, its clock on the right and a stop under it while the row is pointed at; rows parted by
    hairlines, nothing boxed */
+/* 作用范围 .act-bar：此组规则共同控制该组件或状态的展示。 */
 .act-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* 作用范围 .act-bar .act-all：此组规则共同控制该组件或状态的展示。 */
 .act-bar .act-all { margin-left: auto; font-size: 12px; padding: 3px 10px; }
+/* 作用范围 .act-bar .act-all[hidden]：此组规则共同控制该组件或状态的展示。 */
 .act-bar .act-all[hidden] { display: none; }
+/* 作用范围 .workbench .act-tabs：此组规则共同控制该组件或状态的展示。 */
 .workbench .act-tabs { padding: 3px; border-radius: 999px; background: var(--fill); }
+/* 作用范围 .workbench .act-tabs .btn：此组规则共同控制该组件或状态的展示。 */
 .workbench .act-tabs .btn { height: 26px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; }
+/* 作用范围 .act-tabs .count：此组规则共同控制该组件或状态的展示。 */
 .act-tabs .count { margin-left: 6px; min-width: 16px; padding: 0 5px; border-radius: 999px; font-size: 10.5px;
+  /* 给多行文字留出足够行距 */
   line-height: 16px; text-align: center; color: var(--muted); background: var(--fill-strong);
+  /* font-variant-numeric：调整此组件的对应视觉属性；实际取值见紧接的声明。 */
   font-variant-numeric: tabular-nums; }
+/* 作用范围 .act-tabs .on .count：此组规则共同控制该组件或状态的展示。 */
 .act-tabs .on .count { color: var(--ink); }
+/* 作用范围 .act-tabs .count:empty：此组规则共同控制该组件或状态的展示。 */
 .act-tabs .count:empty { display: none; }
+/* 作用范围 .act-list：此组规则共同控制该组件或状态的展示。 */
 .act-list { display: flex; flex-direction: column; margin-top: 14px; }
+/* 作用范围 .act-card：此组规则共同控制该组件或状态的展示。 */
 .act-card { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto;
+  /* grid-template-areas：调整此组件的对应视觉属性；实际取值见紧接的声明。 */
   grid-template-areas: "dot main side" "dot main actions"; column-gap: 12px; row-gap: 4px; align-items: start;
+  /* 保留内容与边框之间的空间 */
   padding: 13px 12px; border-radius: 12px; cursor: pointer; overflow: hidden;
+  /* 让指定属性变化平滑过渡 */
   transition: background .12s, opacity .2s, transform .2s, height .24s ease, padding .24s ease; }
+/* 作用范围 .act-card + .act-card::before：此组规则共同控制该组件或状态的展示。 */
 .act-card + .act-card::before { content: ""; position: absolute; top: 0; left: 38px; right: 12px; height: 1px;
+  /* 设置组件背景 */
   background: var(--hair); }
+/* 作用范围 .act-card:hover：此组规则共同控制该组件或状态的展示。 */
 .act-card:hover { background: var(--hover); }
+/* 作用范围 .act-card:hover::before, .act-card:hover + .act-card::before：此组规则共同控制该组件或状态的展示。 */
 .act-card:hover::before, .act-card:hover + .act-card::before { opacity: 0; }
+/* 作用范围 .act-card:focus-visible：此组规则共同控制该组件或状态的展示。 */
 .act-card:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* 作用范围 .act-card.entering：此组规则共同控制该组件或状态的展示。 */
 .act-card.entering { animation: rise-in .22s var(--ease, ease) both; }
+/* 作用范围 .act-card.leaving：此组规则共同控制该组件或状态的展示。 */
 .act-card.leaving { opacity: 0; transform: translateX(12px); padding-top: 0; padding-bottom: 0; pointer-events: none; }
 /* state: the sidebar's dots, the same, so a conversation reads alike in both places: working in the logo's colours
    flowing, finished while you were elsewhere green, failed red */
+/* 作用范围 .act-dot：此组规则共同控制该组件或状态的展示。 */
 .act-dot { grid-area: dot; justify-self: center; width: 9px; height: 9px; margin-top: 5px; border-radius: 50%;
+  /* 设置组件背景 */
   background: var(--hair); }
+/* 作用范围 .act-dot.working：此组规则共同控制该组件或状态的展示。 */
 .act-dot.working { background: linear-gradient(135deg, #ffc42e, #ff8a2a, #ff4a4a, #ff4d8d, #d43dd0, #7a4dff, #3a78ff,
   #22c3f3); background-size: 200% 200%; animation: flow 2.6s ease-in-out infinite alternate; }
+/* 作用范围 .act-dot.unread：此组规则共同控制该组件或状态的展示。 */
 .act-dot.unread { background: var(--ok); }
+/* 作用范围 .act-dot.failed：此组规则共同控制该组件或状态的展示。 */
 .act-dot.failed { background: var(--red); }
+/* 作用范围 .act-main：此组规则共同控制该组件或状态的展示。 */
 .act-main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+/* 作用范围 .act-title：此组规则共同控制该组件或状态的展示。 */
 .act-title { font-size: 13.5px; font-weight: 500; line-height: 1.35; color: var(--ink); overflow: hidden;
+  /* 为被裁切的单行文本添加省略提示 */
   text-overflow: ellipsis; white-space: nowrap; }
+/* 作用范围 .act-sub：此组规则共同控制该组件或状态的展示。 */
 .act-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 作用范围 .act-now：此组规则共同控制该组件或状态的展示。 */
 .act-now { font-size: 12px; color: var(--soft); min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  /* 控制空白和换行保留方式 */
   white-space: nowrap; margin-top: 3px; }
 /* what it runs, as words in the line, not a box */
+/* 作用范围 .act-now.cmd：此组规则共同控制该组件或状态的展示。 */
 .act-now.cmd { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+/* 作用范围 .act-now .shimmer：此组规则共同控制该组件或状态的展示。 */
 .act-now .shimmer { color: var(--soft); }
+/* 作用范围 .act-now.cmd .i：此组规则共同控制该组件或状态的展示。 */
 .act-now.cmd .i { width: 13px; height: 13px; flex: none; color: var(--faint); }
+/* 作用范围 .act-now.cmd code：此组规则共同控制该组件或状态的展示。 */
 .act-now.cmd code { font-size: 11.5px; background: none; padding: 0; color: var(--soft); overflow: hidden;
+  /* 为被裁切的单行文本添加省略提示 */
   text-overflow: ellipsis; white-space: nowrap; }
+/* 作用范围 .act-now.bad：此组规则共同控制该组件或状态的展示。 */
 .act-now.bad { color: var(--red); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2;
+  /* -webkit-box-orient：调整此组件的对应视觉属性；实际取值见紧接的声明。 */
   -webkit-box-orient: vertical; }
+/* 作用范围 .act-side：此组规则共同控制该组件或状态的展示。 */
 .act-side { grid-area: side; display: flex; align-items: center; font-size: 12px; color: var(--muted);
+  /* 控制空白和换行保留方式 */
   white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* 作用范围 .act-side:empty：此组规则共同控制该组件或状态的展示。 */
 .act-side:empty { display: none; }
+/* 作用范围 .act-clock：此组规则共同控制该组件或状态的展示。 */
 .act-clock { font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; }
+/* 作用范围 .act-actions：此组规则共同控制该组件或状态的展示。 */
 .act-actions { grid-area: actions; display: flex; justify-content: flex-end; align-self: end; }
+/* 作用范围 .act-actions:empty：此组规则共同控制该组件或状态的展示。 */
 .act-actions:empty { display: none; }
+/* 作用范围 .act-actions .btn：此组规则共同控制该组件或状态的展示。 */
 .act-actions .btn { font-size: 12px; padding: 3px 10px; }
 /* square with rounded corners, as the message box's stop is */
+/* 作用范围 .act-stop, .act-review：此组规则共同控制该组件或状态的展示。 */
 .act-stop, .act-review { width: 26px; height: 26px; border-radius: 8px; color: var(--muted); background: var(--fill); }
+/* 作用范围 .act-stop .i：此组规则共同控制该组件或状态的展示。 */
 .act-stop .i { width: 12px; height: 12px; fill: currentColor; }
+/* 作用范围 .act-review .i：此组规则共同控制该组件或状态的展示。 */
 .act-review .i { width: 14px; height: 14px; }
+/* 作用范围 .act-review:hover：此组规则共同控制该组件或状态的展示。 */
 .act-review:hover { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+/* 作用范围 .act-stop:hover：此组规则共同控制该组件或状态的展示。 */
 .act-stop:hover { color: var(--red); background: color-mix(in srgb, var(--red) 12%, transparent); }
+/* 作用范围 .act-card:not(:hover, :focus-within) :is(.act-review, .act-stop:not(:disabled))：此组规则共同控制该组件或状态的展示。 */
 .act-card:not(:hover, :focus-within) :is(.act-review, .act-stop:not(:disabled)) { opacity: 0; }
+/* 作用范围 .act-stop:disabled：此组规则共同控制该组件或状态的展示。 */
 .act-stop:disabled { opacity: .6; }
+/* 作用范围 .act-card .act-empty：此组规则共同控制该组件或状态的展示。 */
 .act-card .act-empty { grid-column: 1 / -1; }
 
 /* Keep the provenance beside the editable limits, including on narrow settings pages. */
+/* 作用范围 .model-limit-note：此组规则共同控制该组件或状态的展示。 */
 .model-limit-note { margin: 0 0 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 /* a connection's saved model list: the checklist wraps below the card's title row, checkboxes stay small and
    the filter/add/tools row lines up on the right */
+/* 作用范围 dialog.settings .card.conn-sub.model-list-card：此组规则共同控制该组件或状态的展示。 */
 dialog.settings .card.conn-sub.model-list-card { flex-wrap: wrap; }
+/* 作用范围 dialog.settings .card.conn-sub .model-list-tools：此组规则共同控制该组件或状态的展示。 */
 dialog.settings .card.conn-sub .model-list-tools { display: flex; flex-wrap: wrap; gap: 8px;
+  /* 安排主轴上的剩余空间 */
   justify-content: flex-end; }
+/* 作用范围 dialog.settings .card.conn-sub .model-checklist：此组规则共同控制该组件或状态的展示。 */
 dialog.settings .card.conn-sub .model-checklist { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px;
+  /* 限制最大高度，为周围组件留出空间 */
   max-height: 260px; overflow-y: auto; }
+/* 作用范围 dialog.settings .card.conn-sub .model-checklist-row：此组规则共同控制该组件或状态的展示。 */
 dialog.settings .card.conn-sub .model-checklist-row { display: flex; align-items: center; gap: 8px;
+  /* 建立文字大小层级 */
   font-size: 13px; }
+/* 作用范围 dialog.settings .card.conn-sub .model-checklist-row input[type="checkbox"]：此组规则共同控制该组件或状态的展示。 */
 dialog.settings .card.conn-sub .model-checklist-row input[type="checkbox"] { width: auto; flex: none; margin: 0; }
+/* 作用范围 dialog.settings .card.conn-sub .model-checklist-row .model-checklist-name：此组规则共同控制该组件或状态的展示。 */
 dialog.settings .card.conn-sub .model-checklist-row .model-checklist-name { overflow-wrap: anywhere; }
+/* 作用范围 dialog.settings .card.conn-sub .model-checklist-row .model-checklist-mark：此组规则共同控制该组件或状态的展示。 */
 dialog.settings .card.conn-sub .model-checklist-row .model-checklist-mark { color: var(--muted);
+  /* 建立文字大小层级 */
   font-size: 11.5px; flex: none; }

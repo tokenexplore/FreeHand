@@ -1,10 +1,15 @@
 <!doctype html>
+<!-- 页面根节点声明默认语言，动态中文界面由 i18n.js 进一步处理。 -->
 <html lang="en">
+<!-- 页面元数据与依赖；认证初始化先于需要恢复本地状态的应用脚本。 -->
 <head>
+<!-- 统一使用 UTF-8，中文和符号才能正确解码。 -->
 <meta charset="utf-8">
+<!-- 把移动设备的布局视口设为设备宽度，让响应式 CSS 生效。 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Freehand</title>
+<!-- 先处理地址里的访问令牌，并准备经过认证的请求头与状态启动数据。 -->
 <script src="/auth.js"></script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="/app.css">
@@ -16,7 +21,9 @@
 <script src="/pen.js"></script>
 <script src="/splash.js"></script>
 <script src="/welcome-motion.js"></script>
+<!-- 应用外壳：左侧会话导航、中间对话区、右侧详情抽屉共同使用这层布局。 -->
 <div id="app">
+  <!-- 会话导航：固定会话、普通会话和项目分组由 JavaScript 填充。 -->
   <aside id="side" aria-label="Sessions">
     <div class="drag"></div>
     <div class="brand">
@@ -28,6 +35,7 @@
         <button id="hide-side" class="icon" type="button" aria-label="Hide the sidebar"></button>
       </span>
     </div>
+    <!-- 主要动作入口；aria 标签帮助读屏软件识别导航用途。 -->
     <nav class="primary-nav" aria-label="Navigation">
       <button id="new" class="new" type="button" aria-current="page"><span>New conversation</span>
         <kbd data-key="N"></kbd></button>
@@ -38,6 +46,7 @@
     <label class="find" hidden><span class="sr">Search sessions</span>
       <input id="find" type="search" placeholder="Search sessions" autocomplete="off" spellcheck="false">
     </label>
+    <!-- 会话列表容器；保留稳定 ID 供局部刷新，避免每次重建整个应用。 -->
     <nav id="sessions" aria-label="Sessions">
       <section id="pinned" aria-labelledby="pinned-heading" hidden>
         <div class="side-head"><h2 id="pinned-heading">Pinned</h2></div>
@@ -73,6 +82,7 @@
     </footer>
   </aside>
 
+  <!-- 对话主区：标题、搜索、消息记录和输入区在同一主内容地标中。 -->
   <main>
     <header id="head">
       <button id="menu" class="icon" type="button" aria-label="Sessions"></button>
@@ -95,16 +105,21 @@
       <button id="findclose" class="icon" type="button" aria-label="Close">✕</button>
     </div>
     <!-- not a live region: a reply streams into it a few words at a time; #announce says when it is done -->
+    <!-- 流式内容写入消息区；不设实时播报，避免读屏软件逐字重复朗读。 -->
     <div id="log"></div>
+    <!-- 只在适当时机播报状态，兼顾流式输出与无障碍使用。 -->
     <div id="announce" class="sr" role="status" aria-live="polite"></div>
+    <!-- 底部输入与待发消息区；工作中的草稿和真正提交的消息分别保存。 -->
     <div id="dock">
       <button id="latest" class="chip" type="button" hidden>Back to latest ↓</button>
       <section id="outbox" aria-label="Waiting messages" hidden></section>
       <div id="notice" hidden></div>
       <div id="popup" class="menu" role="listbox" aria-label="Suggestions" hidden></div>
+      <!-- 发送表单：输入和附件由脚本处理，再通过本地 API 提交。 -->
       <form id="composer" autocomplete="off">
         <div id="thumbs" hidden></div>
         <div id="input-wrap">
+        <!-- 多行消息输入；代码通过这个稳定 ID 处理发送、草稿和高度自适应。 -->
         <textarea id="input" rows="1" placeholder="Ask anything, or describe a task" aria-label="Message to the model"
                   autofocus></textarea>
           <div id="next-question" role="note" aria-label="Suggested next message" hidden>
@@ -124,6 +139,7 @@
   </main>
 
   <div id="scrim"></div>
+  <!-- 右侧详情容器，按用户操作展示文件、差异或设置。 -->
   <aside id="drawer" hidden aria-label="Details">
     <header><h2 id="drawer-title"></h2><span id="drawer-tools"></span>
       <button id="drawer-close" class="icon" type="button" aria-label="Close"></button></header>
@@ -131,17 +147,22 @@
   </aside>
 </div>
 
+<!-- 可复用模态对话框，由脚本写入内容并管理键盘焦点。 -->
 <dialog id="dialog" tabindex="-1"></dialog>
 <div id="toasts" aria-live="polite"></div>
 <input id="file" type="file" multiple hidden>
+<!-- 先加载图标数据，再加载依赖它的 Markdown 与文件展示函数。 -->
 <script src="/file-icons.js"></script>
 <script src="/md.js"></script>
 <script src="/timeline.js"></script>
+<!-- 在应用读取偏好前安装状态同步包装，端口变化也能恢复草稿。 -->
 <script src="/state.js"></script>
+<!-- 主交互在页面骨架创建后启动，依赖的 DOM 节点此时已经存在。 -->
 <script src="/app.js"></script>
 <script src="/suggestions.js"></script>
 <script src="/i18n.js"></script>
 <script src="/workbench.js"></script>
+<!-- 先提供终端屏幕模型，随后 panels.js 才能建立终端面板。 -->
 <script src="/terminal.js"></script>
 <script src="/panels.js"></script>
 </body>

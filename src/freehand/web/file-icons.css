@@ -1,65 +1,126 @@
+/* 中文导读｜文件图标配色：把图标 token 映射到文件类型颜色，与 SVG 形状数据分离。 */
+/* 主流程：文件图标节点携带 fi-* 类 → 对应规则设置前景色 → SVG 的 currentColor 使用该颜色。 */
+/* 设计原因：形状和配色分开，主题调整无需改写路径；该表由图标生成流程维护。 */
 /* Colours of the file-type icons in file-icons.js: Pierre's palette, from @pierre/trees 1.0.0
    (Apache License 2.0). Classes, not style attributes, because the page's Content-Security-Policy allows none.
    Generated with the icons by scripts/file-icons.mjs. */
+/* 作用范围 .fi-default：此组规则共同控制该组件或状态的展示。 */
 .fi-default { --fi-light: #84848a; --fi-dark: #adadb1; }
+/* 作用范围 .fi-astro：此组规则共同控制该组件或状态的展示。 */
 .fi-astro { --fi-light: #a631be; --fi-dark: #d568ea; }
+/* 作用范围 .fi-babel：此组规则共同控制该组件或状态的展示。 */
 .fi-babel { --fi-light: #d5a910; --fi-dark: #ffd452; }
+/* 作用范围 .fi-bash：此组规则共同控制该组件或状态的展示。 */
 .fi-bash { --fi-light: #199f43; --fi-dark: #5ecc71; }
+/* 作用范围 .fi-biome：此组规则共同控制该组件或状态的展示。 */
 .fi-biome { --fi-light: #1a85d4; --fi-dark: #69b1ff; }
+/* 作用范围 .fi-bootstrap：此组规则共同控制该组件或状态的展示。 */
 .fi-bootstrap { --fi-light: #693acf; --fi-dark: #9d6afb; }
+/* 作用范围 .fi-browserslist：此组规则共同控制该组件或状态的展示。 */
 .fi-browserslist { --fi-light: #d5a910; --fi-dark: #ffd452; }
+/* 作用范围 .fi-bun：此组规则共同控制该组件或状态的展示。 */
 .fi-bun { --fi-light: #594c5b; --fi-dark: #79697b; }
+/* 作用范围 .fi-c：此组规则共同控制该组件或状态的展示。 */
 .fi-c { --fi-light: #1a85d4; --fi-dark: #69b1ff; }
+/* 作用范围 .fi-cpp：此组规则共同控制该组件或状态的展示。 */
 .fi-cpp { --fi-light: #1a85d4; --fi-dark: #69b1ff; }
+/* 作用范围 .fi-claude：此组规则共同控制该组件或状态的展示。 */
 .fi-claude { --fi-light: #d47628; --fi-dark: #ffa359; }
+/* 作用范围 .fi-css：此组规则共同控制该组件或状态的展示。 */
 .fi-css { --fi-light: #693acf; --fi-dark: #9d6afb; }
+/* 作用范围 .fi-database：此组规则共同控制该组件或状态的展示。 */
 .fi-database { --fi-light: #a631be; --fi-dark: #d568ea; }
+/* 作用范围 .fi-docker：此组规则共同控制该组件或状态的展示。 */
 .fi-docker { --fi-light: #1a85d4; --fi-dark: #69b1ff; }
+/* 作用范围 .fi-eslint：此组规则共同控制该组件或状态的展示。 */
 .fi-eslint { --fi-light: #693acf; --fi-dark: #9d6afb; }
+/* 作用范围 .fi-git：此组规则共同控制该组件或状态的展示。 */
 .fi-git { --fi-light: #ff8c5b; --fi-dark: #d5512f; }
+/* 作用范围 .fi-go：此组规则共同控制该组件或状态的展示。 */
 .fi-go { --fi-light: #1ca1c7; --fi-dark: #68cdf2; }
+/* 作用范围 .fi-graphql：此组规则共同控制该组件或状态的展示。 */
 .fi-graphql { --fi-light: #d32a61; --fi-dark: #ff678d; }
+/* 作用范围 .fi-html：此组规则共同控制该组件或状态的展示。 */
 .fi-html { --fi-light: #d47628; --fi-dark: #ffa359; }
+/* 作用范围 .fi-image：此组规则共同控制该组件或状态的展示。 */
 .fi-image { --fi-light: #d32a61; --fi-dark: #ff678d; }
+/* 作用范围 .fi-javascript：此组规则共同控制该组件或状态的展示。 */
 .fi-javascript { --fi-light: #d5a910; --fi-dark: #ffd452; }
+/* 作用范围 .fi-json：此组规则共同控制该组件或状态的展示。 */
 .fi-json { --fi-light: #d47628; --fi-dark: #ffa359; }
+/* 作用范围 .fi-markdown：此组规则共同控制该组件或状态的展示。 */
 .fi-markdown { --fi-light: #199f43; --fi-dark: #5ecc71; }
+/* 作用范围 .fi-mcp：此组规则共同控制该组件或状态的展示。 */
 .fi-mcp { --fi-light: #17a5af; --fi-dark: #64d1db; }
+/* 作用范围 .fi-npm：此组规则共同控制该组件或状态的展示。 */
 .fi-npm { --fi-light: #d52c36; --fi-dark: #ff6762; }
+/* 作用范围 .fi-oxc：此组规则共同控制该组件或状态的展示。 */
 .fi-oxc { --fi-light: #1ca1c7; --fi-dark: #68cdf2; }
+/* 作用范围 .fi-postcss：此组规则共同控制该组件或状态的展示。 */
 .fi-postcss { --fi-light: #d52c36; --fi-dark: #ff6762; }
+/* 作用范围 .fi-prettier：此组规则共同控制该组件或状态的展示。 */
 .fi-prettier { --fi-light: #17a5af; --fi-dark: #64d1db; }
+/* 作用范围 .fi-python：此组规则共同控制该组件或状态的展示。 */
 .fi-python { --fi-light: #1a85d4; --fi-dark: #69b1ff; }
+/* 作用范围 .fi-react：此组规则共同控制该组件或状态的展示。 */
 .fi-react { --fi-light: #1ca1c7; --fi-dark: #68cdf2; }
+/* 作用范围 .fi-ruby：此组规则共同控制该组件或状态的展示。 */
 .fi-ruby { --fi-light: #d52c36; --fi-dark: #ff6762; }
+/* 作用范围 .fi-rust：此组规则共同控制该组件或状态的展示。 */
 .fi-rust { --fi-light: #d47628; --fi-dark: #ffa359; }
+/* 作用范围 .fi-sass：此组规则共同控制该组件或状态的展示。 */
 .fi-sass { --fi-light: #d32a61; --fi-dark: #ff678d; }
+/* 作用范围 .fi-svg：此组规则共同控制该组件或状态的展示。 */
 .fi-svg { --fi-light: #d47628; --fi-dark: #ffa359; }
+/* 作用范围 .fi-svelte：此组规则共同控制该组件或状态的展示。 */
 .fi-svelte { --fi-light: #d52c36; --fi-dark: #ff6762; }
+/* 作用范围 .fi-svgo：此组规则共同控制该组件或状态的展示。 */
 .fi-svgo { --fi-light: #199f43; --fi-dark: #5ecc71; }
+/* 作用范围 .fi-swift：此组规则共同控制该组件或状态的展示。 */
 .fi-swift { --fi-light: #d47628; --fi-dark: #ffa359; }
+/* 作用范围 .fi-table：此组规则共同控制该组件或状态的展示。 */
 .fi-table { --fi-light: #17a5af; --fi-dark: #64d1db; }
+/* 作用范围 .fi-text：此组规则共同控制该组件或状态的展示。 */
 .fi-text { --fi-light: #84848a; --fi-dark: #adadb1; }
+/* 作用范围 .fi-tailwind：此组规则共同控制该组件或状态的展示。 */
 .fi-tailwind { --fi-light: #1ca1c7; --fi-dark: #68cdf2; }
+/* 作用范围 .fi-terraform：此组规则共同控制该组件或状态的展示。 */
 .fi-terraform { --fi-light: #693acf; --fi-dark: #9d6afb; }
+/* 作用范围 .fi-typescript：此组规则共同控制该组件或状态的展示。 */
 .fi-typescript { --fi-light: #1a85d4; --fi-dark: #69b1ff; }
+/* 作用范围 .fi-vite：此组规则共同控制该组件或状态的展示。 */
 .fi-vite { --fi-light: #a631be; --fi-dark: #d568ea; }
+/* 作用范围 .fi-vscode：此组规则共同控制该组件或状态的展示。 */
 .fi-vscode { --fi-light: #1a85d4; --fi-dark: #69b1ff; }
+/* 作用范围 .fi-vue：此组规则共同控制该组件或状态的展示。 */
 .fi-vue { --fi-light: #199f43; --fi-dark: #5ecc71; }
+/* 作用范围 .fi-wasm：此组规则共同控制该组件或状态的展示。 */
 .fi-wasm { --fi-light: #693acf; --fi-dark: #9d6afb; }
+/* 作用范围 .fi-webpack：此组规则共同控制该组件或状态的展示。 */
 .fi-webpack { --fi-light: #1a85d4; --fi-dark: #69b1ff; }
+/* 作用范围 .fi-yml：此组规则共同控制该组件或状态的展示。 */
 .fi-yml { --fi-light: #d52c36; --fi-dark: #ff6762; }
+/* 作用范围 .fi-zig：此组规则共同控制该组件或状态的展示。 */
 .fi-zig { --fi-light: #d47628; --fi-dark: #ffa359; }
+/* 作用范围 .fi-zip：此组规则共同控制该组件或状态的展示。 */
 .fi-zip { --fi-light: #d47628; --fi-dark: #ffa359; }
+/* 作用范围 .fi-pdf：此组规则共同控制该组件或状态的展示。 */
 .fi-pdf { --fi-light: #d52c36; --fi-dark: #ff6762; }
+/* 作用范围 .fi-word：此组规则共同控制该组件或状态的展示。 */
 .fi-word { --fi-light: #1a85d4; --fi-dark: #69b1ff; }
+/* 作用范围 .fi-slides：此组规则共同控制该组件或状态的展示。 */
 .fi-slides { --fi-light: #d47628; --fi-dark: #ffa359; }
+/* 作用范围 .fi-font：此组规则共同控制该组件或状态的展示。 */
 .fi-font { --fi-light: #84848a; --fi-dark: #adadb1; }
+/* 作用范围 .fi-nextjs：此组规则共同控制该组件或状态的展示。 */
 .fi-nextjs { --fi-light: #84848a; --fi-dark: #adadb1; }
+/* 作用范围 .fi-stylelint：此组规则共同控制该组件或状态的展示。 */
 .fi-stylelint { --fi-light: #84848a; --fi-dark: #adadb1; }
 /* drawn filled; the line icons around them (svg.i) would give every shape an outline */
+/* 作用范围 .file-type[class*=" fi-"]：此组规则共同控制该组件或状态的展示。 */
 .file-type[class*=" fi-"] { color: var(--fi-light); stroke: none; }
 :root[data-theme="dark"] .file-type[class*=" fi-"] { color: var(--fi-dark); }
+/* 响应式条件 @media (prefers-color-scheme: dark) ：在对应设备或偏好下覆盖基础样式。 */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .file-type[class*=" fi-"] { color: var(--fi-dark); }
 }

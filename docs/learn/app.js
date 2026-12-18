@@ -9,7 +9,7 @@ const rich = str => esc(str).replace(/\|([^|]+)\|/g, '<code>$1</code>')
 const key = 'freehand.learn.v1'
 const state = { done: [], notes: {}, answers: {}, draft: {}, last: 1, list: false }
 const navigation = { home: ['map', '学习路线'], lab: ['lab', '循环实验室'],
-  source: ['code', '源码地图'], terms: ['book', '术语表'] }
+  source: ['code', '源码地图'], architecture: ['map', '模块导读'], terms: ['book', '术语表'] }
 
 function warn() {
   $('#warning').textContent = '浏览器存储不可用，学习记录仅在当前页面有效。离开前可导出记录。'
@@ -72,6 +72,7 @@ function home() {
       <a class="primary" href="#lesson/${next || 1}">${!next ? '重新阅读' : started ? '继续学习' : '开始学习'}
         ${icon('go', 19)}</a>
       <a class="secondary" href="#lab">${icon('lab')} 进入实验室</a>
+      <a class="secondary" href="#architecture">${icon('code')} 架构与模块导读</a>
     </div>
   </section>
   <div class="route-head">
@@ -264,6 +265,10 @@ const searchItems = [
   ...Object.entries(sources).map(([id, [name, path, desc]]) => ['源码', name + ' · ' + path, 'source/' + id, desc]),
   ...terms.map(([name, cn, desc], i) => ['术语', name + ' · ' + cn, 'terms/' + i, desc]),
   ...Object.entries(scenarios).map(([id, name]) => ['实验', name, 'lab/' + id, 'bash']),
+  ...architectureGuides.map(g => ['设计导读', g.title, 'architecture/' + g.id,
+    [g.lead, ...g.sections.flat(), ...g.files].join(' ')]),
+  ...moduleNotes.map(m => ['模块', m.title + ' · ' + m.path, 'architecture/' + moduleID(m.path),
+    [m.role, m.flow, m.why].join(' ')]),
 ]
 
 function search(value) {
@@ -330,6 +335,7 @@ function render() {
   const routes = {
     home, lesson: () => reader(currentId), lab, terms: () => termPage(param),
     source: () => sourceMap(Object.hasOwn(sources, param) ? param : 'start'),
+    architecture: () => architecturePage(param),
   }
   main.innerHTML = routes[route]()
   document.title = $('main h1').textContent + ' · Freehand 学习营'

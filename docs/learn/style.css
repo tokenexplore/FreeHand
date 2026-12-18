@@ -491,3 +491,60 @@ dialog button { color: var(--muted); font-size: 14px }
   .page:has(.lab) { margin-top: 26px }
   .lab { padding-block: 24px }
 }
+
+/* 模块导读与原课程共用主题；长路径允许换行，窄屏不靠横向滚动阅读。 */
+.guide-intro, .guide-resources { padding: 28px; margin: 24px 0 }
+.guide-intro p { max-width: 780px; margin: 12px 0 20px }
+.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 24px 0 38px }
+.guide-card { display: flex; align-items: start; flex-direction: column; padding: 26px; gap: 12px }
+.guide-card h2 { font-size: 21px; letter-spacing: -.4px }
+.guide-card p { color: var(--muted); flex: 1 }
+.guide-card > span { display: flex; align-items: center; gap: 8px; color: var(--green); font-size: 14px }
+.guide-card:hover { border-color: #94b19c; box-shadow: 0 5px 15px #263e2810 }
+.module-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 15px; margin-bottom: 10px }
+.module-directory { display: grid; gap: 16px; margin-top: 24px }
+.module-directory summary { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px }
+.module-directory summary::before { content: '+'; margin-right: 12px; color: var(--green) }
+.module-directory [open] > summary::before { content: '−' }
+.module-directory summary small { margin-left: auto }
+.module-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 24px 18px; gap: 0 26px }
+.module-list a { padding: 13px 0; justify-content: space-between; border-top: 1px solid var(--line); min-width: 0 }
+.module-list a span { min-width: 0 }
+.module-list strong { display: block; font-size: 15px; font-weight: 600 }
+.module-list code { font-size: 12px; color: var(--muted); overflow-wrap: anywhere }
+.guide-top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 20px 0 }
+.guide-top a { color: var(--green); font-size: 14px }
+.guide-article { padding: clamp(22px, 4vw, 48px); max-width: 940px; margin: 0 auto }
+.guide-article > h2 { margin: 8px 0 16px }
+.guide-article > h3 { margin: 30px 0 12px }
+.guide-article p { line-height: 1.95; margin-top: 12px }
+.architecture code { overflow-wrap: anywhere; font-family: var(--mono); font-size: .88em }
+.guide-note { color: var(--muted); font-size: 14px }
+.architecture-flow {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0; margin: 26px 0;
+}
+.architecture-flow li { list-style: none; padding: 14px; border-radius: 10px; background: var(--light) }
+.architecture-flow small { display: block; color: var(--green); font-family: var(--mono) }
+.architecture-flow span { display: block; font-size: 14px; margin-top: 5px; overflow-wrap: anywhere }
+.guide-resources p { margin-top: 12px; line-height: 1.9 }
+/* 导航增加一个入口，桌面中等宽度优先压缩搜索按钮，保持所有入口可见。 */
+@media (min-width: 801px) {
+  .bar { gap: clamp(12px, 2vw, 28px) }
+  nav { gap: 2px }
+  nav a { padding-inline: 9px; white-space: nowrap }
+  .actions { gap: 15px }
+  #search { width: 42px; justify-content: center }
+  #search span, #search kbd { display: none }
+}
+@media (max-width: 700px) {
+  .guide-grid, .module-list { grid-template-columns: 1fr }
+  .architecture-flow { grid-template-columns: 1fr }
+  .architecture-flow li { display: flex; align-items: center; gap: 12px }
+  .architecture-flow span { margin: 0 }
+  .hero-actions { flex-wrap: wrap }
+}
+@media (max-width: 480px) {
+  nav { flex-wrap: wrap; justify-content: flex-start; gap: 2px 5px }
+  nav a { padding-inline: 6px }
+  .guide-intro, .guide-resources, .guide-card { padding: 22px }
+}
