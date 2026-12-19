@@ -1,0 +1,120 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "真实模型 01：一次文字回复",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "freehand",
+      "args": ["-p", "请只回复 freehand-debug-ok，不调用工具。"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "subProcess": true,
+      "env": {"PYTHONUNBUFFERED": "1"}
+    },
+    {
+      "name": "真实模型 02：bash 与多轮循环",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "freehand",
+      "args": [
+        "-p",
+        "请通过 bash 工具执行 pwd 和 printf 'freehand-debug-ok\\n'，再根据输出回复当前目录和标记。不要修改文件。"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "subProcess": true,
+      "env": {"PYTHONUNBUFFERED": "1"}
+    },
+    {
+      "name": "真实模型 03：交互式终端",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "freehand",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "subProcess": true,
+      "env": {"PYTHONUNBUFFERED": "1"}
+    },
+    {
+      "name": "真实模型 04：网页后端",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "freehand",
+      "args": ["web", "--no-open", "--port", "8765"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "subProcess": true,
+      "env": {"PYTHONUNBUFFERED": "1"}
+    },
+    {
+      "name": "真实模型 05：继续指定会话",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "freehand",
+      "args": ["--resume", "${input:freehandSessionId}", "-p", "${input:freehandMessage}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "subProcess": true,
+      "env": {"PYTHONUNBUFFERED": "1"}
+    },
+    {
+      "name": "离线 06：练习单步与变量",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q", "-s", "tests/test_runtime.py::test_truncate_middle_keeps_head_and_tail"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "subProcess": true,
+      "env": {"PYTHONUNBUFFERED": "1"}
+    },
+    {
+      "name": "离线 07：固定脚本驱动 Agent 循环",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q", "-s", "tests/test_runtime.py::test_loop_runs_bash_then_finishes_and_carries_reasoning"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "subProcess": true,
+      "env": {"PYTHONUNBUFFERED": "1"}
+    },
+    {
+      "name": "离线 08：观察 effort 参数报错",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": [
+        "-q",
+        "-s",
+        "tests/test_providers.py::test_rejected_effort_preserves_the_selection_and_earlier_thinking"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "subProcess": true,
+      "env": {"PYTHONUNBUFFERED": "1"}
+    }
+  ],
+  "inputs": [
+    {
+      "id": "freehandSessionId",
+      "type": "promptString",
+      "description": "输入本次学习创建的 Freehand 会话 ID，可从 Agent 的 self.h.name 取得"
+    },
+    {
+      "id": "freehandMessage",
+      "type": "promptString",
+      "description": "发送到该会话的下一条消息",
+      "default": "请回顾上一轮的结果，用一句话回答，不调用工具。"
+    }
+  ]
+}
