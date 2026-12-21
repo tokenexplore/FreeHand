@@ -1123,29 +1123,38 @@ class Agent:
     def __init__(self, root: Path = H) -> None:
         # self.h：当前会话根目录，配置、历史和日志都据此定位；此处设为 root。
         self.h = root
+
         # self.log_dir：会话日志目录；此处设为 由 root / 'log' 计算得到的值。
         self.log_dir = root / "log"
+
         # self.state_dir：会话内部状态目录，存放元数据与最后可用历史；此处设为 由 root / '.state' 计算得到的值。
         self.state_dir = root / ".state"
+
         # self.out_dir：完整工具输出的保存目录，模型收到的短输出可引用这里；此处设为 由 self.log_dir / 'outputs' 计算得到的值。
         self.out_dir = self.log_dir / "outputs"
+
         # 遍历 包含 3 项的元组；逐项处理以保留条目之间的对应关系。
         # 循环变量 d：当前目录或记录。
         for d in (self.log_dir, self.state_dir, self.out_dir):
             # d.mkdir：创建所需目录。
             d.mkdir(parents=True, exist_ok=True)
+        
         # self.cfg：当前运行配置，包含服务商、模型、预算与工具设置；此处设为 构造字典副本或新字典（DEFAULT_CONFIG）。
         self.cfg: dict[str, Any] = dict(DEFAULT_CONFIG)
+
         # self.prompt：已替换占位符的系统提示词；此处设为 文本 ''。
         self.prompt: str = ""
+
         # self.items：当前服务商原生格式的模型历史，下一次请求以它为基础；此处设为 空列表。
         self.items: list[dict[str, Any]] = []
+
         # self.transcript_sha：最近保存的历史文件哈希，用于识别磁盘上的外部编辑；此处设为 文本 ''。
         self.transcript_sha: str = ""
         # self.saved_len：最近保存的历史条目数，编辑合并时用来找出新增尾部；此处设为 0。
         self.saved_len: int = 0             # number of items in the transcript.json we last wrote
         # self.saved_bytes：最近保存的历史文件字节数，供编辑与展示统计使用；此处设为 0。
         self.saved_bytes: int = 0           # its size
+
         # self.edited_pending：历史编辑是否还没有经过模型 API 接受确认；此处设为 假值 False。
         self.edited_pending: bool = False   # an edited transcript has not yet been accepted by the API
         # self.context_est：编辑历史后的临时上下文估算，等待真实请求用量校准；此处设为 空值 None。
@@ -1154,55 +1163,100 @@ class Agent:
         self.notes: list[str] = []          # harness notes queued for the next turn
         # self.state_loaded：是否已加载过磁盘状态，避免重复初始化覆盖现有会话；此处设为 假值 False。
         self.state_loaded = False           # start() has read the session's transcript and metadata
+
         # self.meta：会话累计计数、费用、状态、版本与请求用量元数据；此处设为 按字段组织的字典。
         self.meta: dict[str, Any] = {
-            "turn": 0, "t0": now(), "status": "running", "finish_summary": None, "model_calls": 0,
-            "input_tokens": 0, "cached_tokens": 0, "cache_write_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0,
+            # 会话轮次
+            "turn": 0, 
+            # 时间
+            "t0": now(), 
+            # 状态
+            "status": "running", 
+            "finish_summary": None, 
+            "model_calls": 0,
+
+            "input_tokens": 0, 
+            "cached_tokens": 0, 
+            "cache_write_tokens": 0, 
+            "output_tokens": 0, 
+            "reasoning_tokens": 0,
+
             "cost_usd": 0.0,
-            "last_context_tokens": 0, "model_latency_s": 0.0, "throttle_waits": 0, "throttle_wait_s": 0.0,
-            "tool_calls": 0, "bash_calls": 0, "patches": 0, "images": 0,
-            "restarts": 0, "crashes": 0, "transcript_edits": 0, "config_reloads": 0, "prompt_reloads": 0,
-            "src_hash": "", "transcript_sha": "", "version": VERSION, "cost_known": True,
-            "session_id": uuid.uuid4().hex, "auth": None,
+            "last_context_tokens": 0, 
+            # 模型处理延时
+            "model_latency_s": 0.0, 
+            "throttle_waits": 0, 
+            "throttle_wait_s": 0.0,
+
+            "tool_calls": 0, 
+            "bash_calls": 0, 
+            "patches": 0, 
+            "images": 0,
+            "restarts": 0, 
+            "crashes": 0, 
+
+            "transcript_edits": 0, 
+            "config_reloads": 0, 
+            "prompt_reloads": 0,
+            "src_hash": "", 
+            "transcript_sha": "", 
+            "version": VERSION, 
+            "cost_known": True,
+            "session_id": uuid.uuid4().hex, 
+            "auth": None,
         }
+
         # self.stream_listener：模型增量事件的接收回调，供界面实时显示；此处设为 空值 None。
         self.stream_listener: Callable[[str, dict[str, Any]], Any] | None = None   # sees every streamed event
+
         # self._pending_summaries：尚待处理的推理摘要文本；此处设为 空列表。
         self._pending_summaries: list[str] = []
+
         # self._cancel：跨线程取消信号；耗时步骤会检查或响应它；此处设为 创建跨线程信号：threading。
         self._cancel = threading.Event()     # set by cancel() from another thread; checked at every step
+
         # self._cancel_lock：协调取消与进程、套接字登记的互斥锁，防止取消竞争；此处设为 创建互斥锁以协调并发访问：threading。
         self._cancel_lock = threading.Lock() # synchronizes cancel() with _proc / _abort registration
+
         # self._proc：当前 bash 子进程，取消时需要结束它的进程组；此处设为 空值 None。
         self._proc: subprocess.Popen | None = None    # the running bash command, so cancel() can kill it
+
         # self._resp：当前模型网络响应对象，取消时需要解除阻塞读取；此处设为 空值 None。
         self._resp: Any = None                         # the open model response, so cancel() can cut it
+
         # self._abort：当前网络连接的中断回调，在响应头尚未到达时也能取消；此处设为 空值 None。
         self._abort: Callable[[], None] | None = None  # cuts the active network socket even before headers arrive
+
         # self._steer：模型请求支持即时引导时使用的消息入口；此处设为 空值 None。
         self._steer: Any = None                        # while a steerable call runs: sends a message into it
+
         # self.tools_gate：文件快照完成前阻止工具执行的同步信号；此处设为 空值 None。
         self.tools_gate: Any = None                    # an Event set once the files' snapshot is taken (see ui)
         # self.steerable：当前交互入口是否支持运行中引导；此处设为 假值 False。
         self.steerable = False                         # set by an interface someone types into (see Responses)
         # self._ws_off：本会话是否已因不支持 WebSocket 而回退到 HTTP；此处设为 假值 False。
         self._ws_off = False                           # the service refused WebSocket mode: HTTP for the session
+
         # self._inbox：排队的用户文本与图片对，发送时必须保持对应；此处设为 空列表。
         self._inbox: list[tuple[str, list[dict[str, Any]]]] = []  # keep each message paired with its images
         # self._inbox_lock：保护排队消息列表的互斥锁；此处设为 创建互斥锁以协调并发访问：threading。
         self._inbox_lock = threading.Lock()
         # self.trace：位于模型工作上下文之外的请求跟踪写入器；此处设为 调用 _trace.Trace（调用 _trace.trace_dir（root） 得到的结果） 得到的结果。
         self.trace = _trace.Trace(_trace.trace_dir(root))   # what each call sent and got back; out of the model's view
+
         # self._req：当前请求在调用跟踪中的编号；此处设为 空值 None。
         self._req: int | None = None                    # the request being sent in this attempt (trace number)
+
         # self._summary：当前正在流式拼接的推理摘要；此处设为 文本 ''。
         self._summary = ""                              # the reasoning summary part being streamed
+
         # self._compacting：是否正在进行独立摘要调用；此处设为 假值 False。
         self._compacting = False
         # self._summary_request：当前摘要请求对象，供取消和结束清理访问；此处设为 空值 None。
         self._summary_request: Any = None
         # self.request_ends：最近请求结束时的消息计数，为 Claude 选择历史缓存断点；此处设为 空列表。
         self.request_ends: list[int] = []               # message counts of the last requests (Claude cache points)
+
         # self._last_wire：工具执行期间可保活的完整请求前缀，历史变化后不能直接复用；此处设为 空值 None。
         self._last_wire: dict[str, Any] | None = None  # exact cached prefix, only while running tools
         # self._cache_t0：最近一次可保活缓存请求的开始时间；此处设为 0.0。
@@ -1211,16 +1265,21 @@ class Agent:
         self._last_cache_tokens = 0
         # self._keepalive_off：当前会话是否已停止缓存保活；此处设为 假值 False。
         self._keepalive_off = False
+
         # self.observer：接收运行时事件的显示层回调；此处设为 空值 None。
         self.observer: Callable[[str, dict[str, Any]], Any] | None = None   # a display: model calls, tools, edits, logs
+
         # self.pre_bash_hook：bash 执行前的人侧钩子；此处设为 空值 None。
         self.pre_bash_hook: Callable[[str], str | None] | None = None
         # self.post_bash_hook：bash 完成后的人侧钩子；此处设为 空值 None。
         self.post_bash_hook: Callable[[str, int, float], Any] | None = None
+
         # self.log_to_stderr：是否同时把运行日志写到标准错误；此处设为 真值 True。
         self.log_to_stderr = True
+
         # self.login_hint：当前界面提供的重新登录入口提示；此处设为 文本 '`freehand login`'。
         self.login_hint = "`freehand login`"          # how the person signs in again where they are (ui: /login)
+
         # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
         try:
             # self.user：用户；此处设为 调用 getpass.getuser 得到的结果。
@@ -1229,6 +1288,7 @@ class Agent:
         except Exception:  # noqa: BLE001
             # 更新 self.user，采用 文本 'the current user'。
             self.user = "the current user"
+            
         # self.provider：模型协议适配器；此处设为 从 _providers 读取键 空值 None，缺失时得到 None。
         self.provider: Any = _providers.get(None)
 
@@ -1347,6 +1407,7 @@ class Agent:
                     # 此分支不追加操作；是否继续或结束由外层流程决定。
                     pass
 
+    # 检测【取消】标识，如果取消则抛出异常
     # _check_cancel：检查取消；封装Agent 核心循环中的这一处理环节。
     def _check_cancel(self) -> None:
         # 分支条件：调用 self._cancel.is_set 得到的结果。
@@ -1716,6 +1777,7 @@ class Agent:
             # shutil.copyfile：执行copyfile，传入 由 self.h / 'transcript.json' 计算得到的值, 由 self.state_dir / 'transcr…。
             shutil.copyfile(self.h / "transcript.json", self.state_dir / "transcript.last_good.json")
 
+    # 加载编辑的会话历史
     # load_transcript_if_edited：用哈希发现历史编辑并接纳；保留保存后新产生的尾部，避免丢失本轮工具结果。
     # 参数 when：发生时机。
     def load_transcript_if_edited(self, when: str = "before the call") -> None:
@@ -2514,6 +2576,7 @@ class Agent:
         # self.observe：向界面观察器发送事件。
         self.observe(kind, **fields)
 
+    # 
     # compact_context：按已有配置尝试摘要压缩；保留近期消息，并把摘要调用计入费用。
     # 参数 force：是否强制尝试此操作。
     def compact_context(self, *, force: bool = False) -> bool:
@@ -3246,41 +3309,67 @@ class Agent:
         # self.save_meta：保存计数和状态，供恢复会话读取。
         self.save_meta()
 
+    # 记录起始轮次，检查轮数、费用与取消信号
+    # 读取可能被编辑的历史，合并等待中的消息，再递增 turn。
+    # 准备好上下文后，call_model() 请求模型
     # run_turn：运行一次用户提交的多轮工具循环；有工具调用就把结果送回模型，普通最终回复才结束。
     # 参数 interactive：交互式。
     def run_turn(self, interactive: bool = False) -> tuple[str, str]:
-        """Call the model and run its tools until the turn ends; returns (status, summary). A turn ends when the model
-        replies without a tool call (summary = the reply; status "done" headless, "replied" interactive) or a stop
+        # 单次会话包含多轮和模型的交互，现在单次会话的停止的判定基本都是这套标准
+        # 1、模型明确表明处理完成
+        # 2、达到了处理的最大限制
+        """Call the model and run its tools until the turn ends; returns (status, summary). 
+        A turn ends when the model replies without a tool call (summary = the reply; status "done" headless, "replied" interactive) or a stop
         condition is reached."""
+
         # Keep session-wide turn numbers while giving each run its own loop budget.
+        # 记录当前的ture
         # start_turn：本次提交开始时的累计轮次，用于计算本次预算；此处设为 self.meta 中 文本 'turn' 对应的部分。
         start_turn = self.meta["turn"]
+
         # empty_replies：连续空回复次数，防止无进展请求无限继续；此处设为 0。
         empty_replies = 0
+
         # progress：可选进度提醒器；此处设为 按 从 self.cfg 读取键 'progress_updates'，缺失时得到 None… 选择两个候选值之一。
         progress = _progress.Reminder() if self.cfg.get("progress_updates") is True else None
+
+        # 是否达到了阈值并进行了上下文压缩
         # overflow_compacted：本次循环是否已因窗口溢出尝试压缩，避免重复压缩重试；此处设为 假值 False。
         overflow_compacted = False
+
+        # while 循环 直到退出
         # 循环条件：真值 True；退出由条件变化、break 或返回控制。
         while True:
+
             # m：当前元数据或正则匹配结果；此处设为 self.meta。
             m = self.meta
+
+            # 是否超过最大轮次：如果没有配置那就是10的9次方
             # 分支条件：由 m['turn'] - start_turn 计算得到的值 不小于 转换成整数（self.cfg.get('max_turns') 或 10 ** 9）。
             if m["turn"] - start_turn >= int(self.cfg.get("max_turns") or 10**9):
                 # 将 包含 2 项的元组 返回给调用方；本函数到此结束。
                 return "stopped_max_turns", f"max_turns={self.cfg.get('max_turns')} reached"
+
+            # 是否达到了最大token用量
             # 分支条件：从 self.cfg 读取键 文本 'max_cost_usd'，缺失时得到 None 且 m 中 'cost_usd' 对应的部分 不小于
             # 转换成浮点数（self.cfg['max_cost_us…。
             if self.cfg.get("max_cost_usd") and m["cost_usd"] >= float(self.cfg["max_cost_usd"]):
                 # 将 包含 2 项的元组 返回给调用方；本函数到此结束。
                 return "stopped_max_cost", f"max_cost_usd={self.cfg.get('max_cost_usd')} reached"
+
+            # 检测用户是否主动取消，如果取消了则抛出异常，停止本次循环
             # self._check_cancel：在继续昂贵操作前响应用户取消。
             self._check_cancel()
+
+            # 加载会话历史
             # self.load_transcript_if_edited：接纳磁盘历史的有效编辑，保持下一次请求与文件一致。
             self.load_transcript_if_edited()
+
             # Older histories and offline edits may still refer to local files. Freeze them before the first send.
             # frozen：本地图片冻结后的历史，避免同路径文件变化影响会话；此处设为 调用 _images.capture（self） 得到的结果。
             frozen = _images.capture(self)
+
+
             # 分支条件：frozen 不是同一对象 self.items。
             if frozen is not self.items:
                 # self.items：当前服务商原生格式的模型历史，下一次请求以它为基础；此处设为 frozen。
@@ -3289,6 +3378,8 @@ class Agent:
                 self.save_transcript()
             # self.flush_notes：将排队说明合并到历史。
             self.flush_notes()
+
+
             # 遍历 调用 self.take_pending 得到的结果；逐项处理以保留条目之间的对应关系。
             # 循环变量 text：当前文本。
             # 循环变量 images：随消息携带的图片。
@@ -3299,17 +3390,25 @@ class Agent:
                 self.journal("user", text=text, queued=True, images=len(images))
                 # self.observe：向界面观察器发送事件。
                 self.observe("delivered", text=text, images=images)
+
+            # 轮次+1
             # 更新 m['turn']：m['turn'] += 1；在原有值上应用本次变化。
             m["turn"] += 1
+
+            # 未压缩过则执行一遍 compact_context
             # 分支条件：overflow_compacted 不成立。
             if not overflow_compacted:
                 # self.compact_context：执行压缩上下文，传入 。
                 self.compact_context()
+
+            # 检车一次是否超过最大使用阈值（可能压缩也耗费token)
             # 分支条件：从 self.cfg 读取键 文本 'max_cost_usd'，缺失时得到 None 且 m 中 'cost_usd' 对应的部分 不小于
             # 转换成浮点数（self.cfg['max_cost_us…。
             if self.cfg.get("max_cost_usd") and m["cost_usd"] >= float(self.cfg["max_cost_usd"]):
                 # 将 包含 2 项的元组 返回给调用方；本函数到此结束。
                 return "stopped_max_cost", f"max_cost_usd={self.cfg.get('max_cost_usd')} reached"
+
+            
             # 分支条件：progress 不是同一对象 空值 None。
             if progress is not None:
                 # note：补充说明；此处设为 调用 progress.note 得到的结果。
@@ -3322,10 +3421,16 @@ class Agent:
                     self.journal("progress_reminder", count=progress.sent)
                     # self.save_transcript：把下一次模型要使用的历史持久化。
                     self.save_transcript()
+
+            # 观察者事件发送，类似hook
             # self.observe：向界面观察器发送事件。
             self.observe("model_call", turn=m["turn"])
+
+            # 
             # checkpoint：请求前的上下文指纹与用量校准快照；此处设为 按 调用 _compaction.settings（self.cfg） 得到的结果 中 文本… 选择两个候选值之一。
             checkpoint = _compaction.usage_checkpoint(self) if _compaction.settings(self.cfg)["enabled"] else None
+
+            # 执行模型调用
             # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
             try:
                 # resp：服务端响应对象；此处设为 调用 self.call_model 得到的结果。
@@ -3334,10 +3439,14 @@ class Agent:
             # 异常变量 exc：保留本次失败原因，供此处理分支使用。
             except ModelError as exc:
                 # An effort validation error cannot be repaired by rewriting the conversation or dropping thinking.
+                # 这里的 effort 通常指模型的推理强度设置，例如 reasoning_effort。如果当前模型或服务商不接受这个参数，问题在请求设置里，不在会话历史里。
+                # 所以 FreeHand 遇到这类 HTTP 400 错误时，会直接报告错误，不尝试自动改写历史或删除 thinking 内容。可以检查当前模型、服务商是否支持配置的 effort 值。
                 # 分支条件：exc.status 等于 400 且 搜索正则匹配：re（文本 '\\beffort\\b|\\breasoning_effort\\b', exc.b…）。
-                if exc.status == 400 and re.search(r"\beffort\b|\breasoning_effort\b", exc.body, re.I):
+                if exc.status == 400 and re.search(r"\beffort\b|\breasoning_effort\b", exc.body, re.I): # re.I 是正则表达式的“忽略大小写”标志
                     # 将 包含 2 项的元组 返回给调用方；本函数到此结束。
                     return "error", self.failure_text(exc)
+
+                # 上下文满了
                 # 分支条件：调用 _compaction.overflow（exc） 得到的结果。
                 if _compaction.overflow(exc):
                     # 分支条件：overflow_compacted 不成立 且 调用 self.compact_context 得到的结果。
@@ -3346,13 +3455,19 @@ class Agent:
                         overflow_compacted = True
                         # 跳过本轮余下步骤，回到当前循环顶部处理下一次。
                         continue
+
+
                     # window：窗口；此处设为 按 从 self.cfg 读取键 文本 'context_window'，缺失时得到 None 选择两个候选值之一。
                     window = f" of {int(self.cfg['context_window']):,}" if self.cfg.get("context_window") else ""
                     # 将 包含 2 项的元组 返回给调用方；本函数到此结束。
                     return "context_full", (f"the context no longer fits the model's window{window} tokens "
                                             f"(last request: {m['last_context_tokens']:,} tokens before this turn)")
+
+                
                 # last_good：最后一份已被 API 接受的历史备份路径；此处设为 由 self.state_dir / 'transcript.last_good.json' 计算得到的值。
                 last_good = self.state_dir / "transcript.last_good.json"
+
+
                 # 分支条件：self.edited_pending 且 调用 exc.rejects_transcript_edit 得到的结果 且 检查是否为普通文件：last_good。
                 if self.edited_pending and exc.rejects_transcript_edit() and last_good.is_file():
                     # 更新 self.items，采用 解析 JSON 文本：json（读取 UTF-8 等指定编码的文本：last_good） 中 文本 'items' 对应的部分。
@@ -3372,16 +3487,20 @@ class Agent:
                     self.save_meta()
                     # 跳过本轮余下步骤，回到当前循环顶部处理下一次。
                     continue
+
+
                 # 分支条件：exc.status 等于 400 且 搜索正则匹配：UNPAIRED（exc.body） 且 调用 self.repair_tool_pairs 得到的结果。
                 if exc.status == 400 and UNPAIRED.search(exc.body) and self.repair_tool_pairs():
                     # 跳过本轮余下步骤，回到当前循环顶部处理下一次。
                     continue
+
                 # image_rejected：图片rejected；此处设为 （exc.status 属于 (400, 422) 且
                 # （re.search('\\b(?:image|vision|multimodal)\\b', e…。
                 image_rejected = ((exc.status in (400, 422)
                                    and (re.search(r"\b(?:image|vision|multimodal)\b", exc.body, re.I)
                                         or image_input_error(exc.body)))
                                   or (exc.status == 200 and image_input_error(exc.body)))
+                
                 # 分支条件：image_rejected 且 调用 self.provider.strip_images（self.items） 得到的结果。
                 if image_rejected and self.provider.strip_images(self.items):
                     # A rejected image part poisons every later request, including crash resumes: drop the attachments
@@ -3440,8 +3559,12 @@ class Agent:
             except _auth.NeedLogin as exc:
                 # 将 包含 2 项的元组 返回给调用方；本函数到此结束。
                 return "error", f"{exc}"
+
+            # 标识
             # self.edited_pending：历史编辑是否还没有经过模型 API 接受确认；此处设为 假值 False。
             self.edited_pending = False      # the API accepted what we sent
+
+            
             # 分支条件：从 resp 读取键 文本 '_steered'，缺失时得到 None。
             if resp.get("_steered"):
                 # self.steered：执行steered，传入 构造列表（resp 中 文本 '_steered' 对应的部分）。
