@@ -61,7 +61,7 @@ function trace(mode, budget) {
   return events
 }
 
-function lab() {
+function simulationPanel(inCourse = false) {
   const steps = trace(scenario, limit)
   const current = steps[labStep]
   const last = labStep === steps.length - 1
@@ -70,10 +70,7 @@ function lab() {
     ['模型请求', current.turn], ['工具请求', current.tools], ['bash 执行', current.bash],
     ['hello.txt', current.file], ['运行状态', current.status],
   ]
-  return `<section class="page">
-    <a class="crumb" href="#lab">${icon('back', 16)} 全部实验</a>
-    ${pageHead('lab', '循环模拟器', '用浏览器里的模拟数据练习。先猜文件在哪一步出现，再按「下一步」验证。')}
-    <div class="lab panel">
+  return `<div class="lab panel" ${inCourse ? 'data-course-simulation' : ''}>
       <div class="toolbar">
         <div class="modes">${Object.entries(scenarios).map(([key, name]) => `<button data-mode="${key}"
           aria-pressed="${scenario === key}">${name}</button>`).join('')}</div>
@@ -92,7 +89,9 @@ function lab() {
       <div class="frame" aria-live="polite">
         <div><small>第 ${labStep + 1} 步 / 共 ${steps.length} 步</small>
           <h2>${current.title}</h2><p>${current.explanation}</p>
-          <a href="#source/${current.ref}">${icon('code')} ${sources[current.ref][0]} ${icon('go', 16)}</a>
+          ${inCourse ? `<button class="secondary" data-unit-section="unit-implementation">${icon('code')}
+            在本课查看源码</button>` :
+            `<a href="#source/${current.ref}">${icon('code')} ${sources[current.ref][0]} ${icon('go', 16)}</a>`}
         </div>
         <pre><code>${esc(current.data)}</code></pre>
       </div>
@@ -102,17 +101,27 @@ function lab() {
         <button class="primary" data-step="${last ? 'reset' : 'next'}">
           ${last ? '再来一次' : '下一步'} ${icon('go')}</button>
       </div>
-    </div>
+    </div>`
+}
+
+function lab() {
+  return `<section class="page">
+    <a class="crumb" href="#lab">${icon('back', 16)} 全部实验</a>
+    ${pageHead('lab', '循环模拟器', '用浏览器里的模拟数据练习。先猜文件在哪一步出现，再按「下一步」验证。')}
+    ${simulationPanel()}
     <div class="task"><b>试试看</b>　先把 max_turns 改为 1，再分别运行「写入文件」和「进程中断」。
       比较恢复后的轮次。修改场景或上限会重置演示，计数器只统计已记录的事件。</div>
     <div class="refs">
       <a href="#lab/agent">${icon('terminal')} 对照真实运行</a>
-      <a href="#lesson/${returnLesson}">${icon('book')} ${lessons[returnLesson - 1].title} ${icon('go')}</a>
+      ${returnLesson ? `<a href="#lesson/${returnLesson}">${icon('book')}
+        ${lessons[returnLesson - 1].title} ${icon('go')}</a>` :
+        `<a href="#flows/tool">${icon('book')} 回到闭环课程 ${icon('go')}</a>`}
     </div>
   </section>`
 }
 
 function updateLab(button) {
+  const panel = button.closest('.lab')
   if (button.id === 'budget') limit = Number(button.value)
   if (button.dataset.mode) scenario = button.dataset.mode
   const action = button.dataset.step
@@ -120,8 +129,9 @@ function updateLab(button) {
   const focused = button.dataset.jump ? `[data-jump="${labStep}"]` :
     button.id ? '#' + button.id : button.dataset.mode ?
     `[data-mode="${scenario}"]` : action === 'prev' && labStep ? '[data-step="prev"]' : '.lab-controls .primary'
-  main.innerHTML = lab()
-  main.querySelector(focused).focus({ preventScroll: true })
+  const parent = panel.parentElement
+  panel.outerHTML = simulationPanel(panel.hasAttribute('data-course-simulation'))
+  parent.querySelector('.lab').querySelector(focused).focus({ preventScroll: true })
 }
 
 function memoryPractice() {

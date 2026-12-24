@@ -13,74 +13,30 @@ function moduleCount() {
   return modules.filter(mod => state.engineering.done.includes(mod.id)).length
 }
 
-function unitDone(unit) {
-  return (unit.foundation ? state.done : state.engineering.done).includes(unit.id)
-}
-
-function unitPosition(href) {
-  return learningUnits.findIndex(unit => unit.href === href)
-}
-
-function learningContext(href) {
-  const position = unitPosition(href)
-  const current = learningUnits[position]
-  const previous = learningUnits[position - 1]
-  const stage = learningStages[current.stageIndex]
-  return `<div class="learning-context">
-    <a href="#home">第 ${current.stageIndex + 1} 阶段 · ${stage.title} ${icon('right', 14)}</a>
-    <small>第 ${position + 1} 步 / 共 ${learningUnits.length} 步</small>
-    ${previous ? `<a class="previous-unit" href="#${previous.href}">
-      ${icon('back', 14)} 上一步 · ${previous.title}</a>` : ''}
-  </div>`
-}
-
-function nextUnitLink(href) {
-  const next = learningUnits[unitPosition(href) + 1]
-  return `<a class="subtle next-unit" href="#${next ? next.href : 'home'}">
-    ${next ? '下一步 · ' + next.title : '返回学习路线'} ${icon('go', 16)}</a>`
-}
-
 function engineerHome() {
   const next = learningUnits.find(unit => !unitDone(unit))
   const count = learningUnits.filter(unitDone).length
   const current = next || learningUnits[0]
-  const started = Boolean(count || state.engineering.last || Object.keys(state.answers).length)
+  const started = Boolean(count || state.study.last)
   return `<section class="engineering">
     <div class="engineer-hero">
       <div class="engineer-head">
         <a class="study-version" href="#branches">中文学习营 <span>${studyRevision.slice(0, 7)}</span></a>
         <h1>从一次请求<br>读懂 Freehand</h1>
-        <p>先在浏览器里看懂一次工具调用，再跟着中文讲解读源码、做实验，
-          最后完成一份能复现、能验证的开源贡献。</p>
+        <p>从第一次工具调用，到最后一次可复现的回归验证。每课在同一个场景里学原理、读真实源码、动手验收。</p>
         <div class="hero-actions">
-          <a class="primary" href="#${current.href}">${!next ? '从头复习' : started ? '继续学习' : '从第一课开始'}
+          <a class="primary" href="#flows/${current.id}">${!next ? '从头复习' : started ? '继续学习' : '从第一课开始'}
             ${icon('go')}</a>
-          <a class="secondary" href="#modules">${icon('code')} 工程模块目录</a>
+          <button class="secondary" type="button" data-unit-section="study-plan">
+            ${icon('list')} 查看课程安排</button>
         </div>
-        <p class="hero-next">${next ? '接下来学习 · ' + next.title : '你已完成全部学习单元。可从页脚导出笔记。'}</p>
+        <p class="hero-next">${next ? '接下来学习 · ' + esc(next.flow.title) : '课程已全部完成，可从页脚导出笔记。'}</p>
       </div>
     </div>
-    <div class="depth-links" aria-label="工程实践入口">
-      <a class="panel" href="#flows">
-        ${icon('map', 22)}<span><strong>核心流程</strong><small>按实际执行顺序查看方法与关键分支</small></span>
-        ${icon('right', 16)}</a>
-      <a class="panel" href="#deep/run-turn">
-        ${icon('code', 22)}<span><strong>源码精读</strong><small>从 Agent.run_turn 拆开一轮请求和工具执行</small></span>
-        ${icon('right', 16)}</a>
-      <a class="panel" href="#build">
-        ${icon('terminal', 22)}<span><strong>动手复刻</strong><small>自己写一个运行框架，用八步验收逐层扩展</small></span>
-        ${icon('right', 16)}</a>
-    </div>
-    <div class="quick-links">
-      <a href="#foundation"><span>基础课程</span><small>浏览 18 节入门课</small>${icon('right', 16)}</a>
-      <a href="#terms"><span>中文术语表</span><small>中文释义与源码原名</small>${icon('right', 16)}</a>
-      <a href="#features"><span>功能索引</span><small>从功能查入口与实践</small>${icon('right', 16)}</a>
-      <a href="#branches"><span>分支与提交</span><small>从初版、注释到调试笔记</small>${icon('right', 16)}</a>
-    </div>
     <div class="study-heading">
-      <div><h2>循序渐进的学习路线</h2><p>${learningStages.length} 个阶段 · ${lessons.length} 节基础课与
-        ${modules.length} 个工程模块交替安排</p></div>
-      <div class="study-progress"><strong>${count} / ${learningUnits.length}</strong> 单元已完成
+      <div><h2 id="study-plan" tabindex="-1">完整学习路线</h2>
+        <p>${learningStages.length} 个阶段 · ${learningUnits.length} 课 · ${modules.length} 个工程模块</p></div>
+      <div class="study-progress"><strong>${count} / ${learningUnits.length}</strong> 课已完成
         <progress max="${learningUnits.length}" value="${count}" aria-label="整条路线的完成进度"></progress></div>
     </div>
     <div class="learning-stages">${learningStages.map((stage, i) => {
@@ -92,16 +48,34 @@ function engineerHome() {
           <small class="stage-progress" aria-label="已完成 ${done} 个，共 ${units.length} 个">${done} / ${units.length}</small>
           ${icon('right', 17)}
         </summary>
-        <ol class="study-modules">${units.map(unit => `<li><a href="#${unit.href}"
+        <ol class="study-modules">${units.map(unit => `<li><a href="#flows/${unit.id}"
           ${unit === next ? 'aria-current="step"' : ''}>
           <span class="module-index" aria-label="${unitDone(unit) ? '已完成' : '未完成'}">
-            ${unitDone(unit) ? icon('check', 16) : pad(unitPosition(unit.href) + 1)}</span>
-          <span><strong>${unit.title}</strong><small>${unit.foundation ? '基础课' : '工程模块'}</small></span>
-          <small class="time-estimate">${unit.minutes} 分钟</small>${icon('right', 15)}
+            ${unitDone(unit) ? icon('check', 16) : pad(learningUnits.indexOf(unit) + 1)}</span>
+          <span><strong>${esc(unit.flow.title)}</strong><small>${esc(unit.flow.input)}</small></span>
+          ${icon('right', 15)}
         </a></li>`).join('')}</ol>
         <div class="stage-evidence"><b>完成标准</b><p>${stage.evidence}</p></div>
       </details>`
     }).join('')}</div>
+    <div class="study-heading"><div><h2>查阅与实践</h2></div></div>
+    <div class="depth-links" aria-label="工程实践入口">
+      <a class="panel" href="#flows">
+        ${icon('map', 22)}<span><strong>流程索引</strong><small>按系统职责查阅对应课程</small></span>
+        ${icon('right', 16)}</a>
+      <a class="panel" href="#deep/run-turn">
+        ${icon('code', 22)}<span><strong>源码精读</strong><small>按方法跳转到带行号的代码块</small></span>
+        ${icon('right', 16)}</a>
+      <a class="panel" href="#build">
+        ${icon('terminal', 22)}<span><strong>动手复刻</strong><small>从空项目开始逐步实现与验收</small></span>
+        ${icon('right', 16)}</a>
+    </div>
+    <div class="quick-links">
+      <a href="#modules"><span>工程模块</span><small>按系统职责浏览</small>${icon('right', 16)}</a>
+      <a href="#terms"><span>中文术语表</span><small>中文释义与源码原名</small>${icon('right', 16)}</a>
+      <a href="#features"><span>功能索引</span><small>从功能查入口与实践</small>${icon('right', 16)}</a>
+      <a href="#branches"><span>分支与提交</span><small>中文注释、调试与学习快照</small>${icon('right', 16)}</a>
+    </div>
   </section>`
 }
 
@@ -113,8 +87,8 @@ function engineerCatalog() {
     ${pageHead('code', '工程模块目录', '按系统职责直接查阅源码链、实践方法和验证证据。')}
     <div class="study-heading">
       <div><h2>按模块查阅</h2><p>${modules.length} 个模块 · 约 ${duration} 小时</p></div>
-      <div class="study-progress"><strong>${moduleCount()} / ${modules.length}</strong> 模块已完成
-        <progress max="${modules.length}" value="${moduleCount()}" aria-label="工程研读进度"></progress></div>
+      <div class="study-progress"><strong>${moduleCount()} / ${modules.length}</strong> 模块自测
+        <progress max="${modules.length}" value="${moduleCount()}" aria-label="模块自测记录"></progress></div>
     </div>
     <div class="stage-list">${stages.map(([name, desc, tone], index) => `<section class="study-stage tone${tone}">
       <header class="stage-head">
@@ -168,18 +142,16 @@ function moduleFooter(m) {
   const done = state.engineering.done.includes(m.id)
   return `<button type="button" data-module-finish class="${done ? 'secondary' : 'primary'}"
       ${done || state.engineering.answers[m.id] === m.quiz[2] ? '' : 'disabled'}>
-      ${icon('check')}${done ? '已完成 · 撤销' : '标记完成'}</button>
-    ${nextUnitLink('module/' + m.id)}`
+      ${icon('check')}${done ? '自测已完成 · 撤销' : '完成模块自测'}</button>
+    ${returnToUnit(unitForModule(m.id))}`
 }
 
 function modulePage(m) {
-  state.engineering.last = m.id
-  save()
   const related = coreFlows.filter(flow => flow.module === m.id)
   return `<div class="engineering module-layout">
     <aside class="module-outline">
       <a class="crumb" href="#modules">${icon('back', 16)} 工程模块目录</a>
-      <small class="outline-progress">已完成 ${moduleCount()} / ${modules.length} 个模块</small>
+      <small class="outline-progress">模块自测 ${moduleCount()} / ${modules.length}</small>
       <select id="module-select" aria-label="切换研读模块">
         ${stages.map(([name], i) => `<optgroup label="${name}">
           ${modules.filter(item => item.stage === i).map(item => `<option value="${item.id}"
@@ -192,7 +164,7 @@ function modulePage(m) {
       <div class="module-meta"><span>${stages[m.stage][0]} <i>/</i> ${pad(modules.indexOf(m) + 1)}</span>
         <span>${icon('clock', 16)} ${m.minutes} 分钟</span></div>
       <h1>${m.title}</h1><p class="lead">${m.lead}</p>
-      ${learningContext('module/' + m.id)}
+      ${returnToUnit(unitForModule(m.id))}
       <div class="feature-tags" aria-label="覆盖功能">${featureTags(m)}</div>
       <section class="flow-panel">
         <h2>跟着调用链读</h2>
@@ -210,7 +182,7 @@ function modulePage(m) {
       <h2>动手验证</h2>
       <div class="task">${rich(m.exercise.task)}
         ${m.demo ? `<a class="subtle" href="#lab/${m.demo}">${icon('lab')} 打开关联实验 ${icon('go', 16)}</a>` : ''}
-        <a class="subtle" href="#lesson/${m.beginner}">${icon('book', 16)} 对应基础课 ${icon('go', 16)}</a>
+        <a class="subtle" href="#lesson/${m.beginner}">${icon('book', 16)} 相关概念练习 ${icon('go', 16)}</a>
       </div>
       ${codeBlock(m.exercise.command, '终端 · 项目根目录')}
       <details class="reveal"><summary>用这些证据验收</summary>
@@ -245,7 +217,7 @@ function updateModule(button) {
     state.engineering.done = done.includes(id) ? done.filter(key => key !== id) : [...done, id]
     save()
     $('.outline-items').innerHTML = moduleOutline(m)
-    $('.outline-progress').textContent = `已完成 ${moduleCount()} / ${modules.length} 个模块`
+    $('.outline-progress').textContent = `模块自测 ${moduleCount()} / ${modules.length}`
     $('#module-footer').innerHTML = moduleFooter(m)
     $('[data-module-finish]').focus({ preventScroll: true })
   }

@@ -7,12 +7,13 @@ const { runInNewContext } = require('node:vm')
 
 const read = file => readFileSync(resolve(__dirname, file), 'utf8')
 const root = resolve(__dirname, '../..')
-const { readings, studyRevision, buildSteps, coreFlows, capabilities, modules, anchors, anchorReadings } =
-  runInNewContext([
-    'art.js', 'lab.js', 'course.js', 'references.js', 'curriculum.js', 'capabilities.js', 'deep-content.js',
-    'core-readings.js', 'core-surfaces.js', 'core-integrations.js', 'build-content.js', 'flow-content.js',
-  ].map(read).join('\n') + '\n;({ readings, studyRevision, buildSteps, coreFlows, capabilities, ' +
-    'modules, anchors, anchorReadings })')
+const { readings, studyRevision, buildSteps, coreFlows, capabilities, modules, anchors, anchorReadings,
+  learningUnits, lessons, experiments } = runInNewContext([
+  'art.js', 'lab.js', 'course.js', 'references.js', 'curriculum.js', 'capabilities.js', 'deep-content.js',
+  'core-readings.js', 'core-surfaces.js', 'core-integrations.js', 'build-content.js', 'flow-content.js',
+  'learning-plan.js', 'workshop.js',
+].map(read).join('\n') + '\n;({ readings, studyRevision, buildSteps, coreFlows, capabilities, ' +
+  'modules, anchors, anchorReadings, learningUnits, lessons, experiments })')
 const originals = new Map()
 const extracts = {}
 const files = {}
@@ -84,6 +85,30 @@ for (const feature of capabilities.flatMap(group => group.rows)) {
   const [name, , key, moduleId, flowId, method] = feature
   if (!anchors[key] || !modules.some(module => module.id === moduleId) || !flowMethods.get(flowId)?.has(method)) {
     throw new Error('Unmapped capability ' + name)
+  }
+}
+
+// New material belongs to a complete course rather than a disconnected catalogue.
+const lessonFlows = new Set(learningUnits.map(unit => unit.id))
+const concepts = learningUnits.flatMap(unit => unit.concepts || [])
+if (learningUnits.length !== coreFlows.length || lessonFlows.size !== coreFlows.length ||
+    !coreFlows.every(flow => lessonFlows.has(flow.id))) {
+  throw new Error('The learning route must contain every core workflow exactly once')
+}
+if (concepts.length !== lessons.length || new Set(concepts).size !== lessons.length ||
+    !lessons.every((_, index) => concepts.includes(index + 1))) {
+  throw new Error('Every foundation concept must belong to exactly one course')
+}
+for (const unit of learningUnits) {
+  const [question, options, correct, explanation] = unit.quiz || []
+  if (!unit.focus || !question || !options?.[correct] || !explanation) {
+    throw new Error('Missing course checkpoint: ' + unit.id)
+  }
+  const [demo, chosen] = unit.demo.split('/')
+  const practice = experiments[demo]
+  if (demo && (demo === 'rebuild' ? chosen !== unit.flow.build :
+    !practice || (practice.cases ? !Object.hasOwn(practice.cases, chosen) : Boolean(chosen)))) {
+    throw new Error('Invalid course experiment: ' + unit.id)
   }
 }
 

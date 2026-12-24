@@ -26,7 +26,7 @@ function flowCatalog() {
     <div class="flow-catalog-intro panel">
       <p>${modules.length} 个工程模块 · ${capabilityCount} 项功能 · ${coreFlows.length} 条流程 ·
         ${readings.length} 个方法与入口 · ${methodCount} 个代码块</p>
-      <div class="refs"><a href="#flows/launch">从启动流程开始 ${icon('go', 16)}</a>
+      <div class="refs"><a href="#home">按完整学习路线学习 ${icon('go', 16)}</a>
         <a href="#deep/run-turn">按方法精读 ${icon('code', 15)}</a>
         <a href="#features">按功能查找 ${icon('list', 15)}</a></div>
     </div>
@@ -40,22 +40,23 @@ function flowCatalog() {
 }
 
 function workflowPage(id) {
-  const flow = workflowFor(id)
-  if (!flow) return flowCatalog()
+  const unit = unitForFlow(id)
+  if (!unit) return flowCatalog()
+  const { flow } = unit
+  state.study.last = id
+  save()
   const module = modules.find(item => item.id === flow.module)
-  const step = buildSteps.find(item => item.id === flow.build)
   const [file, test, dependency] = flow.test
   const testCommand = `uv run${dependency ? ' --with ' + dependency : ''} pytest -q ${file}::${test}`
-  const related = coreFlows.filter(item => item !== flow && item.module === flow.module)
   return `<div class="engineering reading-layout">
     <aside class="reading-outline">
-      <a class="crumb" href="#flows">${icon('back', 16)} 核心流程总览</a>
+      <a class="crumb" href="#home">${icon('back', 16)} 学习路线</a>
       <details class="reading-menu">
-        <summary>流程目录 ${icon('list', 16)}</summary>
-        <nav aria-label="核心流程">${flowGroups().map(([title, group]) => `<section>
-          <h2>${esc(title)}</h2>
-          ${group.map(item => `<a href="#flows/${item.id}" ${item === flow ? 'aria-current="page"' : ''}>
-            ${esc(item.title)}</a>`).join('')}
+        <summary>课程目录 ${icon('list', 16)}</summary>
+        <nav aria-label="课程目录">${learningStages.map(stage => `<section>
+          <h2>${esc(stage.title)}</h2>
+          ${stage.flows.map(id => `<a href="#flows/${id}" ${id === flow.id ? 'aria-current="page"' : ''}>
+            ${unitDone(unitForFlow(id)) ? icon('check', 12) : ''}${esc(workflowFor(id).title)}</a>`).join('')}
         </section>`).join('')}</nav>
       </details>
     </aside>
@@ -63,25 +64,22 @@ function workflowPage(id) {
       <div class="reading-meta"><a href="#module/${module.id}">${esc(module.title)} ${icon('right', 15)}</a>
         <small>源码快照 <code>${studyRevision.slice(0, 7)}</code></small></div>
       <h1>${esc(flow.title)}</h1><p class="lead">${rich(flow.input)}</p>
-      <h2>主路径与交接</h2>
-      <ol class="workflow-steps">${flow.steps.map(([method, text]) => `<li>
+      ${learningContext(unit)}
+      ${unitContents()}
+      ${studyConcepts(unit, module)}
+      <section class="unit-section" aria-labelledby="unit-implementation">
+      <h2 id="unit-implementation" tabindex="-1">沿真实调用链读源码</h2>
+      <ol class="workflow-steps">${flow.steps.map(([method, text], index) => `<li>
         <h3>${workflowMethodLink(method, flow)}
           <small>${esc(readingFor(method).file.split('/').at(-1))}</small></h3>
-        <p>${rich(text)}</p></li>`).join('')}</ol>
-      <h2>关键分支</h2>
+        <p>${rich(text)}</p>${inlineMethod(method, index === 0)}</li>`).join('')}</ol>
+      <h3>关键分支</h3>
       <div class="workflow-branches">${flow.branches.map(([title, method, text]) => `<section>
-        <h3>${esc(title)}</h3><p>${rich(text)}</p>${workflowMethodLink(method, flow)}</section>`).join('')}</div>
-      <section class="workflow-check">
-        <h2>复现与验收</h2>
-        <p>${rich(flow.result)}</p>
-        ${codeBlock(testCommand, '在 Freehand 仓库根目录运行')}
-        <div class="refs">
-          <a href="#build/${step.id}">对应复刻步骤 · ${esc(step.title)} ${icon('go', 15)}</a>
-          ${external(studyURL(file, workflowTestLines[flow.id]), esc(file))}
-        </div>
+        <h4>${esc(title)}</h4><p>${rich(text)}</p>
+        ${workflowMethodLink(method, flow)}${inlineMethod(method)}</section>`).join('')}</div>
       </section>
-      ${related.length ? `<h2>同一模块的流程</h2><div class="refs">${related.map(item =>
-        workflowLink(item)).join('')}</div>` : ''}
+      ${unitPractice(unit, testCommand)}
+      ${unitReview(unit)}
     </article>
   </div>`
 }
@@ -92,6 +90,6 @@ function readingWorkflow(item, flow) {
   const next = index >= 0 ? flow.steps[index + 1] : null
   return `<div class="reading-flow-strip">
     <span>${index >= 0 ? `第 ${index + 1} 步 / 共 ${flow.steps.length} 步` : '关键分支'}</span>
-    ${workflowLink(flow, '返回流程 · ' + flow.title)}
+    ${workflowLink(flow, '回到本课 · ' + flow.title)}
     ${next ? workflowMethodLink(next[0], flow) : ''}</div>`
 }

@@ -8,10 +8,11 @@ const esc = str => String(str).replaceAll('&', '&amp;').replaceAll('<', '&lt;').
 const rich = str => esc(str).replace(/\|([^|]+)\|/g, '<code>$1</code>')
 const key = 'freehand.learn.v1'
 const state = {
-  done: [], notes: {}, answers: {}, draft: {}, last: 1, list: false,
-  engineering: { done: [], notes: {}, answers: {}, last: null },
+  done: [], notes: {}, answers: {}, draft: {},
+  engineering: { done: [], notes: {}, answers: {} },
+  study: { done: [], notes: {}, answers: {}, last: null },
 }
-const navigation = { home: ['map', '学习路线'], flows: ['code', '核心流程'], build: ['terminal', '动手复刻'],
+const navigation = { home: ['map', '学习路线'], flows: ['code', '流程索引'], build: ['terminal', '动手复刻'],
   lab: ['lab', '实验室'], architecture: ['list', '源码索引'] }
 const secondaryPages = ['foundation', 'branches', 'source', 'terms', 'features', 'modules', 'deep']
 
@@ -39,64 +40,22 @@ function pageHead(glyph, title, text) {
   return `<h1 class="page-title">${icon(glyph, 30)}${title}</h1><p class="lead">${text}</p>`
 }
 
-function bar() {
-  return `<div class="progress" aria-label="已完成 ${state.done.length} 课">
-    <span>已完成 <strong>${state.done.length}</strong> / ${lessons.length} 课</span>
-    <progress max="${lessons.length}" value="${state.done.length}"></progress></div>`
+function conceptProgress(ids) {
+  const count = ids.filter(id => state.done.includes(id)).length
+  return `<div class="progress" aria-label="本课已完成 ${count} 项概念自测">
+    <span><strong>${count}</strong> / ${ids.length} 项概念自测</span>
+    <progress max="${ids.length}" value="${count}"></progress></div>`
 }
 
-function courseLinks(chapter, current = 0) {
-  return lessons.slice(chapter * 3, chapter * 3 + 3).map(({ title, minutes }, index) => {
-    const id = chapter * 3 + index + 1
+function courseLinks(ids, current) {
+  return ids.map(id => {
+    const { title, minutes } = lessons[id - 1]
     const done = state.done.includes(id)
     return `<a class="course-link ${id === current ? 'current' : ''}" href="#lesson/${id}">
       <span class="dot ${done ? 'done' : ''}" aria-label="${done ? '已完成' : '未完成'}">
         ${done ? icon('check', 13) : ''}</span>
       <span>${title}</span><small>${minutes} 分钟</small>${icon('right', 15)}</a>`
   }).join('')
-}
-
-function nextLesson(id) {
-  for (let step = 1; step <= lessons.length; step++) {
-    const candidate = (id + step - 1) % lessons.length + 1
-    if (!state.done.includes(candidate)) return candidate
-  }
-  return 0
-}
-
-function foundation() {
-  const total = lessons.reduce((sum, l) => sum + l.minutes, 0)
-  const next = nextLesson(state.last - 1)
-  const started = state.last !== 1 || state.done.length || Object.keys(state.answers).length
-  return `<section class="hero">
-    <div class="eyebrow">${icon('terminal', 19)} Freehand <span>/</span> 基础课程</div>
-    <h1>智能体运行框架入门</h1>
-    <p>从模拟运行、工具结果和会话开始。<br>按学习路线把这些概念接入工程模块。</p>
-    <div class="hero-actions">
-      <a class="primary" href="#lesson/${next || 1}">${!next ? '重新阅读' : started ? '继续学习' : '开始学习'}
-        ${icon('go', 19)}</a>
-      <a class="secondary" href="#lab/sim">${icon('lab')} 循环模拟器</a>
-    </div>
-  </section>
-  <div class="route-head">
-    <h2>学习路线</h2><span class="totals">${chapters.length} 章 <i>·</i> ${lessons.length} 课
-      <i>·</i> 约 ${Math.round(total / 60)} 小时</span>
-    ${bar()}
-    <div class="view">
-      ${['grid', 'list'].map((type, i) => `<button aria-label="${i ? '列表' : '卡片'}视图" data-view="${type}"
-        aria-pressed="${Boolean(i) === state.list}">${icon(type, 17)}</button>`).join('')}
-    </div>
-  </div>
-  ${next ? '' : '<div class="task">全部课程已完成！导出学习记录后，可以带着验证证据去参与项目讨论。</div>'}
-  <div class="chapters ${state.list ? 'list' : ''}">
-    ${chapters.map((title, i) => `<section class="panel chapter tone${i}">
-      <a class="chapter-head" href="#lesson/${i * 3 + 1}">
-        ${sprite(i)}
-        <div><small>第 ${pad(i + 1)} 章</small><h3>${title}</h3></div>
-      </a>
-      <div class="course-links">${courseLinks(i)}</div>
-    </section>`).join('')}
-  </div>`
 }
 
 function codeBlock(code, lang) {
@@ -171,28 +130,27 @@ function finish(id) {
   const disabled = !done && state.answers[id] !== lesson.quiz[2]
   return `<button class="${done ? 'secondary' : 'primary'}" id="finish" ${disabled ? 'disabled' : ''}>
     ${icon('check')} ${done ? '已完成 · 撤销' : '标记完成'}</button>
-    ${nextUnitLink('lesson/' + id)}`
+    ${returnToUnit(unitForConcept(id))}`
 }
 
 function reader(id) {
-  state.last = id
-  save()
   const lesson = lessons[id - 1]
+  const unit = unitForConcept(id)
   const chapter = Math.floor((id - 1) / 3)
   const code = lesson.refs.find(ref => excerpts[ref])
   return `<div class="reader">
-    <aside><a class="subtle" href="#foundation">${icon('back')} 基础课程</a>${bar()}
-      <details class="contents"><summary>全部课程 ${icon('menu')}</summary>
-        ${chapters.map((s, i) => `<h3>${pad(i + 1)}　${s}</h3>${courseLinks(i, id)}`).join('')}
+    <aside><a class="subtle" href="#flows/${unit.id}">${icon('back')} 回到主课</a>${conceptProgress(unit.concepts)}
+      <details class="contents"><summary>本课的概念练习 ${icon('menu')}</summary>
+        ${courseLinks(unit.concepts, id)}
       </details>
     </aside>
     <article class="panel tone${chapter}">
       <div class="article-head">${sprite(chapter)}
-        <small>第 ${pad(chapter + 1)} 章　/　课程 ${pad(id)}</small>
+        <small>概念练习</small>
         <span>${icon('clock', 15)} ${lesson.minutes} 分钟</span>
       </div>
       <h1>${lesson.title}</h1><p class="lead">${lesson.lead}</p>
-      ${learningContext('lesson/' + id)}
+      ${returnToUnit(unit)}
       ${lesson.sections.map(([heading, ...paragraphs]) => `<h2>${heading}</h2>
         ${paragraphs.map(s => `<p>${rich(s)}</p>`).join('')}`).join('')}
       <h2>动手练习</h2>
@@ -293,8 +251,8 @@ function search(value) {
   const q = value.trim().toLowerCase()
   const rank = ([, name, , desc]) => name.toLowerCase().includes(q) ? 2 : desc.toLowerCase().includes(q) ? 1 : 0
   const matches = q ? searchItems.filter(rank).sort((a, b) => rank(b) - rank(a)) :
-    learningUnits.slice(0, 6).map(unit => [unit.foundation ? '基础课' : '工程模块', unit.title, unit.href])
-  $('#results').innerHTML = `<small>${q ? matches.length + ' 条结果' : '从基础开始'}</small>` +
+    learningUnits.slice(0, 6).map(unit => ['课程', unit.flow.title, 'flows/' + unit.id])
+  $('#results').innerHTML = `<small>${q ? matches.length + ' 条结果' : '学习路线'}</small>` +
     matches.map(([type, name, url]) =>
       `<a href="#${url}"><small>${type}</small> ${esc(name)} ${icon('right', 15)}</a>`).join('') +
     (matches.length ? '' : '<p>换个关键词试试，例如 bash、模型或测试。</p>')
@@ -312,11 +270,19 @@ function exportNotes() {
   const lines = []
   for (const [i, stage] of learningStages.entries()) {
     lines.push(`## 第 ${i + 1} 阶段 · ${stage.title}`)
-    for (const unit of learningUnits.filter(unit => unit.stageIndex === i)) {
-      const notes = unit.foundation ? state.notes : state.engineering.notes
-      lines.push(`### ${unit.title} · ${unitDone(unit) ? '已完成' : '未完成'}
-
-${notes[unit.id] || '暂无记录'}`)
+    for (const id of stage.flows) {
+      const unit = unitForFlow(id)
+      const module = unit.flow.module
+      const moduleNote = state.engineering.notes[module]
+      lines.push(`### ${unit.flow.title} · ${unitDone(unit) ? '已完成' : '未完成'}\n\n${state.study.notes[id] || '暂无记录'}`)
+      for (const concept of unit.concepts) {
+        if (state.notes[concept] || state.done.includes(concept)) {
+          lines.push(`#### 概念练习 · ${lessons[concept - 1].title}\n\n${state.notes[concept] || '自测已完成'}`)
+        }
+      }
+      if (unitForModule(module) === unit && (moduleNote || state.engineering.done.includes(module))) {
+        lines.push(`#### 工程研读记录\n\n${moduleNote || '自测已完成'}`)
+      }
     }
   }
   if (Object.keys(state.draft).length) lines.push('# 合并请求草稿\n\n' + draftText())
@@ -359,23 +325,26 @@ function render() {
   else if (name === 'lesson' && Number.isInteger(currentId) && lessons[currentId - 1]) route = 'lesson'
   else if (name === 'module' && selectedModule) route = 'module'
   else route = 'home'
-  if (route === 'lab' && Object.hasOwn(scenarios, param)) {
-    scenario = param
-    returnLesson = Number.isInteger(+back) && lessons[+back - 1] ? +back : 4
+  if ((route === 'lab' && (param === 'sim' || Object.hasOwn(scenarios, param))) ||
+      (route === 'flows' && param === 'tool')) {
+    scenario = Object.hasOwn(scenarios, param) ? param : 'ok'
+    returnLesson = Number.isInteger(+back) && lessons[+back - 1] ? +back : 0
     labStep = 0
     limit = 2
   }
+  const parent = { lesson: 'home', module: 'home', modules: 'home', foundation: 'home', branches: 'home',
+    deep: fromFlow ? 'home' : 'flows', source: 'architecture', terms: 'architecture', features: 'architecture' }
+  const section = route === 'flows' && unitForFlow(param) ? 'home' : (parent[route] || route)
   $('nav').innerHTML = Object.entries(navigation).map(([key, [glyph, label]]) => {
-    const parent = { lesson: 'home', module: 'home', modules: 'home', foundation: 'home',
-      branches: 'home', deep: 'flows', source: 'architecture', terms: 'architecture', features: 'architecture' }
-    const active = key === (parent[route] || route)
+    const active = key === section
     return `<a href="#${key}" ${active ? 'aria-current="page"' : ''}>${icon(glyph)}${label}</a>`
   }).join('')
   const routes = {
-    home: engineerHome, modules: engineerCatalog, foundation, lesson: () => reader(currentId),
+    home: engineerHome, modules: engineerCatalog, foundation: engineerHome, lesson: () => reader(currentId),
     module: () => modulePage(selectedModule),
     lab: () => pickLab(param, back), branches: branchesPage, terms: () => termPage(param),
-    flows: () => workflowPage(param), deep: () => readingPage(param, back, fromFlow), build: () => rebuildPage(param),
+    flows: () => workflowPage(param), deep: () => readingPage(param, back, fromFlow),
+    build: () => rebuildPage(param, back),
     features: () => capabilityPage(param),
     source: () => sourceMap(Object.hasOwn(sources, param) ? param : 'start'),
     architecture: () => architecturePage(param),
@@ -408,12 +377,12 @@ main.addEventListener('click', event => {
   const button = event.target.closest('button')
   if (!button) return
   const data = button.dataset
-  if (data.view) {
-    state.list = data.view === 'list'
-    save()
-    main.innerHTML = foundation()
-    $(`[data-view="${data.view}"]`).focus({ preventScroll: true })
+  if (data.unitSection) {
+    const heading = document.getElementById(data.unitSection)
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView({ block: 'start' })
   }
+  if ('unitAnswer' in data || 'unitFinish' in data) updateStudyUnit(button)
   if (data.step || data.mode || data.jump) updateLab(button)
   if (data.flowStep !== undefined || data.moduleAnswer !== undefined || 'moduleFinish' in data) updateModule(button)
   if ('readingBlock' in data) updateReadingBlock(button)
@@ -431,7 +400,7 @@ main.addEventListener('click', event => {
     if (added) state.done.push(currentId)
     else state.done = state.done.filter(id => id !== currentId)
     save()
-    $('.progress').outerHTML = bar()
+    $('.progress').outerHTML = conceptProgress(unitForConcept(currentId).concepts)
     $('.current .dot').outerHTML = added ?
       `<span class="dot done" aria-label="已完成">${icon('check', 13)}</span>` :
       '<span class="dot" aria-label="未完成"></span>'
@@ -442,6 +411,7 @@ main.addEventListener('click', event => {
 
 main.addEventListener('input', ({ target }) => {
   if (target.id === 'note') state.notes[currentId] = target.value
+  if (target.id === 'unit-note') state.study.notes[target.closest('[data-workflow]').dataset.workflow] = target.value
   if (target.id === 'module-note') {
     state.engineering.notes[target.closest('[data-module]').dataset.module] = target.value
   }
@@ -451,6 +421,9 @@ main.addEventListener('input', ({ target }) => {
   }
   save()
 })
+main.addEventListener('toggle', ({ target }) => {
+  if (target.open && target.hasAttribute('data-inline-method')) expandInlineMethod(target)
+}, true)
 main.addEventListener('change', ({ target }) => {
   if (target.id === 'module-select') location.hash = '#module/' + target.value
   if (target.id === 'budget') updateLab(target)

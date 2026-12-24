@@ -75,14 +75,21 @@ function labField(field) {
 
 function experimentPage(id, picked) {
   const demo = experiments[id]
-  const ready = location.protocol === 'http:' || location.protocol === 'https:'
   return `<section class="engineering workshop-page">
     <a class="crumb" href="#lab">${icon('back', 16)} 实验室</a>
     ${pageHead('terminal', demo.title, demo.summary)}
-    <div class="experiment-grid">
+    ${experimentPanel(id, picked)}
+    <details class="reveal launch-help"><summary>在另一台机器运行本机实验</summary>${serviceHelp()}</details>
+  </section>`
+}
+
+function experimentPanel(id, picked, current = '') {
+  const demo = experiments[id]
+  const ready = location.protocol === 'http:' || location.protocol === 'https:'
+  return `<div class="experiment-grid">
       <aside class="panel experiment-input">
-        <h2>选择输入</h2><p>${demo.question}</p>
-        <form id="demo-run" data-demo="${id}">
+        ${current ? `<h3>${demo.title}</h3>` : '<h2>选择输入</h2>'}<p>${demo.question}</p>
+        <form id="demo-run" data-demo="${id}" data-experiment-path="${current}">
           ${demo.cases ? `<label>场景<select name="case" id="demo-case">
             ${Object.entries(demo.cases).map(([key, name]) => `<option value="${key}"
               ${key === picked ? 'selected' : ''}>${name}</option>`).join('')}
@@ -90,20 +97,19 @@ function experimentPage(id, picked) {
           <button class="primary" ${ready ? '' : 'disabled'}>${icon('terminal', 18)} 运行实验</button>
           <div class="run-status" id="run-status" role="status">${ready ? '' : '运行 Python 实验需要启动本机服务。'}</div>
         </form>
-        <div class="refs">${anchorLink(demo.anchor)}
-          <a href="#module/${demo.module}">阅读所在模块 ${icon('right', 14)}</a></div>
+        ${current ? '' : `<div class="refs">${anchorLink(demo.anchor)}
+          <a href="#module/${demo.module}">阅读所在模块 ${icon('right', 14)}</a></div>`}
       </aside>
       <div class="panel evidence" id="evidence">
         <h2>执行结果</h2>
-        ${ready ? `<p>运行后在这里检查状态和输出。${demo.outcome}</p>` : serviceHelp()}
+        ${ready ? `<p>运行后在这里检查状态和输出。${demo.outcome}</p>` : serviceHelp(current)}
       </div>
-    </div>
-    <details class="reveal launch-help"><summary>在另一台机器运行本机实验</summary>${serviceHelp()}</details>
-  </section>`
+    </div>`
 }
 
-function serviceHelp() {
-  return `<p>在仓库根目录启动学习站，再打开 <a href="http://127.0.0.1:18765/#lab">本机实验室 ${icon('exit', 14)}</a>。
+function serviceHelp(current = '') {
+  return `<p>在仓库根目录启动学习站，再打开 <a href="http://127.0.0.1:18765/#${esc(current || 'lab')}">
+    ${current ? '本机同一课' : '本机实验室'} ${icon('exit', 14)}</a>。
     使用 Python 3.10+。</p>${codeBlock('python3 docs/learn/serve.py --port 18765', '终端 · 项目根目录')}`
 }
 
@@ -153,7 +159,7 @@ async function runExperiment(form) {
       body: JSON.stringify({ demo: id, ...inputs }), signal: ctl.signal,
     })
     if ([404, 405, 501].includes(res.status)) {
-      container.innerHTML = serviceHelp()
+      container.innerHTML = serviceHelp(form.dataset.experimentPath)
       throw new Error('此地址提供静态课程。启用实验请使用本机学习服务。')
     }
     const result = await res.json()

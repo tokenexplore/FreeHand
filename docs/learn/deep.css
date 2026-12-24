@@ -70,7 +70,7 @@
 .reading-tabs button[aria-pressed=true] { background: var(--green); color: #fff; border-color: var(--green) }
 .reading-tabs button[aria-pressed=true] small { color: #d9f4dd }
 .block-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px }
-.block-title h2 { margin: 16px 0 8px; font-size: 21px }
+.block-title h2, .block-title h4 { margin: 16px 0 8px; font-size: 21px }
 .block-title span { font-size: 13px; color: #526b5c }
 .code-study { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: start }
 .source-excerpt { border-radius: 10px; overflow: hidden; background: #1d312c; min-width: 0 }
@@ -167,6 +167,43 @@
 .workflow-branches section { background: #fff5dc; border-radius: 8px; padding: 11px 14px; min-width: 0 }
 .workflow-branches a { font-size: 13px }
 .workflow-check { margin-top: 22px }
+.unit-contents {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; padding: 8px 0;
+  position: sticky; top: 0; z-index: 2; background: #fffefd; border-bottom: 1px solid #e6ede2;
+}
+.unit-contents button {
+  padding: 5px 11px; color: var(--green); background: var(--light); border-radius: 6px; font-size: 13px;
+}
+.unit-contents button:hover { background: #ddebd9 }
+.unit-section { margin-top: 25px; border-top: 1px solid var(--line); padding-top: 16px; min-width: 0 }
+.unit-section > h2 { scroll-margin-top: 58px }
+#study-plan { scroll-margin-top: 16px }
+.unit-concept, .unit-method { min-width: 0; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px }
+.unit-concept > summary, .unit-method > summary {
+  cursor: pointer; padding: 9px 12px; color: var(--green); font-size: 14px; font-weight: 650;
+}
+.unit-concept[open] > summary, .unit-method[open] > summary { background: #eef5e9; border-radius: 7px 7px 0 0 }
+.unit-concept-body, .unit-code-reader { padding: 0 12px 12px; min-width: 0 }
+.unit-concept-body h3 { font-size: 16px; margin-top: 12px }
+.unit-concept-body .block { margin-top: 10px }
+.unit-concept .prior-note { border-left: 2px solid #aec4a9; padding-left: 9px; white-space: pre-wrap }
+.unit-reference { font-size: 13px }
+.unit-method summary span { margin-left: 5px; color: var(--muted); font-size: 12px; font-weight: normal }
+.unit-code-reader .reading-contract { margin: 12px 0 }
+.unit-code-reader .block-title h4 { font-size: 17px }
+.unit-code-reader .source-excerpt a { color: #d6e6dc }
+.unit-code-reader .source-excerpt a:hover { color: #fff }
+.unit-code-reader .reading-tabs button { text-align: left; min-width: 0 }
+.unit-code-reader .reading-tabs small { flex: none; white-space: nowrap }
+.unit-simulation { margin: 17px 0 0 }
+.unit-section .experiment-grid { margin-top: 12px }
+.unit-section .experiment-input h3 { margin-bottom: 6px }
+.workflow-branches h4 { font-size: 16px; margin: 0 }
+.workflow-branches .code-study, .workflow-branches .reading-contract { grid-template-columns: minmax(0, 1fr) }
+.workflow-branches:has(.unit-method[open]) { grid-template-columns: minmax(0, 1fr) }
+.unit-stage-evidence { margin-top: 16px; border-radius: 8px }
+#unit-quiz .option, #unit-note { width: 100% }
+.unit-section [data-unit-finish]:disabled { cursor: default; opacity: .6 }
 @media (max-width: 960px) {
   .reading-layout { grid-template-columns: minmax(0, 1fr); gap: 11px }
   .reading-outline { position: static }

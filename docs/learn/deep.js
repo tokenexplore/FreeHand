@@ -52,9 +52,11 @@ function sourceExcerpt(item, blockNo) {
   </div>`
 }
 
-function readingBlock(item, blockNo) {
+function readingBlock(item, blockNo, inline = false) {
   const [,,title, behavior, design, observation] = item.blocks[blockNo]
-  return `<div class="block-title"><h2>${title}</h2><span>代码块 ${blockNo + 1} / ${item.blocks.length}</span></div>
+  const heading = inline ? 'h4' : 'h2'
+  return `<div class="block-title"><${heading}>${title}</${heading}>
+    <span>代码块 ${blockNo + 1} / ${item.blocks.length}</span></div>
     <div class="code-study">
       ${sourceExcerpt(item, blockNo)}
       <dl class="block-explanation">
@@ -69,6 +71,19 @@ function readingBlock(item, blockNo) {
       <button class="primary" data-reading-block="${blockNo + 1}"
         ${blockNo === item.blocks.length - 1 ? 'disabled' : ''}>下一个代码块 ${icon('go', 16)}</button>
     </div>`
+}
+
+function readingInspector(item, blockNo, inline = false) {
+  return `<dl class="reading-contract">
+      <div><dt>输入</dt><dd>${rich(item.input)}</dd></div>
+      <div><dt>输出与副作用</dt><dd>${rich(item.output)}</dd></div>
+      <div><dt>实现须保证</dt><dd>${rich(item.contract)}</dd></div>
+    </dl>
+    <div class="reading-tabs" aria-label="选择代码块">
+      ${item.blocks.map(([,,name], i) => `<button type="button" data-reading-block="${i}"
+        aria-pressed="${i === blockNo}"><small>${pad(i + 1)}</small>${name}</button>`).join('')}
+    </div>
+    <section class="reading-block" aria-live="polite">${readingBlock(item, blockNo, inline)}</section>`
 }
 
 function readingPage(id, block, flowId) {
@@ -89,16 +104,7 @@ function readingPage(id, block, flowId) {
       <h1>${item.title}</h1><p class="reading-symbol"><code>${esc(item.symbol)}</code>
         ${external(studyURL(item.file, item.line), '查看完整定义')}</p>
       ${readingWorkflow(item, openedFrom)}
-      <dl class="reading-contract">
-        <div><dt>输入</dt><dd>${rich(item.input)}</dd></div>
-        <div><dt>输出与副作用</dt><dd>${rich(item.output)}</dd></div>
-        <div><dt>实现须保证</dt><dd>${rich(item.contract)}</dd></div>
-      </dl>
-      <div class="reading-tabs" aria-label="选择代码块">
-        ${item.blocks.map(([,,name], i) => `<button type="button" data-reading-block="${i}"
-          aria-pressed="${i === blockNo}"><small>${pad(i + 1)}</small>${name}</button>`).join('')}
-      </div>
-      <section class="reading-block" aria-live="polite">${readingBlock(item, blockNo)}</section>
+      ${readingInspector(item, blockNo)}
       <p class="source-version"><code>${esc(item.file)}</code> · ${studyRevision.slice(0, 7)}。
         节选省略空行和整行注释，保留原行号和相对缩进。</p>
       <div class="refs">
@@ -110,16 +116,20 @@ function readingPage(id, block, flowId) {
 }
 
 function updateReadingBlock(button) {
-  const { reading, readingFlow } = button.closest('[data-reading]').dataset
+  const reader = button.closest('[data-reading]')
+  const { reading, readingFlow } = reader.dataset
   const item = readingFor(reading)
   const index = Number(button.dataset.readingBlock)
   if (!item.blocks[index]) return
-  main.querySelectorAll('.reading-tabs button').forEach(tab =>
+  reader.querySelectorAll('.reading-tabs button').forEach(tab =>
     tab.setAttribute('aria-pressed', Number(tab.dataset.readingBlock) === index))
-  $('.reading-block').innerHTML = readingBlock(item, index)
-  const suffix = readingFlow ? '/' + readingFlow : ''
-  history.replaceState(null, '', `#deep/${item.id}/${index + 1}${suffix}`)
-  $(`.reading-tabs [data-reading-block="${index}"]`).focus({ preventScroll: true })
+  const inline = reader.hasAttribute('data-inline-reader')
+  reader.querySelector('.reading-block').innerHTML = readingBlock(item, index, inline)
+  if (!inline) {
+    const suffix = readingFlow ? '/' + readingFlow : ''
+    history.replaceState(null, '', `#deep/${item.id}/${index + 1}${suffix}`)
+  }
+  reader.querySelector(`.reading-tabs [data-reading-block="${index}"]`).focus({ preventScroll: true })
 }
 
 function rebuildDirectory() {
@@ -143,10 +153,10 @@ function rebuildDirectory() {
   </section>`
 }
 
-function rebuildCheck(step) {
+function rebuildCheck(step, current = '') {
   const ready = location.protocol === 'http:' || location.protocol === 'https:'
   return `<section class="rebuild-check panel">
-    <form id="demo-run" data-demo="rebuild">
+    <form id="demo-run" data-demo="rebuild" data-experiment-path="${current}">
       <h2>运行参考验收</h2>
       <p>对照预期检查真实输出。写自己的实现时，可以把同一脚本放进你的目录验证。</p>
       <input type="hidden" name="case" value="${step.id}">
@@ -155,7 +165,7 @@ function rebuildCheck(step) {
     </form>
     <div id="evidence" class="evidence">
       <h2>验收结果</h2>
-      <p>运行后可查看本阶段的请求、状态与产生的证据。</p>
+      ${ready || !current ? '<p>运行后可查看本阶段的请求、状态与产生的证据。</p>' : serviceHelp(current)}
     </div>
   </section>`
 }
@@ -172,7 +182,7 @@ function originalChecks(step) {
   </section>`
 }
 
-function rebuildPage(id) {
+function rebuildPage(id, fromFlow) {
   const step = buildSteps.find(item => item.id === id)
   if (!step) return rebuildDirectory()
   const i = buildSteps.indexOf(step)
@@ -188,6 +198,7 @@ function rebuildPage(id) {
     <article class="panel reading-article">
       <small>第 ${i + 1} 步 / 共 ${buildSteps.length} 步</small>
       <h1>${step.title}</h1><p class="lead">${step.target}</p>
+      ${fromFlow && workflowFor(fromFlow)?.build === step.id ? returnToUnit(unitForFlow(fromFlow)) : ''}
       <h2>按这个顺序实现</h2>
       <ol class="implementation-tasks">${step.pieces.map(([name, explanation]) => `<li>
         <h3>${name}</h3><p>${rich(explanation)}</p></li>`).join('')}</ol>

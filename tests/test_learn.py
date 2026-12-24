@@ -37,11 +37,12 @@ def test_learn_offline(chrome_binary):
 
     try:
         page.call("Page.navigate", {"url": path.as_uri() + "#foundation"})
-        page.wait_for("document.querySelectorAll('.course-link').length === 18")
+        page.wait_for("document.querySelector('.engineer-head .primary')?.hash === '#flows/tool'")
         assert page.eval("lessons.every(l => l.refs.every(key => sources[key] || links[key]))")
         assert page.eval("Object.keys(sources).every(k => groups.some(g => g[1].split(' ').includes(k)))")
-        click(".hero .primary")
+        page.eval("location.hash = '#lesson/1'")
         page.wait_for("!!document.querySelector('#quiz')")
+        assert page.eval("document.querySelector('#finish-bar .next-unit').hash") == "#flows/tool"
         click('[data-answer="0"]')
         assert page.eval("document.querySelector('#finish').disabled")
         click('[data-answer="1"]')
@@ -253,38 +254,81 @@ def test_learn_engineering_navigation_and_live_evidence(chrome_binary, learn_ser
         page.close()
 
 
-def test_learn_guided_route_starts_in_chinese_and_bridges_depths(chrome_binary):
+def test_learn_guided_route_integrates_concepts_code_lab_and_progress(chrome_binary, learn_server):
     page = CDPPage(chrome_binary)
     try:
-        page.call("Page.navigate", {"url": (SITE / "index.html").as_uri()})
+        page.call("Page.navigate", {"url": learn_server})
         page.wait_for("document.querySelectorAll('.learning-stage').length === 6")
-        plan = page.eval("learningUnits.map(u => u.href)")
-        assert len(plan) == len(set(plan)) == 34
-        assert plan[:3] == ["lesson/1", "lesson/2", "lesson/3"]
-        assert plan[-2:] == ["module/contribute", "lesson/18"]
-        assert page.eval("learningUnits.filter(u=>u.foundation).length") == 18
-        assert page.eval("learningUnits.every(u=>u.title && u.minutes > 0)")
+        plan = page.eval("learningUnits.map(u => u.id)")
+        assert len(plan) == len(set(plan)) == 32
+        assert plan[:3] == ["tool", "launch", "script"]
+        assert plan[-2:] == ["harbor-release", "contribute"]
+        assert page.eval("coreFlows.every(flow => unitForFlow(flow.id))")
+        assert page.eval("modules.every(module => unitForModule(module.id))")
+        assert page.eval("lessons.every((_, i) => learningUnits.filter(u => u.concepts.includes(i + 1)).length === 1)")
         assert page.eval("document.documentElement.lang") == "zh-CN"
-        page.eval("document.querySelector('.engineer-head .primary').click()")
-        page.wait_for("document.querySelector('main h1')?.textContent === '什么是智能体运行框架？'")
-        assert page.eval("!document.querySelector('.lesson-sources').open")
-        assert "共 34 步" in page.eval("document.querySelector('.learning-context').textContent")
-        page.eval("document.querySelector('[data-answer=\"1\"]').click()")
-        page.eval("document.querySelector('#finish').click()")
-        page.eval("location.hash = '#home'")
-        page.wait_for("document.querySelector('.engineer-head .primary')?.hash === '#lesson/2'")
+        page.eval("""localStorage.setItem('freehand.learn.v1', JSON.stringify({
+            done: [1], notes: {1: '原来的概念记录'}, answers: {1: 1},
+            engineering: {done: ['loop'], notes: {loop: '原来的工程记录'}, answers: {}}
+        }))""")
         page.call("Page.reload")
-        page.wait_for("document.querySelector('.engineer-head .primary')?.hash === '#lesson/2'")
-        page.eval("location.hash = '#lesson/6'")
-        page.wait_for("document.querySelector('.next-unit')?.hash === '#module/entry'")
-        page.eval("document.querySelector('.next-unit').click()")
-        page.wait_for("document.querySelector('.next-unit')?.hash === '#module/loop'")
-        page.eval("location.hash = '#module/shell'")
-        page.wait_for("document.querySelector('.next-unit')?.hash === '#lesson/7'")
-        page.eval("location.hash = '#lesson/18'")
+        page.wait_for("document.querySelector('.engineer-head .primary')?.hash === '#flows/tool'")
+        page.eval("document.querySelector('.engineer-head .primary').click()")
+        page.wait_for("!!document.querySelector('[data-workflow=tool]')")
+        assert page.eval("document.querySelector('header nav a[aria-current=page]').hash") == "#home"
+        assert "什么是智能体运行框架？" in page.eval("document.querySelector('#unit-concepts').parentElement.textContent")
+        assert "共 32 课" in page.eval("document.querySelector('.learning-context').textContent")
+        assert page.eval("document.querySelectorAll('.prior-note').length") == 2
+        page.eval("document.querySelector('.unit-simulation [data-jump=\"3\"]').click()")
+        assert page.eval("document.querySelectorAll('.unit-simulation .stats strong')[3].textContent") == "hello"
+        page.eval("document.querySelector('details[data-inline-method=run-turn] summary').click()")
+        page.wait_for("!!document.querySelector('[data-inline-reader][data-reading=run-turn] [data-line=\"3328\"]')")
+        page.eval("document.querySelector('[data-inline-reader][data-reading=run-turn] "
+                  ".reading-tabs button[data-reading-block=\"6\"]').click()")
+        assert page.eval("!!document.querySelector('[data-inline-reader][data-reading=run-turn] [data-line=\"3648\"]')")
+        assert page.eval("!!document.querySelector('[data-inline-reader][data-reading=submit] [data-line=\"3237\"]')")
+        assert page.eval("location.hash") == "#flows/tool"
+        page.eval("document.querySelector('#demo-run button').click()")
+        page.wait_for("document.querySelector('#evidence .run-metrics')?.textContent.includes('done')")
+        page.eval("""Array.from(document.querySelectorAll('#evidence [data-evidence]')).find(b =>
+            b.textContent.trim() === '文件状态').click()""")
+        assert 'hello' in page.eval("document.querySelector('#evidence code').textContent")
+        page.eval("""const note = document.querySelector('#unit-note')
+            note.value = '两个请求共用同一个调用标识'
+            note.dispatchEvent(new Event('input', {bubbles: true}))""")
+        page.eval("document.querySelector('[data-unit-answer=\"0\"]').click()")
+        assert page.eval("document.querySelector('[data-unit-finish]').disabled")
+        page.eval("document.querySelector('[data-unit-answer=\"1\"]').click()")
+        page.eval("document.querySelector('[data-unit-finish]').click()")
+        assert page.eval("document.querySelector('#unit-footer .next-unit').hash") == "#flows/launch"
+        page.eval("document.querySelector('#unit-footer .next-unit').click()")
+        page.wait_for("!!document.querySelector('[data-workflow=launch]')")
+        page.eval("location.hash = '#home'")
+        page.wait_for("document.querySelector('.engineer-head .primary')?.hash === '#flows/launch'")
+        assert page.eval("document.querySelector('.study-progress progress').value") == 1
+        page.call("Page.reload")
+        page.wait_for("document.querySelector('.engineer-head .primary')?.hash === '#flows/launch'")
+        page.eval("location.hash = '#flows/tool'")
+        page.wait_for("document.querySelector('#unit-note')?.value === '两个请求共用同一个调用标识'")
+        notes = page.eval("""(() => {
+            const create = URL.createObjectURL
+            const click = HTMLAnchorElement.prototype.click
+            let contents
+            URL.createObjectURL = file => { contents = file.text(); return 'blob:learning-export' }
+            HTMLAnchorElement.prototype.click = () => {}
+            try { document.querySelector('#export').click() }
+            finally { URL.createObjectURL = create; HTMLAnchorElement.prototype.click = click }
+            return contents
+        })()""")
+        assert all(text in notes for text in ("原来的概念记录", "原来的工程记录", "两个请求共用同一个调用标识"))
+        page.eval("location.hash = '#flows/record'")
+        page.wait_for("!!document.querySelector('#memory')")
+        page.eval("location.hash = '#flows/regression'")
+        page.wait_for("!!document.querySelector('#cut')")
+        page.eval("location.hash = '#flows/contribute'")
         page.wait_for("document.querySelector('#draft-block code')?.textContent.includes('## 验证方法与结果')")
-        assert "## Linked issue" not in page.eval("document.querySelector('#draft-block code').textContent")
-        assert page.eval("document.querySelector('.next-unit').hash === '#home'")
+        assert page.eval("document.querySelector('#unit-footer .next-unit').hash === '#home'")
+        assert "最小用例" in page.eval("document.querySelector('.unit-stage-evidence').textContent")
         for width in (320, 393, 768, 1280):
             page.call("Emulation.setDeviceMetricsOverride", {
                 "width": width, "height": 844, "deviceScaleFactor": 1, "mobile": False,
@@ -292,8 +336,8 @@ def test_learn_guided_route_starts_in_chinese_and_bridges_depths(chrome_binary):
             page.eval("location.hash = '#home'")
             page.wait_for("!!document.querySelector('.learning-stage[open]')")
             assert page.eval("document.documentElement.scrollWidth <= innerWidth")
-            page.eval("location.hash = '#lesson/1'")
-            page.wait_for("!!document.querySelector('.learning-context')")
+            page.eval("location.hash = '#flows/tool'")
+            page.wait_for("!!document.querySelector('[data-workflow=tool]')")
             assert page.eval("document.documentElement.scrollWidth <= innerWidth")
         assert not page.exceptions and not page.console_errors
     finally:
