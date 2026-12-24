@@ -2,6 +2,7 @@
 
 // A deterministic, browser-only trace. Shell strings here are display data.
 const scenarios = { ok: '写入文件', bad: '参数错误', crash: '进程中断' }
+const runtimeStatus = { done: '正常结束', stopped_max_turns: '达到轮数上限' }
 let labStep = 0
 let limit = 2
 let scenario = 'ok'
@@ -71,12 +72,12 @@ function lab() {
   ]
   return `<section class="page">
     <a class="crumb" href="#lab">${icon('back', 16)} 全部实验</a>
-    ${pageHead('lab', '循环实验室', '按步查看一次无界面运行。这里用简化的模拟数据，不执行命令，也不调用模型。')}
+    ${pageHead('lab', '循环模拟器', '用浏览器里的模拟数据练习。先猜文件在哪一步出现，再按「下一步」验证。')}
     <div class="lab panel">
       <div class="toolbar">
         <div class="modes">${Object.entries(scenarios).map(([key, name]) => `<button data-mode="${key}"
           aria-pressed="${scenario === key}">${name}</button>`).join('')}</div>
-        <label>max_turns <select id="budget" aria-label="单次运行最大轮数">
+        <label>轮数上限 <code>max_turns</code> <select id="budget" aria-label="单次运行最大轮数">
           ${[1, 2].map(n => `<option ${n === limit ? 'selected' : ''}>${n}</option>`).join('')}
         </select></label>
       </div>
@@ -85,9 +86,11 @@ function lab() {
           aria-current="${labStep === i ? 'step' : 'false'}"
           class="${labStep === i ? 'active' : ''}">${nodes[step.node]}</button>`).join('')}</div>
       <div class="stats">${counts.map(([key, value]) =>
-        `<div>${key}<strong>${value}</strong></div>`).join('')}</div>
+        `<div>${key}<strong>${value}</strong>
+          ${key === '运行状态' && Object.hasOwn(runtimeStatus, value) ? `<small>${runtimeStatus[value]}</small>` : ''}
+        </div>`).join('')}</div>
       <div class="frame" aria-live="polite">
-        <div><small>STEP ${pad(labStep + 1)} / ${pad(steps.length)}</small>
+        <div><small>第 ${labStep + 1} 步 / 共 ${steps.length} 步</small>
           <h2>${current.title}</h2><p>${current.explanation}</p>
           <a href="#source/${current.ref}">${icon('code')} ${sources[current.ref][0]} ${icon('go', 16)}</a>
         </div>

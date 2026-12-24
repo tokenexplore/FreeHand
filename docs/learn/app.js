@@ -11,7 +11,7 @@ const state = {
   done: [], notes: {}, answers: {}, draft: {}, last: 1, list: false,
   engineering: { done: [], notes: {}, answers: {}, last: null },
 }
-const navigation = { home: ['map', '研读路线'], foundation: ['book', '基础课'], lab: ['lab', '实验室'],
+const navigation = { home: ['map', '学习路线'], foundation: ['book', '基础课'], lab: ['lab', '实验室'],
   architecture: ['code', '源码索引'], branches: ['list', '分支记录'] }
 
 function warn() {
@@ -68,9 +68,9 @@ function foundation() {
   const next = nextLesson(state.last - 1)
   const started = state.last !== 1 || state.done.length || Object.keys(state.answers).length
   return `<section class="hero">
-    <div class="eyebrow">${icon('terminal', 19)} FREEHAND <span>/</span> 基础课程</div>
-    <h1>Agent Harness 入门</h1>
-    <p>理解工具调用、工具结果与模型会话。<br>完成一次模拟运行，再跟着工程手册读真实实现。</p>
+    <div class="eyebrow">${icon('terminal', 19)} Freehand <span>/</span> 基础课程</div>
+    <h1>智能体运行框架入门</h1>
+    <p>从模拟运行、工具结果和会话开始。<br>按学习路线把这些概念接入工程模块。</p>
     <div class="hero-actions">
       <a class="primary" href="#lesson/${next || 1}">${!next ? '重新阅读' : started ? '继续学习' : '开始学习'}
         ${icon('go', 19)}</a>
@@ -128,26 +128,27 @@ function quiz(id) {
 }
 
 const fields = [
-  ['issue', '关联 Issue 或小修复理由'], ['before', '改动前的行为'], ['after', '改动后的行为'],
-  ['visual', '视觉证据（无界面改动填 N/A）'], ['verify', '运行的命令与实际结果'], ['ai', '是否使用 AI，如何亲自验证'],
+  ['issue', '关联的问题或小修复理由'], ['before', '改动前的行为'], ['after', '改动后的行为'],
+  ['visual', '界面对比证据（涉及界面变更时填写）'], ['verify', '运行的命令与实际结果'],
+  ['ai', '是否使用 AI，如何亲自验证'],
 ]
 
 function draftText() {
   const data = id => state.draft[id]?.trim() || '待填写'
-  return `## Linked issue
+  return `## 关联问题或小修复理由
 ${data('issue')}
 
-## What changed (Before / After)
-- Before  ${data('before')}
-- After  ${data('after')}
+## 改动前后
+- 改动前  ${data('before')}
+- 改动后  ${data('after')}
 
-## Visual proof
+## 界面对比证据
 ${data('visual')}
 
-## How you verified it
+## 验证方法与结果
 ${data('verify')}
 
-## AI disclosure & checklist
+## AI 使用说明与提交检查
 ${data('ai')}
 
 - [ ] pyflakes 无输出，相关测试通过
@@ -157,7 +158,7 @@ ${data('ai')}
 }
 
 function draft() {
-  return `<div class="draft"><h3>PR 草稿</h3>
+  return `<div class="draft"><h3>合并请求草稿</h3>
     ${fields.map(([id, title]) => `<label>${title}
       <textarea data-field="${id}" rows="2">${esc(state.draft[id] || '')}</textarea></label>`).join('')}
     <div id="draft-block">${codeBlock(draftText(), 'Markdown')}</div></div>`
@@ -167,11 +168,9 @@ function finish(id) {
   const lesson = lessons[id - 1]
   const done = state.done.includes(id)
   const disabled = !done && state.answers[id] !== lesson.quiz[2]
-  const next = nextLesson(id)
   return `<button class="${done ? 'secondary' : 'primary'}" id="finish" ${disabled ? 'disabled' : ''}>
     ${icon('check')} ${done ? '已完成 · 撤销' : '标记完成'}</button>
-    <a class="${done ? 'primary' : 'subtle'}" href="${next && next !== id ? '#lesson/' + next : '#foundation'}">
-      ${next && next !== id ? '下一课' : '返回路线'} ${icon('go')}</a>`
+    ${nextUnitLink('lesson/' + id)}`
 }
 
 function reader(id) {
@@ -192,10 +191,9 @@ function reader(id) {
         <span>${icon('clock', 15)} ${lesson.minutes} 分钟</span>
       </div>
       <h1>${lesson.title}</h1><p class="lead">${lesson.lead}</p>
+      ${learningContext('lesson/' + id)}
       ${lesson.sections.map(([heading, ...paragraphs]) => `<h2>${heading}</h2>
         ${paragraphs.map(s => `<p>${rich(s)}</p>`).join('')}`).join('')}
-      ${code ? excerpt(code) : ''}
-      <div class="refs">${references(lesson.refs)}</div>
       <h2>动手练习</h2>
       <div class="task">${rich(lesson.task)}
         ${lesson.lab ? `<a class="subtle" href="#lab/${lesson.lab}/${id}">${icon('lab')} 打开循环实验室
@@ -211,6 +209,9 @@ function reader(id) {
       </label>
       <h2>随堂自测</h2>
       <div id="quiz">${quiz(id)}</div>
+      <details class="reveal lesson-sources"><summary>练习后阅读源码与资料</summary>
+        ${code ? excerpt(code) : ''}<div class="refs">${references(lesson.refs)}</div>
+      </details>
       <div id="finish-bar">${finish(id)}</div>
     </article>
   </div>`
@@ -252,10 +253,10 @@ function sourceMap(ref) {
 
 function termPage(index) {
   return `<section class="page">
-    ${pageHead('book', '术语表', '从一个关键词回到它在 Freehand 中的用法。')}
+    ${pageHead('book', '中文术语表', '先读中文含义，再用英文名称定位源码。')}
     <div class="terms">${terms.map(([name, cn, desc, lesson], i) =>
       `<a id="term-${i}" class="panel ${String(i) === index ? 'selected' : ''}" href="#lesson/${lesson}">
-        <h3>${name}<small>${cn}</small></h3><p>${desc}</p>
+        <h3>${cn}<small>${name}</small></h3><p>${desc}</p>
         <span>课程 ${pad(lesson)} ${icon('go', 16)}</span>
       </a>`).join('')}</div>
   </section>`
@@ -283,7 +284,8 @@ const searchItems = [
 function search(value) {
   const q = value.trim().toLowerCase()
   const rank = ([, name, , desc]) => name.toLowerCase().includes(q) ? 2 : desc.toLowerCase().includes(q) ? 1 : 0
-  const matches = q ? searchItems.filter(rank).sort((a, b) => rank(b) - rank(a)) : searchItems.slice(0, 6)
+  const matches = q ? searchItems.filter(rank).sort((a, b) => rank(b) - rank(a)) :
+    learningUnits.slice(0, 6).map(unit => [unit.foundation ? '基础课' : '工程模块', unit.title, unit.href])
   $('#results').innerHTML = `<small>${q ? matches.length + ' 条结果' : '从基础开始'}</small>` +
     matches.map(([type, name, url]) =>
       `<a href="#${url}"><small>${type}</small> ${esc(name)} ${icon('right', 15)}</a>`).join('') +
@@ -299,17 +301,17 @@ function showSearch() {
 }
 
 function exportNotes() {
-  const lines = lessons.map((l, i) =>
-    `## ${pad(i + 1)} ${l.title} · ${state.done.includes(i + 1) ? '已完成' : '未完成'}
+  const lines = []
+  for (const [i, stage] of learningStages.entries()) {
+    lines.push(`## 第 ${i + 1} 阶段 · ${stage.title}`)
+    for (const unit of learningUnits.filter(unit => unit.stageIndex === i)) {
+      const notes = unit.foundation ? state.notes : state.engineering.notes
+      lines.push(`### ${unit.title} · ${unitDone(unit) ? '已完成' : '未完成'}
 
-${state.notes[i + 1] || '暂无记录'}`)
-  lines.push('# 工程研读')
-  for (const { id, title } of modules) {
-    lines.push(`## ${title} · ${state.engineering.done.includes(id) ? '已完成' : '未完成'}
-
-${state.engineering.notes[id] || '暂无记录'}`)
+${notes[unit.id] || '暂无记录'}`)
+    }
   }
-  if (Object.keys(state.draft).length) lines.push('# PR 草稿\n\n' + draftText())
+  if (Object.keys(state.draft).length) lines.push('# 合并请求草稿\n\n' + draftText())
   const blob = new Blob(['# Freehand 学习记录\n\n' + lines.join('\n\n')], { type: 'text/markdown' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
@@ -336,7 +338,7 @@ function render() {
   const previous = route
   currentId = Number(param)
   const selectedModule = modules.find(m => m.id === param)
-  if (Object.hasOwn(navigation, name) || ['source', 'terms', 'features'].includes(name)) route = name
+  if (Object.hasOwn(navigation, name) || ['source', 'terms', 'features', 'modules'].includes(name)) route = name
   else if (name === 'lesson' && Number.isInteger(currentId) && lessons[currentId - 1]) route = 'lesson'
   else if (name === 'module' && selectedModule) route = 'module'
   else route = 'home'
@@ -347,13 +349,14 @@ function render() {
     limit = 2
   }
   $('nav').innerHTML = Object.entries(navigation).map(([key, [glyph, label]]) => {
-    const parent = { lesson: 'foundation', module: 'home', source: 'architecture', terms: 'architecture',
-      features: 'architecture' }
+    const parent = { lesson: 'foundation', module: 'home', modules: 'home',
+      source: 'architecture', terms: 'architecture', features: 'architecture' }
     const active = key === (parent[route] || route)
     return `<a href="#${key}" ${active ? 'aria-current="page"' : ''}>${icon(glyph)}${label}</a>`
   }).join('')
   const routes = {
-    home: engineerHome, foundation, lesson: () => reader(currentId), module: () => modulePage(selectedModule),
+    home: engineerHome, modules: engineerCatalog, foundation, lesson: () => reader(currentId),
+    module: () => modulePage(selectedModule),
     lab: () => pickLab(param, back), branches: branchesPage, terms: () => termPage(param),
     features: () => capabilityPage(param),
     source: () => sourceMap(Object.hasOwn(sources, param) ? param : 'start'),

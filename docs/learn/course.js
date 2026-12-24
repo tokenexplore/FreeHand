@@ -3,7 +3,7 @@
 const repo = 'https://github.com/microsoft/FreeHand'
 const revision = '3a712af82a5a0f3f7097563b7dceae0489e2ed9e'
 const chapters = [
-  '初识 Agent Harness', '拆解核心循环', '管理上下文', '连接模型与界面', '编写与验证测试', '参与开源贡献',
+  '认识智能体运行框架', '拆解核心循环', '管理上下文', '连接模型与界面', '编写与验证测试', '参与开源贡献',
 ]
 const runtime = 'src/freehand/runtime/agent.py'
 const tests = 'tests/test_runtime.py'
@@ -86,21 +86,22 @@ def test_truncate_odd_limit(tmp_path):
 
 const lessons = [
   {
-    title: '什么是 Agent Harness？', minutes: 6,
+    title: '什么是智能体运行框架？', minutes: 6,
     lead: '让模型把 hello 写进文件。它能写出命令，可谁会在电脑上执行？',
     sections: [
       ['先分清三个角色',
-        '模型收到消息，生成文字或结构化的工具调用。环境是命令真正运行的地方，里面有文件、进程和权限。',
-        '中间负责组织输入、执行工具、把结果送回模型的程序，就是 Agent Harness（智能体运行框架）。' +
-        '模型可以根据环境反馈再决定下一步，这一整套能连续行动的系统就是这里讨论的 Agent。'],
+        '模型收到消息，生成文字，或者发来一份带工具名和参数的请求。这种请求叫工具调用（Tool call）。' +
+        '环境是命令真正运行的地方，里面有文件、进程和权限。',
+        '中间负责组织输入、执行工具、把结果送回模型的程序，叫智能体运行框架（Agent Harness）。' +
+        '模型根据结果继续行动，连同框架和工具一起组成智能体（Agent）。'],
       ['用一个文件看清分工',
-        '用户说“把 hello 写入 hello.txt”。模型返回一个名为 |bash| 的调用，参数里带着 |echo hello > hello.txt|。' +
-        '这时文件还没变。Freehand 检查参数，在工作目录启动命令，取得输出和退出码。',
+        '用户说“把 hello 写入 hello.txt”。模型选择 |bash|（一种命令解释器），给出参数 |echo hello > hello.txt|。' +
+        'Freehand 接到请求后检查参数，在工作目录启动命令，取得输出和退出码。',
         '下一次请求带上执行结果，模型才能据此回答。假如它只在文字里贴了命令，框架就没有收到工具调用，' +
         '文件也不会凭空出现。验证任务时要找文件内容等独立证据。'],
     ],
     refs: ['prompt', 'loop', 'agents'], lab: 'ok',
-    task: '在循环实验室选择「写入文件」，按下一步，分别找到函数调用、执行输出和最终回复。',
+    task: '直接打开循环模拟器。先猜文件何时出现，再按「下一步」，分别找到工具调用、执行输出和最终回复。',
     expect: '出现 2 次模型请求、1 次 bash 调用。第二次请求才带有命令的结果。',
     quiz: ['模型回复中只有一段命令示例，没有工具调用。谁创建了文件？',
       ['模型已写入', '没有发生写入', '浏览器会自动写入'], 1, '只有结构化调用进入执行分支。普通文字按回复处理。'],
@@ -151,11 +152,12 @@ const lessons = [
       '模型响应有脚本控制，HTTP 交互、主循环和文件操作仍然真实发生。'],
   },
   {
-    title: '追踪一次 Agent Loop', minutes: 9,
+    title: '追踪一次智能体循环', minutes: 9,
     lead: '从 run_turn 的 while True 开始，找出一次任务为什么可以访问模型多次。',
     sections: [
       ['一次提交里可以有多轮请求',
-        '|Agent.run_turn| 记录起始轮次，检查轮数、费用与取消信号。读取可能被编辑的历史，' +
+        '智能体循环（Agent Loop）会根据上一次工具结果继续请求模型。|Agent.run_turn| 记录起始轮次，检查费用与取消信号。' +
+        '读取可能被编辑的历史，' +
         '合并等待中的消息，再递增 |turn|。准备好上下文后，|call_model()| 请求模型。',
         '服务商适配器用 |digest| 返回三个值。|new_items| 加到历史，|calls| 交给工具执行，' +
         '|reply| 是回复文字。同一轮可能同时有文字和调用，不能只看有没有文字。'],
@@ -234,7 +236,7 @@ const lessons = [
       ['1900', '100', '1000'], 2, '其中 900 是缓存输入，另外 100 是非缓存输入。'],
   },
   {
-    title: '读写 transcript.json', minutes: 10, practice: memoryPractice,
+    title: '读写会话历史', minutes: 10, practice: memoryPractice,
     lead: '如果模型想丢掉一段冗长的中间过程，怎样留下刚刚得到的新结果？',
     sections: [
       ['分清工作历史和日志',
@@ -277,11 +279,11 @@ const lessons = [
       ['立即再执行一次', '补齐缺失说明，再核实实际状态', '伪造 exit 0'], 1, '补齐协议所需的结构后，仍需查证实际副作用。'],
   },
   {
-    title: 'Provider 如何适配模型', minutes: 8,
+    title: '模型服务适配层怎样工作', minutes: 8,
     lead: '模型服务的消息格式不同，为什么同一套循环能继续使用？',
     sections: [
       ['用接口隔开差异',
-        'Provider 是服务接口的适配层。|send| 发出请求，|digest| 拆出新条目、调用和文字，' +
+        '模型服务适配层（Provider）统一服务接口。|send| 发出请求，|digest| 拆出新条目、调用和文字，' +
         '|tool_result| 将工具结果装回该服务能读懂的格式。运行时只需操作这组约定。',
         'Responses 用 function_call_output 记录结果，Chat Completions 可用 tool 角色，' +
         'Anthropic Messages 有 tool_result 内容块。每个 Provider 保存自己接口的原生历史格式。'],
@@ -298,20 +300,20 @@ const lessons = [
       ['Provider.digest', '桌面图标', '会话文件名'], 0, 'digest 负责从响应里提取调用。'],
   },
   {
-    title: '终端、Web 与桌面端', minutes: 8,
+    title: '终端、浏览器与桌面端', minutes: 8,
     lead: '用户看到的同一条命令，可以从终端、浏览器或桌面应用呈现出来。',
     sections: [
       ['入口不同，运行时共享',
         '命令行从 |cli.py| 进入。普通交互会话由 ui.py 等模块处理，|-p| 用于无界面任务。' +
         '默认无界面模式将过程写到 stderr，最终摘要写到 stdout，方便脚本分开处理。',
         '|freehand web| 启动本地 HTTP 服务，server.py 提供静态页面和 JSON API。' +
-        'control.py 中的 Controller 在线程里驱动 Agent，向监听者报告事件。浏览器通过 SSE 接收单向事件流。' +
-        'desktop 是 Electron 外壳，复用 Web 界面。'],
+        '|control.py| 中的控制器（Controller）在线程里驱动智能体，向监听者报告事件。' +
+        '浏览器通过服务端发送事件（SSE）接收单向事件流。桌面应用用 Electron 加载同一界面。'],
       ['从一个显示故障反推位置',
         '刷新后旧命令消失，先看日志是否存在、history 是否重建对应事件。若重放正确而实时显示缺失，' +
         '再检查事件流和前端渲染。没有必要一开始就修改主循环。',
         'Web 服务的访问地址携带凭据，持有者可能以你的权限执行命令。不要分享它。' +
-        '本学习网站是独立静态页面，不连接该服务。'],
+        '本学习网站的模拟器在浏览器中运行，真实代码实验则由独立的本机学习服务调用。'],
     ],
     refs: ['cli', 'ui', 'server', 'control', 'web', 'desktop'],
     command: 'uv run freehand --help\nuv run freehand web --help',
@@ -321,7 +323,7 @@ const lessons = [
       ['模型权重', '打包图标', 'Controller、事件流和 web/ 渲染'], 2, '桌面外壳与浏览器共享 Web 路径。'],
   },
   {
-    title: '用 MCP 和 ACP 扩展', minutes: 7,
+    title: '连接外部工具和编辑器', minutes: 7,
     lead: '一个协议让 Freehand 调外部能力，另一个让编辑器驱动 Freehand。',
     sections: [
       ['从 bash 访问 MCP',
@@ -330,7 +332,7 @@ const lessons = [
         '随后执行 |freehand mcp call 服务名 工具名 参数JSON|。这条命令仍由 bash 运行。' +
         '服务可能是本地进程或 HTTP 端点，结果会进入会话，使用前要核对权限和敏感信息。'],
       ['在编辑器里使用 ACP',
-        'ACP（Agent Client Protocol）让编辑器启动 |freehand acp|，通过标准输入和输出交换逐行的 JSON-RPC 消息。' +
+        '智能体客户端协议（ACP）让编辑器启动 |freehand acp|，通过标准输入和输出交换逐行的 JSON-RPC 消息。' +
         'stdout 留给协议，诊断写 stderr。客户端可提供本次会话的 MCP 连接。',
         '两个方向可以连起来。编辑器发来任务，Agent 决定行动，bash 运行 MCP 命令，' +
         '返回结果进入历史，最后经 ACP 把响应交给编辑器。'],
@@ -387,7 +389,7 @@ const lessons = [
       ['4 和 3', '3 和 3', '3 和 4'], 2, '头部向下取整，尾部获得余下的 4 个字符。'],
   },
   {
-    title: '读懂基准与 CI 结果', minutes: 9,
+    title: '读懂基准与持续集成结果', minutes: 9,
     lead: '测试能说明行为符合预期。如果修改工具描述，怎样判断它对完成任务有没有帮助？',
     sections: [
       ['行为正确与效果改善',
@@ -409,7 +411,7 @@ const lessons = [
       ['不能，应固定其他变量比较', '能，只比较排名即可', '能，只要 CI 通过'], 0, '同时改变多个条件无法分辨改善来自哪里。'],
   },
   {
-    title: '挑选第一个 Issue', minutes: 8,
+    title: '从一个开源问题入手', minutes: 8,
     lead: '找到一个能明确复现、能用测试说明结果、范围适合一次评审的问题。',
     sections: [
       ['从已有讨论开始',
@@ -455,7 +457,7 @@ const lessons = [
       ['测试被自动提交', 'Git 已经忽略它', '这是尚未跟踪的文件'], 2, '用 git status 检查新文件，暂存后用 git diff --cached 查看。'],
   },
   {
-    title: '准备并提交第一个 PR', minutes: 12,
+    title: '准备第一次合并请求', minutes: 12,
     lead: '把问题、证据和验证方法交给评审者。用下方工作区写出一份可复制的 PR 草稿。',
     sections: [
       ['提交之前',
@@ -479,14 +481,14 @@ const lessons = [
 
 const terms = [
   ['Agent', '智能体', '让模型依据观察选择动作、从执行结果继续工作的系统。', 1],
-  ['Harness', '运行框架', '组织模型请求、执行工具、维护状态和反馈的程序。Freehand 就是一个实例。', 1],
+  ['Agent Harness', '智能体运行框架', '组织模型请求、执行工具、维护状态和反馈的程序。Freehand 就是一个实例。', 1],
   ['Shell / bash', '命令解释器', '接收命令并运行程序。Freehand 将其作为模型的工具入口。', 5],
   ['Agent Loop', '智能体循环', '请求模型、执行调用、追加结果、再请求的过程。', 4],
   ['Tool call', '工具调用', '带名称、参数和标识的结构化请求。出现文字命令不代表发生了调用。', 5],
   ['call_id', '调用标识', '在历史中将工具调用与结果一一关联。', 5],
   ['Turn', '轮次', '运行时循环的计数单位，一次用户提交可经过多轮。', 6],
   ['Context', '上下文', '模型这一次能看到的信息，包括指令、消息和工具反馈等。', 7],
-  ['Token', '计量单位', '用于计算模型输入输出长度的片段，不等同于字符或词。', 7],
+  ['Token', '词元', '用于计算模型输入输出长度的片段。一个词元可能包含一个字、几个字符或一个词。', 7],
   ['Transcript', '可编辑历史', '保存在 transcript.json 中的条目，可影响下一次模型请求。', 8],
   ['Compaction', '上下文压缩', '把较早信息浓缩成摘要，留出窗口容量，同时可能丢失细节。', 9],
   ['Provider', '模型服务适配层', '把不同模型 API 的消息与工具格式接入同一主循环。', 10],
@@ -501,6 +503,11 @@ const terms = [
   ['Fork', '仓库副本', '在自己的 GitHub 账号下保留可独立提交的项目副本。', 17],
   ['PR', '合并请求', '提交给项目维护者的变更提案，包含差异、说明和验证证据。', 18],
   ['CLA', '贡献者许可协议', '确认你有权授予项目使用贡献所需的权利。按机器人提示处理。', 18],
+  ['Controller', '会话控制器', '控制会话的发送、停止和历史读取，向浏览器报告运行事件。', 11],
+  ['PTY', '伪终端', '让程序像在终端里一样接收键盘输入并输出字符。工作台用它连接交互式终端。', 11],
+  ['JSON-RPC', 'JSON 远程调用协议', '用方法名、参数与请求标识交换消息。ACP 用它传递任务和会话更新。', 12],
+  ['Context window', '上下文窗口', '模型一次可容纳的上下文范围。达到上限时需要减少历史或留下摘要。', 9],
+  ['Worktree', '工作树', '用另一个目录检出分支。多个工作树共享 Git 提交历史，各有工作目录和暂存区。', 17],
 ]
 
 // Short excerpts for offline reading. Keys index sources, numbers are original line numbers.

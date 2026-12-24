@@ -48,7 +48,7 @@ const modules = [
       ['桌面窗口创建时', 'Provider 发出请求之前', 'bash 结束之后'], 1, 'Provider 构造的请求体已经带上上下文和工具。'],
   },
   {
-    id: 'loop', stage: 0, title: '一次提交怎样变成多轮 Agent 循环', minutes: 28,
+    id: 'loop', stage: 0, title: '一次提交怎样变成多轮智能体循环', minutes: 28,
     lead: '围绕 Agent.run_turn 建立精确的状态机，弄清各个计数器、结束条件和恢复分支。',
     features: '请求预处理｜流式响应｜模型调工具｜运行预算｜用户取消｜空响应｜中断与错误',
     flow: [
@@ -537,7 +537,7 @@ const modules = [
       '入站请求记录、实际文件与 meta 一起覆盖闭环。'],
   },
   {
-    id: 'delivery', stage: 3, title: 'Harbor 评估、CI 和发布产物', minutes: 26,
+    id: 'delivery', stage: 3, title: '基准评估、持续集成和发布', minutes: 26,
     lead: '读得懂项目报告的评测条件，也知道 Python 和桌面分发要通过什么检查。',
     features: 'Harbor｜容器运行时｜评估成本与延迟｜版本同步｜安装脚本｜PyPI｜Electron 安装包与更新',
     flow: [
@@ -575,7 +575,7 @@ const modules = [
       ['固定其他条件，重跑可对比的任务', '看截图上哪个更快', '检查 pyflakes 通过即可'], 0, '基准评估需要控制影响结果的其他变量。'],
   },
   {
-    id: 'contribute', stage: 3, title: '从复现到第一个可评审的 PR', minutes: 35,
+    id: 'contribute', stage: 3, title: '从问题复现到可评审的改动', minutes: 35,
     lead: '用一个真实大小的任务检验整条学习路线，从复现、定位，到写出可审阅的说明。',
     features: '上游 Issues｜从实现追测试｜小步改动｜提交与 Fork｜AI 披露和 CLA｜回归与 PR 评审',
     flow: [
@@ -614,3 +614,49 @@ const modules = [
         '只在 PR 里说两个改动都很小', '把改动都塞进 CHANGELOG'], 0, '界面证据和基准证据的验证口径不同。'],
   },
 ]
+
+const learningStages = [
+  {
+    title: '看懂一个工具调用', tone: 0,
+    outcome: '分清模型、运行框架和本机环境。先在浏览器里模拟一次，不需要准备开发环境。',
+    evidence: '能指出 hello.txt 是在哪一步写出来的，并解释为什么模型只贴一段命令不会创建文件。',
+    units: [1, 2],
+  },
+  {
+    title: '跟完一次真实运行', tone: 1,
+    outcome: '先跑通项目的离线用例，再打开源码，跟着一次请求观察工具执行和停止条件。',
+    evidence: '对同一任务比较正常结束和只允许一轮。分别记录请求次数、退出状态和文件内容。',
+    units: [3, 4, 5, 6, 'entry', 'loop', 'shell'],
+  },
+  {
+    title: '追踪会话和模型协议', tone: 2,
+    outcome: '先读第一条消息和历史文件，再理解压缩、缓存、模型协议及连接配置。',
+    evidence: '能指出修改历史后下次请求会保留什么，并在两种协议里找到对应工具调用的标识。',
+    units: [7, 8, 'records', 9, 'memory', 10, 'providers', 'connections'],
+  },
+  {
+    title: '把功能放回系统架构', tone: 3,
+    outcome: '从终端和浏览器追踪同一个会话，再读工作台、桌面、编辑器和外部工具。',
+    evidence: '能把一个显示或草稿故障定位到事件、前端或存储，并解释该操作怎样与模型隔离。',
+    units: [11, 'terminal', 'web', 'workbench', 'desktop', 12, 'protocols', 'boundaries'],
+  },
+  {
+    title: '独立复现与验证', tone: 4,
+    outcome: '用假模型服务复现故障，写出一个能捕捉回归的测试，再读懂持续集成和评估结果。',
+    evidence: '亲手观察一次失败与通过，保存能让同事复现的命令、断言和输出。',
+    units: [13, 14, 'testing', 15, 'delivery'],
+  },
+  {
+    title: '准备第一次开源贡献', tone: 5,
+    outcome: '从一个小问题开始，定位实现、留存测试证据，最后整理成可提交给维护者的说明。',
+    evidence: '完成一份合并请求草稿。另一位工程师可以照你的步骤复现问题和验证改动。',
+    units: [16, 17, 'contribute', 18],
+  },
+]
+
+const learningUnits = learningStages.flatMap((stage, stageIndex) => stage.units.map(id => {
+  const foundation = typeof id === 'number'
+  const content = foundation ? lessons[id - 1] : modules.find(module => module.id === id)
+  return { id, stageIndex, foundation, href: (foundation ? 'lesson/' : 'module/') + id,
+    title: content.title, minutes: content.minutes }
+}))

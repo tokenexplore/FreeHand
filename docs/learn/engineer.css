@@ -40,6 +40,7 @@
   margin: 16px 0 20px;
 }
 .engineer-hero p { color: #405142; font-size: 16px; line-height: 1.78; max-width: 465px; margin-bottom: 25px }
+.engineer-hero .hero-next { font-size: 13px; margin: 12px 0 0 }
 .quick-links {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -127,6 +128,52 @@
 .study-modules small { font-size: 12px; display: block }
 .study-modules .time-estimate { white-space: nowrap }
 .study-modules a > svg { color: #708478 }
+.learning-stages { display: grid; gap: 12px }
+.learning-stage { overflow: hidden }
+.learning-stage > summary {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto 17px;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 21px;
+  background: var(--wash);
+}
+.learning-stage > summary::-webkit-details-marker { display: none }
+.learning-stage > summary:focus-visible { outline-offset: -4px }
+.learning-stage > summary .sprite { width: 46px; height: 44px }
+.learning-stage > summary > span { display: grid; gap: 2px; min-width: 0 }
+.learning-stage > summary small { color: var(--accent); font-weight: 650 }
+.learning-stage > summary strong { font-size: 19px; color: #173f31 }
+.learning-stage > summary > span > span { font-size: 14px; color: #385348 }
+.learning-stage[open] > summary > svg:last-child { transform: rotate(90deg) }
+.learning-stage .study-modules { list-style: none; margin: 0 }
+.learning-stage .study-modules li + li { border-top: 1px solid var(--line) }
+.learning-stage .study-modules a[aria-current=step] { color: var(--green); font-weight: 650 }
+.stage-evidence {
+  border-top: 1px solid var(--line);
+  background: #f8faf4;
+  padding: 12px 20px;
+  display: flex;
+  font-size: 14px;
+  gap: 12px;
+  color: #385348;
+}
+.stage-evidence b { color: var(--green); flex: none }
+.learning-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 22px;
+  padding: 10px 13px;
+  border-left: 3px solid #639377;
+  border-radius: 0 8px 8px 0;
+  background: #f1f6ed;
+}
+.learning-context a { font-size: 14px; color: var(--green); font-weight: 650 }
+.learning-context .previous-unit { flex-basis: 100%; font-size: 13px; font-weight: 500 }
+.lesson-sources { margin: 18px 0 }
 .crumb { margin-bottom: 15px; color: var(--green); font-weight: 650; font-size: 14px }
 .module-layout { display: grid; grid-template-columns: 238px minmax(0, 1fr); align-items: start; gap: 28px }
 .module-outline { position: sticky; top: 22px }
@@ -358,6 +405,12 @@
   .study-modules a { grid-template-columns: 28px minmax(0, 1fr) 15px; padding-block: 9px; gap: 8px }
   .study-modules strong { font-size: 14px }
   .study-modules small { margin-top: 3px }
+  .learning-stage > summary { grid-template-columns: 28px minmax(0, 1fr) auto 15px; gap: 7px; padding: 12px }
+  .learning-stage > summary .sprite { width: 28px; height: 28px }
+  .learning-stage > summary strong { font-size: 16px }
+  .learning-stage > summary > span > span { font-size: 12px }
+  .learning-stage .stage-progress { white-space: nowrap; font-size: 11px }
+  .stage-evidence { padding: 10px 13px; gap: 8px; font-size: 13px }
   .module-article { padding: 17px }
   .flow-panel { padding: 11px }
   .flow-steps { grid-template-columns: repeat(2, minmax(0, 1fr)) }

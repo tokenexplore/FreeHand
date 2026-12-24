@@ -2,7 +2,7 @@
 
 const experiments = {
   agent: {
-    title: '执行真实 Agent 循环', summary: '从两次假服务请求读到真实的 shell、文件和退出状态。',
+    title: '运行真实的智能体循环', summary: '模型由本机假服务扮演。观察程序实际执行的命令、文件和退出状态。',
     anchor: 'loop', module: 'loop',
     question: '把上限设为 1，再选非零退出。两次文件、运行状态和最终结果有什么不同？',
     cases: {
@@ -110,8 +110,11 @@ function serviceHelp() {
 function showEvidence(container, result, scene = '', index = 0) {
   container.innerHTML = `<h2>执行结果</h2><div class="run-metrics">
     ${scene ? `<div><small>选定场景</small><strong>${esc(scene)}</strong></div>` : ''}
-    ${result.metrics.map(([label, value]) =>
-      `<div><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`).join('')}
+    ${result.metrics.map(([label, value]) => {
+      const hint = label === 'status' && Object.hasOwn(runtimeStatus, value) ? runtimeStatus[value] : ''
+      return `<div><small>${label === 'status' ? '运行状态' : esc(label)}</small><strong>${esc(value)}</strong>
+        ${hint ? `<small>${hint}</small>` : ''}</div>`
+    }).join('')}
     </div><div class="evidence-views" aria-label="查看结果内容">
     ${result.evidence.map(({ name }, i) => `<button data-evidence="${i}" aria-pressed="${i === index}">
       ${esc(name)}</button>`).join('')}</div>

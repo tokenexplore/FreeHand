@@ -200,7 +200,7 @@ def test_learn_only_serves_public_files_and_known_demo_inputs(learn_server):
 def test_learn_engineering_navigation_and_live_evidence(chrome_binary, learn_server):
     page = CDPPage(chrome_binary)
     try:
-        page.call("Page.navigate", {"url": learn_server})
+        page.call("Page.navigate", {"url": learn_server + "#modules"})
         page.wait_for("document.querySelectorAll('.study-modules a').length === 16")
         content = page.eval("""({
             files: [...new Set([...modules.flatMap(m => m.files), ...Object.values(anchors).map(a => a[0]),
@@ -213,7 +213,7 @@ def test_learn_engineering_navigation_and_live_evidence(chrome_binary, learn_ser
         })""")
         assert content["contentOK"] and content["featuresOK"]
         assert all((ROOT / path).is_file() for path in content["files"])
-        page.eval("document.querySelector('.engineer-head .primary').click()")
+        page.eval("document.querySelector('.study-modules a[href=\"#module/entry\"]').click()")
         page.wait_for("!!document.querySelector('[data-module=entry]')")
         page.eval("document.querySelector('[data-flow-step=\"2\"]').click()")
         assert "context_block" in page.eval("document.querySelector('#flow-detail').innerText")
@@ -232,6 +232,53 @@ def test_learn_engineering_navigation_and_live_evidence(chrome_binary, learn_ser
         page.wait_for("document.querySelector('.capability-list')?.textContent.includes('worktree')")
         page.eval("location.hash = '#branches'")
         page.wait_for("document.querySelector('.branch-track')?.textContent.includes('54f5506')")
+        assert not page.exceptions and not page.console_errors
+    finally:
+        page.close()
+
+
+def test_learn_guided_route_starts_in_chinese_and_bridges_depths(chrome_binary):
+    page = CDPPage(chrome_binary)
+    try:
+        page.call("Page.navigate", {"url": (SITE / "index.html").as_uri()})
+        page.wait_for("document.querySelectorAll('.learning-stage').length === 6")
+        plan = page.eval("learningUnits.map(u => u.href)")
+        assert len(plan) == len(set(plan)) == 34
+        assert plan[:3] == ["lesson/1", "lesson/2", "lesson/3"]
+        assert plan[-2:] == ["module/contribute", "lesson/18"]
+        assert page.eval("learningUnits.filter(u=>u.foundation).length") == 18
+        assert page.eval("learningUnits.every(u=>u.title && u.minutes > 0)")
+        assert page.eval("document.documentElement.lang") == "zh-CN"
+        page.eval("document.querySelector('.engineer-head .primary').click()")
+        page.wait_for("document.querySelector('main h1')?.textContent === '什么是智能体运行框架？'")
+        assert page.eval("!document.querySelector('.lesson-sources').open")
+        assert "共 34 步" in page.eval("document.querySelector('.learning-context').textContent")
+        page.eval("document.querySelector('[data-answer=\"1\"]').click()")
+        page.eval("document.querySelector('#finish').click()")
+        page.eval("location.hash = '#home'")
+        page.wait_for("document.querySelector('.engineer-head .primary')?.hash === '#lesson/2'")
+        page.call("Page.reload")
+        page.wait_for("document.querySelector('.engineer-head .primary')?.hash === '#lesson/2'")
+        page.eval("location.hash = '#lesson/6'")
+        page.wait_for("document.querySelector('.next-unit')?.hash === '#module/entry'")
+        page.eval("document.querySelector('.next-unit').click()")
+        page.wait_for("document.querySelector('.next-unit')?.hash === '#module/loop'")
+        page.eval("location.hash = '#module/shell'")
+        page.wait_for("document.querySelector('.next-unit')?.hash === '#lesson/7'")
+        page.eval("location.hash = '#lesson/18'")
+        page.wait_for("document.querySelector('#draft-block code')?.textContent.includes('## 验证方法与结果')")
+        assert "## Linked issue" not in page.eval("document.querySelector('#draft-block code').textContent")
+        assert page.eval("document.querySelector('.next-unit').hash === '#home'")
+        for width in (320, 393, 768, 1280):
+            page.call("Emulation.setDeviceMetricsOverride", {
+                "width": width, "height": 844, "deviceScaleFactor": 1, "mobile": False,
+            })
+            page.eval("location.hash = '#home'")
+            page.wait_for("!!document.querySelector('.learning-stage[open]')")
+            assert page.eval("document.documentElement.scrollWidth <= innerWidth")
+            page.eval("location.hash = '#lesson/1'")
+            page.wait_for("!!document.querySelector('.learning-context')")
+            assert page.eval("document.documentElement.scrollWidth <= innerWidth")
         assert not page.exceptions and not page.console_errors
     finally:
         page.close()
