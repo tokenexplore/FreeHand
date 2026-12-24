@@ -708,19 +708,22 @@ function architecturePage(id) {
     return `<a href="#architecture/${moduleID(path)}">${esc(item.title)} ${icon('right', 14)}</a>`
   }
   const header = pageHead('map', '架构与模块导读',
-    '从主流程、状态和设计原因理解 src。按当前工作区整理，不依赖源码行号；原有 18 课保留课程快照。')
+    '从主流程、状态和设计原因理解 src。文件链接对应 study 快照，基础课仍可查看上游版本的摘录。')
   const nav = `<div class="guide-top"><a href="#architecture">${icon('back', 16)}全部导读</a>
-    <a href="#source">课程源码地图 ${icon('right', 16)}</a></div>`
+    <a href="#features">按功能查找 ${icon('right', 16)}</a></div>`
   if (module) return `<section class="page architecture">${header}${nav}
     <article class="panel guide-article">
-      <small>模块导读</small><h2>${esc(module.title)}</h2><code>src/freehand/${esc(module.path)}</code>
+      <small>模块导读</small><h2>${esc(module.title)}</h2>
+      ${external(studyURL(pkg + module.path), '<code>src/freehand/' + esc(module.path) + '</code>')}
       <h3>它负责什么</h3><p>${rich(module.role)}</p>
       <h3>主要处理流程</h3><p>${rich(module.flow)}</p>
       <h3>为什么这样组织</h3><p>${rich(module.why)}</p>
       <h3>放回架构中理解</h3><div class="refs">${architectureGuides.filter(g => g.files.includes(module.path))
         .map(g => `<a href="#architecture/${g.id}">${esc(g.title)} ${icon('right', 14)}</a>`).join('')
         || '<a href="#architecture/overview">从入口到模型</a>'}</div>
-      <p class="guide-note">在编辑器打开上面的路径，可继续阅读变量和局部处理的中文注释。这里解释模块职责与协作关系。</p>
+      <h3>工程研读</h3><div class="refs">${modules.filter(item => item.files.includes(pkg + module.path))
+        .map(item => `<a href="#module/${item.id}">${item.title} ${icon('right', 14)}</a>`).join('')
+        || '<a href="#home">查看工程研读路线</a>'}</div>
     </article></section>`
   if (guide) return `<section class="page architecture">${header}${nav}
     <article class="panel guide-article">
@@ -751,6 +754,6 @@ function architecturePage(id) {
       <code>web/*.svg</code> 提供标识、启动图与欢迎页图形；图标许可保存在 LICENSE 文件中。
       <code>prompt.md</code> 是实际发给模型的提示词模板，历史路径占位符在运行时替换。</p>
       <p>JSON 不支持注释；图形路径与许可保持资源格式。它们的作用在消费者的代码注释及本页说明中讲解。</p>
-    </aside>
+    </aside>${engineeringIndex()}
   </section>`
 }

@@ -7,9 +7,12 @@ const pad = n => String(n).padStart(2, '0')
 const esc = str => String(str).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const rich = str => esc(str).replace(/\|([^|]+)\|/g, '<code>$1</code>')
 const key = 'freehand.learn.v1'
-const state = { done: [], notes: {}, answers: {}, draft: {}, last: 1, list: false }
-const navigation = { home: ['map', '学习路线'], lab: ['lab', '循环实验室'],
-  source: ['code', '源码地图'], architecture: ['map', '模块导读'], terms: ['book', '术语表'] }
+const state = {
+  done: [], notes: {}, answers: {}, draft: {}, last: 1, list: false,
+  engineering: { done: [], notes: {}, answers: {}, last: null },
+}
+const navigation = { home: ['map', '研读路线'], foundation: ['book', '基础课'], lab: ['lab', '实验室'],
+  architecture: ['code', '源码索引'], branches: ['list', '分支记录'] }
 
 function warn() {
   $('#warning').textContent = '浏览器存储不可用，学习记录仅在当前页面有效。离开前可导出记录。'
@@ -60,19 +63,18 @@ function nextLesson(id) {
   return 0
 }
 
-function home() {
+function foundation() {
   const total = lessons.reduce((sum, l) => sum + l.minutes, 0)
   const next = nextLesson(state.last - 1)
   const started = state.last !== 1 || state.done.length || Object.keys(state.answers).length
   return `<section class="hero">
-    <div class="eyebrow">${icon('terminal', 19)} FREEHAND <span>/</span> 交互式教程</div>
-    <h1>Agent Harness 入门指南</h1>
-    <p>跟着 Freehand 源码，拆解智能体的运行机制。<br>从第一次工具调用，到提交你的第一个开源 PR。</p>
+    <div class="eyebrow">${icon('terminal', 19)} FREEHAND <span>/</span> 基础课程</div>
+    <h1>Agent Harness 入门</h1>
+    <p>理解工具调用、工具结果与模型会话。<br>完成一次模拟运行，再跟着工程手册读真实实现。</p>
     <div class="hero-actions">
       <a class="primary" href="#lesson/${next || 1}">${!next ? '重新阅读' : started ? '继续学习' : '开始学习'}
         ${icon('go', 19)}</a>
-      <a class="secondary" href="#lab">${icon('lab')} 进入实验室</a>
-      <a class="secondary" href="#architecture">${icon('code')} 架构与模块导读</a>
+      <a class="secondary" href="#lab/sim">${icon('lab')} 循环模拟器</a>
     </div>
   </section>
   <div class="route-head">
@@ -168,7 +170,7 @@ function finish(id) {
   const next = nextLesson(id)
   return `<button class="${done ? 'secondary' : 'primary'}" id="finish" ${disabled ? 'disabled' : ''}>
     ${icon('check')} ${done ? '已完成 · 撤销' : '标记完成'}</button>
-    <a class="${done ? 'primary' : 'subtle'}" href="${next && next !== id ? '#lesson/' + next : '#home'}">
+    <a class="${done ? 'primary' : 'subtle'}" href="${next && next !== id ? '#lesson/' + next : '#foundation'}">
       ${next && next !== id ? '下一课' : '返回路线'} ${icon('go')}</a>`
 }
 
@@ -179,7 +181,7 @@ function reader(id) {
   const chapter = Math.floor((id - 1) / 3)
   const code = lesson.refs.find(ref => excerpts[ref])
   return `<div class="reader">
-    <aside><a class="subtle" href="#home">${icon('back')} 学习路线</a>${bar()}
+    <aside><a class="subtle" href="#foundation">${icon('back')} 基础课程</a>${bar()}
       <details class="contents"><summary>全部课程 ${icon('menu')}</summary>
         ${chapters.map((s, i) => `<h3>${pad(i + 1)}　${s}</h3>${courseLinks(i, id)}`).join('')}
       </details>
@@ -260,6 +262,13 @@ function termPage(index) {
 }
 
 const searchItems = [
+  ...capabilities.flatMap(g => g.rows.map(([title, desc, anchor, mod]) =>
+    ['功能', title, 'features/' + g.id, [desc, anchor, mod, g.title].join(' ')])),
+  ...modules.map(m => ['工程研读', m.title, 'module/' + m.id,
+    [m.lead, m.features, ...m.sections.flat(), ...m.files, ...m.flow.flat()].join(' ')]),
+  ...Object.entries(experiments).map(([id, item]) => ['Python 实验', item.title, 'lab/' + id, item.summary]),
+  ...studyCommits.map(([hash, date, title, summary]) => ['提交', hash + ' · ' + title, 'branches', date + ' ' + summary]),
+  ['分支', 'study · main · list', 'branches', 'Git 提交时间线 调试 VS Code 注释'],
   ...lessons.map((l, i) => ['课程', l.title, `lesson/${i + 1}`,
     [l.lead, ...l.sections.flat(), l.task, l.command, chapters[Math.floor(i / 3)]].join(' ')]),
   ...Object.entries(sources).map(([id, [name, path, desc]]) => ['源码', name + ' · ' + path, 'source/' + id, desc]),
@@ -277,7 +286,7 @@ function search(value) {
   const matches = q ? searchItems.filter(rank).sort((a, b) => rank(b) - rank(a)) : searchItems.slice(0, 6)
   $('#results').innerHTML = `<small>${q ? matches.length + ' 条结果' : '从基础开始'}</small>` +
     matches.map(([type, name, url]) =>
-      `<a href="#${url}"><small>${type}</small> ${name} ${icon('right', 15)}</a>`).join('') +
+      `<a href="#${url}"><small>${type}</small> ${esc(name)} ${icon('right', 15)}</a>`).join('') +
     (matches.length ? '' : '<p>换个关键词试试，例如 bash、模型或测试。</p>')
 }
 
@@ -294,6 +303,12 @@ function exportNotes() {
     `## ${pad(i + 1)} ${l.title} · ${state.done.includes(i + 1) ? '已完成' : '未完成'}
 
 ${state.notes[i + 1] || '暂无记录'}`)
+  lines.push('# 工程研读')
+  for (const { id, title } of modules) {
+    lines.push(`## ${title} · ${state.engineering.done.includes(id) ? '已完成' : '未完成'}
+
+${state.engineering.notes[id] || '暂无记录'}`)
+  }
   if (Object.keys(state.draft).length) lines.push('# PR 草稿\n\n' + draftText())
   const blob = new Blob(['# Freehand 学习记录\n\n' + lines.join('\n\n')], { type: 'text/markdown' })
   const a = document.createElement('a')
@@ -320,8 +335,11 @@ function render() {
   const [name, param, back] = location.hash.slice(1).split('/')
   const previous = route
   currentId = Number(param)
-  route = Object.hasOwn(navigation, name) ? name :
-    name === 'lesson' && Number.isInteger(currentId) && lessons[currentId - 1] ? 'lesson' : 'home'
+  const selectedModule = modules.find(m => m.id === param)
+  if (Object.hasOwn(navigation, name) || ['source', 'terms', 'features'].includes(name)) route = name
+  else if (name === 'lesson' && Number.isInteger(currentId) && lessons[currentId - 1]) route = 'lesson'
+  else if (name === 'module' && selectedModule) route = 'module'
+  else route = 'home'
   if (route === 'lab' && Object.hasOwn(scenarios, param)) {
     scenario = param
     returnLesson = Number.isInteger(+back) && lessons[+back - 1] ? +back : 4
@@ -329,11 +347,15 @@ function render() {
     limit = 2
   }
   $('nav').innerHTML = Object.entries(navigation).map(([key, [glyph, label]]) => {
-    const active = key === (route === 'lesson' ? 'home' : route)
+    const parent = { lesson: 'foundation', module: 'home', source: 'architecture', terms: 'architecture',
+      features: 'architecture' }
+    const active = key === (parent[route] || route)
     return `<a href="#${key}" ${active ? 'aria-current="page"' : ''}>${icon(glyph)}${label}</a>`
   }).join('')
   const routes = {
-    home, lesson: () => reader(currentId), lab, terms: () => termPage(param),
+    home: engineerHome, foundation, lesson: () => reader(currentId), module: () => modulePage(selectedModule),
+    lab: () => pickLab(param, back), branches: branchesPage, terms: () => termPage(param),
+    features: () => capabilityPage(param),
     source: () => sourceMap(Object.hasOwn(sources, param) ? param : 'start'),
     architecture: () => architecturePage(param),
   }
@@ -368,10 +390,11 @@ main.addEventListener('click', event => {
   if (data.view) {
     state.list = data.view === 'list'
     save()
-    main.innerHTML = home()
+    main.innerHTML = foundation()
     $(`[data-view="${data.view}"]`).focus({ preventScroll: true })
   }
   if (data.step || data.mode || data.jump) updateLab(button)
+  if (data.flowStep !== undefined || data.moduleAnswer !== undefined || 'moduleFinish' in data) updateModule(button)
   if ('copy' in data) copy(button)
   if ('answer' in data) {
     state.answers[currentId] = Number(data.answer)
@@ -396,6 +419,9 @@ main.addEventListener('click', event => {
 
 main.addEventListener('input', ({ target }) => {
   if (target.id === 'note') state.notes[currentId] = target.value
+  if (target.id === 'module-note') {
+    state.engineering.notes[target.closest('[data-module]').dataset.module] = target.value
+  }
   if (target.dataset.field) {
     state.draft[target.dataset.field] = target.value
     $('#draft-block code').textContent = draftText()
@@ -403,6 +429,7 @@ main.addEventListener('input', ({ target }) => {
   save()
 })
 main.addEventListener('change', ({ target }) => {
+  if (target.id === 'module-select') location.hash = '#module/' + target.value
   if (target.id === 'budget') updateLab(target)
   if (target.hasAttribute('data-item')) checkMemory()
   if (target.id === 'length') {
@@ -411,6 +438,11 @@ main.addEventListener('change', ({ target }) => {
   }
 })
 main.addEventListener('submit', event => {
+  if (event.target.id === 'demo-run') {
+    event.preventDefault()
+    runExperiment(event.target)
+    return
+  }
   if (event.target.id !== 'cut') return
   event.preventDefault()
   checkCut()
@@ -418,6 +450,10 @@ main.addEventListener('submit', event => {
 $('#export').onclick = exportNotes
 $('#search').innerHTML = icon('search', 19) + '<span>搜索内容…</span><kbd>⌘ K</kbd>'
 $('#search').onclick = showSearch
+$('.skip').onclick = event => {
+  event.preventDefault()
+  main.focus()
+}
 $('dialog input').oninput = event => search(event.target.value)
 dialog.onclick = event => {
   if (event.target === dialog || event.target.closest('a')) dialog.close()

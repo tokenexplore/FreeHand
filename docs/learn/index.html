@@ -3,15 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Freehand 学习营 · Agent Harness 入门</title>
-  <meta name="description" content="从工具循环、上下文管理到离线测试，以 Freehand 源码为例学习 Agent Harness。">
+  <title>Freehand 学习营 · 工程研读</title>
+  <meta name="description" content="按模块研读 Freehand 源码，动手运行 Agent 循环、协议转换、历史编辑和会话存储实验。">
   <meta name="theme-color" content="#faf9f4">
   <link rel="icon" href="cat.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="engineer.css">
   <script defer src="art.js"></script>
   <script defer src="lab.js"></script>
   <script defer src="course.js"></script>
   <script defer src="architecture.js"></script>
+  <script defer src="references.js"></script>
+  <script defer src="curriculum.js"></script>
+  <script defer src="engineering.js"></script>
+  <script defer src="workshop.js"></script>
+  <script defer src="capabilities.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -21,8 +27,8 @@
     <nav aria-label="主导航"></nav>
     <div class="actions">
       <button id="search" aria-label="搜索课程、术语和源码"></button>
-      <a class="github" href="https://github.com/microsoft/FreeHand" target="_blank"
-         rel="noopener noreferrer" aria-label="Freehand GitHub 项目" title="GitHub 项目">
+      <a class="github" href="https://github.com/tokenexplore/FreeHand/tree/study" target="_blank"
+         rel="noopener noreferrer" aria-label="GitHub study 分支" title="GitHub study 分支">
         <svg viewBox="0 0 16 16" width="23" height="23" aria-hidden="true">
           <path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.39v-1.48
           c-2.23.48-2.7-.94-2.7-.94-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83
@@ -38,7 +44,7 @@
   <main class="wrap" id="main" tabindex="-1">
     <noscript>学习营需要启用 JavaScript。所有课程和演示文件均在本地。</noscript>
   </main>
-  <footer class="wrap"><span>Freehand 学习营 · 基于 v0.1.5</span>
+  <footer class="wrap"><span>Freehand 学习营 · <a href="#branches">study 快照</a></span>
     <span id="storage">学习进度保存在此浏览器</span>
     <button id="export">导出学习记录 ↓</button>
   </footer>

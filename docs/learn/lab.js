@@ -70,6 +70,7 @@ function lab() {
     ['hello.txt', current.file], ['运行状态', current.status],
   ]
   return `<section class="page">
+    <a class="crumb" href="#lab">${icon('back', 16)} 全部实验</a>
     ${pageHead('lab', '循环实验室', '按步查看一次无界面运行。这里用简化的模拟数据，不执行命令，也不调用模型。')}
     <div class="lab panel">
       <div class="toolbar">
@@ -101,8 +102,10 @@ function lab() {
     </div>
     <div class="task"><b>试试看</b>　先把 max_turns 改为 1，再分别运行「写入文件」和「进程中断」。
       比较恢复后的轮次。修改场景或上限会重置演示，计数器只统计已记录的事件。</div>
-    <a class="subtle" href="#lesson/${returnLesson}">${icon('book')} 阅读课程 · ${lessons[returnLesson - 1].title}
-      ${icon('go')}</a>
+    <div class="refs">
+      <a href="#lab/agent">${icon('terminal')} 对照真实运行</a>
+      <a href="#lesson/${returnLesson}">${icon('book')} ${lessons[returnLesson - 1].title} ${icon('go')}</a>
+    </div>
   </section>`
 }
 

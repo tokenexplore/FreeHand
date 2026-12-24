@@ -1,18 +1,42 @@
-"""Offline journeys through the standalone Chinese course. No model service or web server required."""
+"""Offline journeys through the Chinese course and its loopback-only practice service."""
+import json
+import runpy
+import threading
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+import pytest
+
 from test_web_e2e import CDPPage
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "docs" / "learn"
+
+
+@pytest.fixture()
+def learn_server():
+    routes = runpy.run_path(str(SITE / "serve.py"))
+    with ThreadingHTTPServer(("127.0.0.1", 0), routes["Handler"]) as server:
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/"
+        finally:
+            server.shutdown()
+            thread.join()
 
 
 def test_learn_offline(chrome_binary):
     page = CDPPage(chrome_binary)
-    path = Path(__file__).resolve().parents[1] / "docs" / "learn" / "index.html"
+    path = SITE / "index.html"
 
     def click(selector):
         page.eval(f"""document.querySelector('{selector}').click()""")
 
     try:
-        page.call("Page.navigate", {"url": path.as_uri()})
+        page.call("Page.navigate", {"url": path.as_uri() + "#foundation"})
         page.wait_for("document.querySelectorAll('.course-link').length === 18")
         assert page.eval("lessons.every(l => l.refs.every(key => sources[key] || links[key]))")
         assert page.eval("Object.keys(sources).every(k => groups.some(g => g[1].split(' ').includes(k)))")
@@ -97,6 +121,117 @@ def test_learn_architecture_covers_sources_and_supports_navigation(chrome_binary
         page.eval("location.hash = '#architecture'")
         page.wait_for("!!document.querySelector('.module-directory')")
         assert page.eval("document.documentElement.scrollWidth <= innerWidth")
+        assert not page.exceptions and not page.console_errors
+    finally:
+        page.close()
+
+
+def experiment(base, **body):
+    request = urllib.request.Request(base + "api/run", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=18) as response:
+        data = json.load(response)
+    return dict(data["metrics"]), {item["name"]: item["value"] for item in data["evidence"]}
+
+
+@pytest.mark.parametrize(("case", "requests", "executed", "status"), [
+    ("ok", 2, 1, "done"), ("budget", 1, 1, "stopped_max_turns"),
+    ("invalid", 2, 0, "done"), ("nonzero", 2, 1, "done"), ("timeout", 2, 1, "done"),
+])
+def test_learn_runs_real_runtime_against_fake_http(learn_server, case, requests, executed, status):
+    metrics, evidence = experiment(learn_server, demo="agent", case=case)
+    assert metrics["status"] == status
+    assert metrics["HTTP 请求"] == requests
+    assert metrics["bash 执行"] == executed
+    assert evidence["文件状态"]["hello.txt"] == ("hello\n" if case in {"budget", "ok"} else None)
+    assert "<实验会话>/transcript.json" in evidence["提示词"]
+    pair = evidence["调用与结果"]
+    assert len(pair) == 2 and pair[0]["call_id"] == pair[1]["call_id"]
+    if requests == 2:
+        assert pair[1] in evidence["模型请求"][1]["input"]
+    if case == "invalid":
+        assert "must be a number" in pair[1]["output"]
+    if case == "nonzero":
+        assert "[exit 3" in pair[1]["output"]
+    if case == "timeout":
+        assert "killed after 1s timeout" in pair[1]["output"]
+
+
+def test_learn_history_formats_and_window_use_current_implementation(learn_server):
+    for case, edits, repairs in [("edit", 1, 0), ("invalid", 0, 0), ("orphan", 1, 1)]:
+        metrics, evidence = experiment(learn_server, demo="history", case=case)
+        assert metrics["历史改写"] == edits and metrics["补齐的调用"] == repairs
+        assert any(it.get("call_id") == "call_bash_2" and it.get("output") == "hello" for it in evidence["运行时条目"])
+    for case, key in [("openai-responses", "call_id"), ("openai-chat", "tool_call_id"), ("anthropic", "tool_use_id")]:
+        _, evidence = experiment(learn_server, demo="formats", case=case)
+        assert key in json.dumps(evidence["转换后"])
+        assert any(it.get("type") == "function_call_output" and it["call_id"] == "call_bash_1"
+                   for it in evidence["转回 Responses"])
+    metrics, _ = experiment(learn_server, demo="window", window=120000, reserve=20000, fixed=110000, estimate=100000)
+    assert metrics == {"触发阈值": 100000, "当前估算": 100000, "是否超过": "否"}
+    _, output = experiment(learn_server, demo="truncate", text="abcdefghi", limit=5)
+    assert output["模型收到的输出"].startswith("ab\n") and output["模型收到的输出"].endswith("ghi")
+
+
+def test_learn_draft_revisions_do_not_leak_between_runs(learn_server):
+    for case, expected in [("delete", {"s2": "草稿 B1"}), ("late", {"s1": "草稿 A3", "s2": "草稿 B1"}),
+                           ("merge", {"s1": "草稿 A1", "s2": "草稿 B1"})]:
+        _, evidence = experiment(learn_server, demo="drafts", case=case)
+        assert list(evidence.values())[-1]["stored"] == expected
+
+
+def test_learn_only_serves_public_files_and_known_demo_inputs(learn_server):
+    with pytest.raises(urllib.error.HTTPError) as missing:
+        urllib.request.urlopen(learn_server + "../../src/freehand/prompt.md", timeout=5)
+    assert missing.value.code == 404
+    for body in [{"demo": "custom"}, {"demo": "agent", "case": ["ok"]}, {"demo": "truncate", "text": "abc"}]:
+        with pytest.raises(urllib.error.HTTPError) as unknown:
+            experiment(learn_server, **body)
+        assert unknown.value.code == 400
+    request = urllib.request.Request(
+        learn_server + "api/run", data=b'{"demo":"agent","case":"ok"}',
+        headers={"Content-Type": "application/json", "Origin": "http://example.test"},
+    )
+    with pytest.raises(urllib.error.HTTPError) as denied:
+        urllib.request.urlopen(request, timeout=5)
+    assert denied.value.code == 403
+
+
+def test_learn_engineering_navigation_and_live_evidence(chrome_binary, learn_server):
+    page = CDPPage(chrome_binary)
+    try:
+        page.call("Page.navigate", {"url": learn_server})
+        page.wait_for("document.querySelectorAll('.study-modules a').length === 16")
+        content = page.eval("""({
+            files: [...new Set([...modules.flatMap(m => m.files), ...Object.values(anchors).map(a => a[0]),
+              ...appendices.flatMap(a => a[1]), ...extensionIndex.flatMap(g => g[2].map(row => row[0]))])],
+            contentOK: modules.every(m => m.flow.every(s => anchors[s[1]]) && m.quiz.length === 4 &&
+              m.files.length >= 4 && m.exercise.checks.length >= 2 && lessons[m.beginner - 1] &&
+              (!m.demo || experiments[m.demo.split('/')[0]])),
+            featuresOK: capabilities.flatMap(g => g.rows).every(
+              r => anchors[r[2]] && modules.some(m => m.id === r[3]))
+        })""")
+        assert content["contentOK"] and content["featuresOK"]
+        assert all((ROOT / path).is_file() for path in content["files"])
+        page.eval("document.querySelector('.engineer-head .primary').click()")
+        page.wait_for("!!document.querySelector('[data-module=entry]')")
+        page.eval("document.querySelector('[data-flow-step=\"2\"]').click()")
+        assert "context_block" in page.eval("document.querySelector('#flow-detail').innerText")
+        page.eval("document.querySelector('[data-module-answer=\"1\"]').click()")
+        page.eval("document.querySelector('[data-module-finish]').click()")
+        page.call("Page.reload")
+        page.wait_for("document.querySelector('.outline-progress')?.textContent.includes('1 / 16')")
+        page.eval("location.hash = '#lab/agent/budget'")
+        page.wait_for("document.querySelector('#demo-case')?.value === 'budget'")
+        page.eval("document.querySelector('#demo-run button').click()")
+        page.wait_for("document.querySelector('.run-metrics')?.textContent.includes('stopped_max_turns')")
+        page.eval("Array.from(document.querySelectorAll('[data-evidence]')).find(e => e.textContent.trim() "
+                  "=== '文件状态').click()")
+        assert '"hello.txt": "hello' in page.eval("document.querySelector('#evidence code').textContent")
+        page.eval("location.hash = '#features/files'")
+        page.wait_for("document.querySelector('.capability-list')?.textContent.includes('worktree')")
+        page.eval("location.hash = '#branches'")
+        page.wait_for("document.querySelector('.branch-track')?.textContent.includes('54f5506')")
         assert not page.exceptions and not page.console_errors
     finally:
         page.close()
