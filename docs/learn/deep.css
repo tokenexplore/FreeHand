@@ -1,0 +1,158 @@
+/* Code and its explanation are read side by side on wider screens. */
+.depth-links { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px }
+.depth-links > a { padding: 14px 18px; gap: 12px; background: #eaf3e7; color: #1e533e }
+.depth-links > a:hover { border-color: #8eac93; background: #e3efdf }
+.depth-links > a > span { flex: 1 }
+.depth-links strong, .depth-links small { display: block }
+.depth-links small { margin-top: 3px; color: #496357 }
+.engineering > .quick-links { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.method-links {
+  background: #f2f7ee; border: 1px solid #dce7db; padding: 10px 16px; margin: 20px 0; border-radius: 12px;
+}
+.method-links h2 { margin: 3px 0 7px; font-size: 18px }
+.method-links a { display: flex; width: 100%; padding: 8px 0; gap: 10px; color: var(--green) }
+.method-links a + a { border-top: 1px solid #dce7db }
+.method-links a > span { flex: 1; min-width: 0 }
+.method-links a code { display: block; font-size: 12px; color: #456954 }
+.method-links a > small { flex-shrink: 0 }
+.reading-layout {
+  display: grid; grid-template-columns: 208px minmax(0, 1fr); align-items: start; gap: clamp(16px, 2vw, 28px);
+}
+.reading-outline { position: sticky; top: 17px; min-width: 0 }
+.reading-menu { border: 1px solid var(--line); border-radius: 12px; background: #fdfef9; overflow: hidden }
+.reading-menu summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 13px;
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--green);
+}
+.reading-menu summary::-webkit-details-marker { display: none }
+.reading-menu nav { display: block; max-height: calc(100dvh - 128px); overflow: auto; padding: 4px 7px 7px }
+.reading-menu h2 { color: #53695b; font-size: 13px; font-weight: 700; padding: 8px 7px 3px }
+.reading-menu a {
+  display: block; white-space: normal; overflow-wrap: anywhere; font-size: 13px; border-radius: 5px; padding: 7px;
+}
+.reading-menu a[aria-current], .reading-menu a:hover { background: var(--light); color: #15553e }
+.reading-menu code { font-size: 11px }
+.reading-article { padding: clamp(17px, 2.7vw, 36px); min-width: 0 }
+.reading-article h1 { max-width: 33ch; font-size: clamp(29px, 3.2vw, 44px) }
+.reading-article > h2 { margin-top: 26px }
+.reading-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 11px }
+.reading-meta a, .reading-symbol a { color: var(--green); font-size: 14px; font-weight: 650 }
+.reading-symbol { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 13px }
+.reading-contract, .block-explanation { margin: 12px 0 }
+.reading-contract { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 15px 0 23px }
+.reading-contract div, .block-explanation div {
+  min-width: 0; background: #f0f6ee; border-radius: 8px; padding: 11px 12px;
+}
+.reading-contract dt, .block-explanation dt { color: #174d36; font-weight: 700; font-size: 14px }
+.reading-contract dd, .block-explanation dd { margin: 4px 0 0; font-size: 14px; line-height: 1.67; color: #385247 }
+.reading-contract code, .block-explanation code, .source-version code {
+  color: #19503d;
+  font-size: .88em;
+  overflow-wrap: anywhere;
+}
+.reading-tabs { display: flex; flex-wrap: wrap; gap: 7px; border-bottom: 1px solid var(--line); padding-bottom: 12px }
+.reading-tabs button {
+  border: 1px solid #d6e4d7;
+  background: #f4f8f1;
+  border-radius: 7px;
+  padding: 7px 10px;
+  gap: 6px;
+  color: #254d3f;
+  font-size: 13px;
+}
+.reading-tabs button small { color: #436e5a; font: 650 11px var(--mono) }
+.reading-tabs button[aria-pressed=true] { background: var(--green); color: #fff; border-color: var(--green) }
+.reading-tabs button[aria-pressed=true] small { color: #d9f4dd }
+.block-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px }
+.block-title h2 { margin: 16px 0 8px; font-size: 21px }
+.block-title span { font-size: 13px; color: #526b5c }
+.code-study { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: start }
+.source-excerpt { border-radius: 10px; overflow: hidden; background: #1d312c; min-width: 0 }
+.source-excerpt header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 7px 12px;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid #40554e;
+  padding: 9px 12px;
+  color: #d6e6dc;
+  background: #1d312c;
+  font-size: 12px;
+}
+.source-excerpt pre {
+  white-space: normal; overflow: auto; min-height: 120px; max-height: 520px; padding: 12px; font-size: 12px;
+}
+.source-excerpt code { display: block }
+.source-line { display: grid; grid-template-columns: 5ch minmax(0, 1fr); align-items: start }
+.source-line > span { white-space: pre-wrap; overflow-wrap: anywhere }
+.source-line::before {
+  content: attr(data-line);
+  color: #aecec0;
+  user-select: none;
+}
+.block-explanation { display: grid; gap: 7px; margin: 0 }
+.block-explanation div { padding: 10px 12px }
+.block-explanation div:nth-child(3) { background: #fff5dc }
+.block-explanation div:nth-child(3) dt { color: #653f1a }
+.block-nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 14px }
+.block-nav button { padding-block: 8px; padding-inline: 12px; font-size: 13px }
+.reading-article .source-version { font-size: 12px; color: #5c6c65 }
+.rebuild-intro { padding: 18px 20px; background: #eef5e9 }
+.rebuild-intro p { margin-top: 6px }
+.rebuild-intro button { padding: 6px 10px; border-radius: 7px; font-size: 14px; background: white; color: var(--green) }
+.build-plan { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 13px }
+.build-plan a { padding: 12px 14px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px }
+.build-plan a:hover { background: #f1f8ee; border-color: #9cba9c }
+.build-plan strong, .build-plan small { display: block }
+.build-plan small { margin-top: 3px; line-height: 1.55 }
+.build-index {
+  background: var(--light); border-radius: 6px; color: var(--green); padding: 7px; font: 650 13px var(--mono);
+}
+.implementation-tasks { padding-inline-start: 25px; display: grid; gap: 11px }
+.implementation-tasks li::marker { color: #276c4d; font-weight: 700 }
+.implementation-tasks h3 { font-size: 17px }
+.implementation-tasks p { margin: 5px 0 0 }
+.build-expect { background: #eef6eb; padding: 12px 16px 12px 35px; border-radius: 8px; color: #2b5340 }
+.build-expect li + li { margin-top: 4px }
+.rebuild-check {
+  display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); margin: 15px 0; align-items: start;
+}
+.rebuild-check form, .rebuild-check .evidence { padding: 16px; min-width: 0 }
+.rebuild-check h2 { font-size: 19px; margin: 0 0 8px }
+.rebuild-check form p { margin: 6px 0 10px }
+.rebuild-check .evidence { border-left: 1px solid var(--line); min-height: 160px }
+.rebuild-files { display: grid; gap: 6px }
+.rebuild-files details { padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; min-width: 0 }
+.rebuild-files summary { font: 650 14px/1.45 var(--mono); color: var(--green) }
+.rebuild-files button { margin-top: 8px; padding: 6px 10px; font-size: 13px }
+.rebuild-files .block button { margin-top: 0; padding: 0 }
+.rebuild-files pre { max-height: 470px; overflow: auto }
+.original-checks { margin: 24px 0 }
+.original-checks .block { margin: 8px 0 0 }
+.original-checks .block pre { padding: 12px 16px }
+.original-checks a { color: var(--green); font-size: 13px }
+@media (max-width: 960px) {
+  .reading-layout { grid-template-columns: minmax(0, 1fr); gap: 11px }
+  .reading-outline { position: static }
+  .reading-outline .crumb { margin-bottom: 8px }
+  .reading-menu nav { max-height: 55dvh }
+}
+@media (max-width: 690px) {
+  .depth-links { grid-template-columns: 1fr; gap: 7px; margin-top: 10px }
+  .depth-links > a { padding: 9px 13px }
+  .depth-links small { font-size: 12px }
+  .engineering > .quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .code-study, .reading-contract, .build-plan, .rebuild-check { grid-template-columns: minmax(0, 1fr) }
+  .rebuild-check .evidence { border-left: 0; border-top: 1px solid var(--line) }
+  .reading-article .reading-meta { display: grid }
+  .source-excerpt pre { max-height: 400px }
+  .method-links a { flex-wrap: wrap; gap: 4px }
+}

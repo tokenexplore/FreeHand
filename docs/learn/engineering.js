@@ -60,7 +60,16 @@ function engineerHome() {
         <p class="hero-next">${next ? '接下来学习 · ' + next.title : '你已完成全部学习单元。可从页脚导出笔记。'}</p>
       </div>
     </div>
+    <div class="depth-links" aria-label="工程实践入口">
+      <a class="panel" href="#deep/run-turn">
+        ${icon('code', 22)}<span><strong>源码精读</strong><small>从 Agent.run_turn 拆开一轮请求和工具执行</small></span>
+        ${icon('right', 16)}</a>
+      <a class="panel" href="#build">
+        ${icon('terminal', 22)}<span><strong>动手复刻</strong><small>自己写一个运行框架，用八步验收逐层扩展</small></span>
+        ${icon('right', 16)}</a>
+    </div>
     <div class="quick-links">
+      <a href="#foundation"><span>基础课程</span><small>浏览 18 节入门课</small>${icon('right', 16)}</a>
       <a href="#terms"><span>中文术语表</span><small>中文释义与源码原名</small>${icon('right', 16)}</a>
       <a href="#features"><span>功能索引</span><small>从功能查入口与实践</small>${icon('right', 16)}</a>
       <a href="#branches"><span>分支与提交</span><small>从初版、注释到调试笔记</small>${icon('right', 16)}</a>
@@ -187,6 +196,7 @@ function modulePage(m) {
           .join('')}</div>
         <div id="flow-detail" aria-live="polite">${flowDetail(m, 0)}</div>
       </section>
+      ${methodLinks(m)}
       ${m.sections.map(([title, ...paras]) => `<section class="module-text"><h2>${title}</h2>
         ${paras.map(para => `<p>${rich(para)}</p>`).join('')}</section>`).join('')}
       <h2>源码与参照资料</h2>

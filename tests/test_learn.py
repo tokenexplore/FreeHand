@@ -180,11 +180,27 @@ def test_learn_draft_revisions_do_not_leak_between_runs(learn_server):
         assert list(evidence.values())[-1]["stored"] == expected
 
 
+@pytest.mark.parametrize(("case", "artifact"), [
+    ("loop", "文件内容"), ("tools", "四种结果"), ("history", "回退事件"), ("wire", "请求历史"),
+    ("browser", "重连后的事件"), ("workspace", "冲突示例"), ("protocols", "ACP 通知"), ("assemble", "可读产物"),
+])
+def test_learn_reconstruction_stage_returns_checkable_evidence(learn_server, case, artifact):
+    metrics, evidence = experiment(learn_server, demo="rebuild", case=case)
+    assert metrics == {"验收状态": "通过", "阶段": case}
+    assert evidence[artifact]
+    if case == "loop":
+        assert evidence[artifact] == "hello\n"
+    if case == "history":
+        assert sum(event["kind"] == "tool_start" for event in evidence[artifact]) == 1
+        assert any(event["kind"] == "history_reverted" for event in evidence[artifact])
+
+
 def test_learn_only_serves_public_files_and_known_demo_inputs(learn_server):
     with pytest.raises(urllib.error.HTTPError) as missing:
         urllib.request.urlopen(learn_server + "../../src/freehand/prompt.md", timeout=5)
     assert missing.value.code == 404
-    for body in [{"demo": "custom"}, {"demo": "agent", "case": ["ok"]}, {"demo": "truncate", "text": "abc"}]:
+    for body in [{"demo": "custom"}, {"demo": "agent", "case": ["ok"]}, {"demo": "truncate", "text": "abc"},
+                 {"demo": "rebuild", "case": "all"}, {"demo": "rebuild", "case": ["loop"]}]:
         with pytest.raises(urllib.error.HTTPError) as unknown:
             experiment(learn_server, **body)
         assert unknown.value.code == 400
@@ -278,6 +294,57 @@ def test_learn_guided_route_starts_in_chinese_and_bridges_depths(chrome_binary):
             assert page.eval("document.documentElement.scrollWidth <= innerWidth")
             page.eval("location.hash = '#lesson/1'")
             page.wait_for("!!document.querySelector('.learning-context')")
+            assert page.eval("document.documentElement.scrollWidth <= innerWidth")
+        assert not page.exceptions and not page.console_errors
+    finally:
+        page.close()
+
+
+def test_learn_source_reading_links_to_original_lines_and_rebuilds_evidence(chrome_binary, learn_server):
+    page = CDPPage(chrome_binary)
+    try:
+        page.call("Page.navigate", {"url": learn_server})
+        page.wait_for("!!document.querySelector('.depth-links a[href=\"#deep/run-turn\"]')")
+        page.eval("document.querySelector('.depth-links a[href=\"#deep/run-turn\"]').click()")
+        page.wait_for("document.querySelector('[data-reading=run-turn] .source-excerpt code')"
+                      "?.textContent.includes('start_turn')")
+        assert page.eval("""modules.every(m => readings.some(r => r.module === m.id))
+            && readings.reduce((sum, r) => sum + r.blocks.length, 0) >= 100""")
+        assert "为什么这样写" in page.eval("document.querySelector('.block-explanation').textContent")
+        page.eval("""Array.from(document.querySelectorAll('.reading-tabs button')).find(b =>
+            b.textContent.includes('每个工具请求')).click()""")
+        page.wait_for("!!document.querySelector('.source-line[data-line=\"3648\"]')")
+        assert page.eval("document.querySelector('.source-excerpt a').href") == page.eval(
+            "studyURL('src/freehand/runtime/agent.py') + '#L3648-L3698'")
+        assert page.eval("location.hash") == "#deep/run-turn/7"
+        page.call("Page.reload")
+        page.wait_for("!!document.querySelector('.source-line[data-line=\"3648\"]')")
+        page.eval("document.querySelector('.reading-article .refs a[href=\"#build/loop\"]').click()")
+        page.wait_for("!!document.querySelector('[data-demo=rebuild]')")
+        assert "max_turns_resets_for_each_submission" in page.eval(
+            "document.querySelector('.original-checks').textContent")
+        assert page.eval("document.querySelector('.rebuild-files [data-rebuild-file=\"harness.py\"]')"
+                         ".closest('details').querySelector('code').textContent.includes('class Harness')")
+        page.eval("document.querySelector('#demo-run button').click()")
+        page.wait_for("document.querySelector('.run-metrics')?.textContent.includes('通过')")
+        page.eval("""Array.from(document.querySelectorAll('[data-evidence]')).find(b =>
+            b.textContent.trim() === '文件内容').click()""")
+        assert 'hello' in page.eval("document.querySelector('#evidence code').textContent")
+        page.eval("""document.querySelector('#search').click()
+            const input = document.querySelector('dialog input')
+            input.value = 'max_turns_resets_for_each_submission'
+            input.dispatchEvent(new Event('input', {bubbles: true}))""")
+        assert page.eval("!!document.querySelector('#results a[href=\"#build/loop\"]')")
+        page.eval("document.querySelector('dialog').close()")
+        for width in (320, 393, 768, 1280):
+            page.call("Emulation.setDeviceMetricsOverride", {
+                "width": width, "height": 844, "deviceScaleFactor": 1, "mobile": False,
+            })
+            page.eval("location.hash = '#deep/run-turn/7'")
+            page.wait_for("!!document.querySelector('.source-line[data-line=\"3648\"]')")
+            assert page.eval("document.documentElement.scrollWidth <= innerWidth")
+            page.eval("location.hash = '#build/loop'")
+            page.wait_for("!!document.querySelector('[data-demo=rebuild]')")
             assert page.eval("document.documentElement.scrollWidth <= innerWidth")
         assert not page.exceptions and not page.console_errors
     finally:

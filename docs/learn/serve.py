@@ -17,6 +17,7 @@ ASSETS = {
     "index.html", "style.css", "engineer.css", "cat.svg", "trail.png", "app.js", "art.js",
     "course.js", "lab.js", "architecture.js", "curriculum.js", "engineering.js", "workshop.js", "references.js",
     "capabilities.js",
+    "deep.css", "deep-content.js", "build-content.js", "deep-data.js", "deep.js",
 }
 WORKERS = threading.BoundedSemaphore(2)
 

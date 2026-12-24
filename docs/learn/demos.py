@@ -178,6 +178,12 @@ def run(body):
         return truncate(body)
     if demo == "window":
         return window(body)
+    if demo == "rebuild":
+        sys.path.insert(0, str(Path(__file__).with_name("rebuild")))
+        from checks import STAGES, check
+
+        if isinstance(case, str) and case in STAGES:
+            return result([["验收状态", "通过"], ["阶段", case]], list(check(case).items()))
     raise ValueError("请选择已定义的实验和场景。")
 
 

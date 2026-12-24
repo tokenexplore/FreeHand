@@ -11,8 +11,9 @@ const state = {
   done: [], notes: {}, answers: {}, draft: {}, last: 1, list: false,
   engineering: { done: [], notes: {}, answers: {}, last: null },
 }
-const navigation = { home: ['map', '学习路线'], foundation: ['book', '基础课'], lab: ['lab', '实验室'],
-  architecture: ['code', '源码索引'], branches: ['list', '分支记录'] }
+const navigation = { home: ['map', '学习路线'], deep: ['code', '源码精读'], build: ['terminal', '动手复刻'],
+  lab: ['lab', '实验室'], architecture: ['list', '源码索引'] }
+const secondaryPages = ['foundation', 'branches', 'source', 'terms', 'features', 'modules']
 
 function warn() {
   $('#warning').textContent = '浏览器存储不可用，学习记录仅在当前页面有效。离开前可导出记录。'
@@ -263,6 +264,10 @@ function termPage(index) {
 }
 
 const searchItems = [
+  ...readings.map(item => ['方法精读', item.symbol + ' · ' + item.title, 'deep/' + item.id,
+    [item.file, item.input, item.output, ...item.blocks.flat()].join(' ')]),
+  ...buildSteps.map(step => ['复刻练习', step.title, 'build/' + step.id,
+    [step.target, ...step.original.flat()].join(' ')]),
   ...capabilities.flatMap(g => g.rows.map(([title, desc, anchor, mod]) =>
     ['功能', title, 'features/' + g.id, [desc, anchor, mod, g.title].join(' ')])),
   ...modules.map(m => ['工程研读', m.title, 'module/' + m.id,
@@ -324,6 +329,8 @@ let route = ''
 let currentId = 0
 const wide = matchMedia('(min-width: 961px)')
 function setContents() {
+  const toc = $('.reading-menu')
+  if (toc) toc.open = wide.matches
   const menu = $('.contents')
   if (!menu) return
   menu.open = wide.matches
@@ -338,7 +345,7 @@ function render() {
   const previous = route
   currentId = Number(param)
   const selectedModule = modules.find(m => m.id === param)
-  if (Object.hasOwn(navigation, name) || ['source', 'terms', 'features', 'modules'].includes(name)) route = name
+  if (Object.hasOwn(navigation, name) || secondaryPages.includes(name)) route = name
   else if (name === 'lesson' && Number.isInteger(currentId) && lessons[currentId - 1]) route = 'lesson'
   else if (name === 'module' && selectedModule) route = 'module'
   else route = 'home'
@@ -349,7 +356,7 @@ function render() {
     limit = 2
   }
   $('nav').innerHTML = Object.entries(navigation).map(([key, [glyph, label]]) => {
-    const parent = { lesson: 'foundation', module: 'home', modules: 'home',
+    const parent = { lesson: 'home', module: 'home', modules: 'home', foundation: 'home', branches: 'home',
       source: 'architecture', terms: 'architecture', features: 'architecture' }
     const active = key === (parent[route] || route)
     return `<a href="#${key}" ${active ? 'aria-current="page"' : ''}>${icon(glyph)}${label}</a>`
@@ -358,6 +365,7 @@ function render() {
     home: engineerHome, modules: engineerCatalog, foundation, lesson: () => reader(currentId),
     module: () => modulePage(selectedModule),
     lab: () => pickLab(param, back), branches: branchesPage, terms: () => termPage(param),
+    deep: () => readingPage(param, back), build: () => rebuildPage(param),
     features: () => capabilityPage(param),
     source: () => sourceMap(Object.hasOwn(sources, param) ? param : 'start'),
     architecture: () => architecturePage(param),
@@ -398,6 +406,8 @@ main.addEventListener('click', event => {
   }
   if (data.step || data.mode || data.jump) updateLab(button)
   if (data.flowStep !== undefined || data.moduleAnswer !== undefined || 'moduleFinish' in data) updateModule(button)
+  if ('readingBlock' in data) updateReadingBlock(button)
+  if (data.rebuildFile) downloadRebuildFile(data.rebuildFile)
   if ('copy' in data) copy(button)
   if ('answer' in data) {
     state.answers[currentId] = Number(data.answer)

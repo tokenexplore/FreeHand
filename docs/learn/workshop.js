@@ -138,7 +138,7 @@ async function runExperiment(form) {
   const id = form.dataset.demo
   if (button.disabled) return
   const inputs = Object.fromEntries(new FormData(form))
-  const scene = experiments[id].cases?.[inputs.case]
+  const scene = experiments[id]?.cases?.[inputs.case]
   for (const input of form.querySelectorAll('input[type="number"]')) inputs[input.name] = input.valueAsNumber
   button.disabled = true
   status.textContent = '正在运行…'
