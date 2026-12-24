@@ -61,6 +61,9 @@ function engineerHome() {
       </div>
     </div>
     <div class="depth-links" aria-label="工程实践入口">
+      <a class="panel" href="#flows">
+        ${icon('map', 22)}<span><strong>核心流程</strong><small>按实际执行顺序查看方法与关键分支</small></span>
+        ${icon('right', 16)}</a>
       <a class="panel" href="#deep/run-turn">
         ${icon('code', 22)}<span><strong>源码精读</strong><small>从 Agent.run_turn 拆开一轮请求和工具执行</small></span>
         ${icon('right', 16)}</a>
@@ -141,7 +144,8 @@ function flowDetail(m, index) {
   const excerpt = pinnedExcerpts[anchor]
   return `<div><span class="step-number">${pad(index + 1)}</span>
     <h3>${esc(name)}</h3><code>${esc(path)}${line ? ' · L' + line : ''}</code></div>
-    <div><p>${rich(explanation)}</p>${anchorLink(anchor)}</div>
+    <div><p>${rich(explanation)}</p>${anchorLink(anchor)}
+      ${readingLink(anchorReadings[anchor], '精读实现')}</div>
     ${excerpt ? `<details class="flow-excerpt">
       <summary>展开源码节选 · L${excerpt[0]}–${excerpt[1]}</summary>
       ${codeBlock(excerpt[2], path.split('/').pop())}
@@ -171,6 +175,7 @@ function moduleFooter(m) {
 function modulePage(m) {
   state.engineering.last = m.id
   save()
+  const related = coreFlows.filter(flow => flow.module === m.id)
   return `<div class="engineering module-layout">
     <aside class="module-outline">
       <a class="crumb" href="#modules">${icon('back', 16)} 工程模块目录</a>
@@ -195,6 +200,7 @@ function modulePage(m) {
           data-flow-step="${i}" aria-pressed="${i === 0}"><small>${pad(i + 1)}</small>${label}</button>`)
           .join('')}</div>
         <div id="flow-detail" aria-live="polite">${flowDetail(m, 0)}</div>
+        <div class="refs">${related.map(flow => workflowLink(flow)).join('')}</div>
       </section>
       ${methodLinks(m)}
       ${m.sections.map(([title, ...paras]) => `<section class="module-text"><h2>${title}</h2>

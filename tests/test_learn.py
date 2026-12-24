@@ -349,3 +349,49 @@ def test_learn_source_reading_links_to_original_lines_and_rebuilds_evidence(chro
         assert not page.exceptions and not page.console_errors
     finally:
         page.close()
+
+
+def test_learn_core_workflows_cover_capabilities_and_keep_context(chrome_binary, learn_server):
+    page = CDPPage(chrome_binary)
+    try:
+        page.call("Page.navigate", {"url": learn_server + "#flows"})
+        page.wait_for("document.querySelector('main h1')?.textContent.trim() === 'Freehand 核心流程'")
+        assert page.eval("document.querySelectorAll('.flow-grid a').length === coreFlows.length")
+        assert page.eval("""modules.every(module => coreFlows.some(flow => flow.module === module.id))
+            && readings.every(reading => coreFlows.some(flow => workflowIncludes(flow, reading.id)))
+            && coreFlows.every(flow => workflowTestLines[flow.id] > 0
+                && [...flow.steps.map(([id]) => id), ...flow.branches.map(([, id]) => id)]
+                    .every(id => readingCode[id]?.length))
+            && capabilities.flatMap(group => group.rows).every(([, , , , id, method]) =>
+                workflowFor(id) && workflowIncludes(workflowFor(id), method))""")
+        page.eval("document.querySelector('.flow-grid a[href=\"#flows/tool\"]').click()")
+        page.wait_for("!!document.querySelector('[data-workflow=tool]')")
+        assert page.eval("document.querySelector('.workflow-check .block code').textContent").endswith(
+            "test_runtime.py::test_loop_runs_bash_then_finishes_and_carries_reasoning")
+        assert page.eval("document.querySelector('.workflow-check a[target=_blank]').href").endswith(
+            "tests/test_runtime.py#L48")
+        page.eval("document.querySelector('.workflow-steps a[href=\"#deep/run-turn/1/tool\"]').click()")
+        page.wait_for("!!document.querySelector('[data-reading=run-turn][data-reading-flow=tool]')")
+        page.eval("document.querySelector('.reading-tabs button[data-reading-block=\"6\"]').click()")
+        assert page.eval("location.hash") == "#deep/run-turn/7/tool"
+        page.call("Page.reload")
+        page.wait_for("!!document.querySelector('.source-line[data-line=\"3648\"]')")
+        page.eval("document.querySelector('.reading-flow-strip a[href=\"#deep/model-retry/1/tool\"]').click()")
+        page.wait_for("!!document.querySelector('[data-reading=model-retry]')")
+        page.eval("location.hash = '#features/models'")
+        page.wait_for("!!document.querySelector('.capability-list a[href=\"#deep/acp-turn/1/acp\"]')")
+        page.eval("document.querySelector('.capability-list a[href=\"#flows/acp\"]').click()")
+        page.wait_for("!!document.querySelector('[data-workflow=acp]')")
+        for width in (320, 393, 768):
+            page.call("Emulation.setDeviceMetricsOverride", {
+                "width": width, "height": 844, "deviceScaleFactor": 1, "mobile": False,
+            })
+            page.eval("location.hash = '#flows'")
+            page.wait_for("!!document.querySelector('.flow-grid')")
+            assert page.eval("document.documentElement.scrollWidth <= innerWidth")
+            page.eval("location.hash = '#flows/chat'")
+            page.wait_for("!!document.querySelector('[data-workflow=chat]')")
+            assert page.eval("document.documentElement.scrollWidth <= innerWidth")
+        assert not page.exceptions and not page.console_errors
+    finally:
+        page.close()

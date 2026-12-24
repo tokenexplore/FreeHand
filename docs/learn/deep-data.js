@@ -308,6 +308,146 @@ const readingCode = {
       ],
       [3721,"            if not calls and resp.get(\"status\") != \"incomplete\":"],
       [3723,"                return (\"replied\" if interactive else \"done\"), reply"]
+    ],
+    [
+      [3413,"            if progress is not None:"],
+      [3415,"                note = progress.note()"],
+      [3417,"                if note:"],
+      [3419,"                    self.append_note(note)"],
+      [3421,"                    self.journal(\"progress_reminder\", count=progress.sent)"],
+      [3423,"                    self.save_transcript()"],
+      [3427,"            self.observe(\"model_call\", turn=m[\"turn\"])"]
+    ],
+    [
+      [3499,"                image_rejected = ((exc.status in (400, 422)"],
+      [
+        3500,
+        "                                   and (re.se" +
+          "arch(r\"\\b(?:image|vision|multimodal)\\b\", exc." +
+          "body, re.I)"
+      ],
+      [3501,"                                        or image_input_error(exc.body)))"],
+      [
+        3502,
+        "                                  or (exc.status == 200 and image_input_error(exc.body)))"
+      ],
+      [3505,"                if image_rejected and self.provider.strip_images(self.items):"],
+      [3510,"                    if exc.status in (400, 422):"],
+      [
+        3512,
+        "                        self.append_note(f\"[h" +
+          "arness] the API rejected an attached image (H" +
+          "TTP {exc.status}), \""
+      ],
+      [
+        3513,
+        "                                         \"so " +
+          "every image attached so far was removed from " +
+          "your transcript. \""
+      ],
+      [
+        3514,
+        "                                         \"Ins" +
+          "pect such files with bash before viewing them" +
+          ". Error: \" + exc.body[:1000])"
+      ],
+      [3516,"                    self.journal(\"image_strip\", error=exc.body[:1000])"],
+      [3518,"                    self.save_transcript()"],
+      [3520,"                    self.save_meta()"],
+      [3522,"                    continue"]
+    ],
+    [
+      [
+        3525,
+        "                if (exc.status == 400 and re." +
+          "search(r\"reasoning|encrypted|thinking|signatu" +
+          "re|thought\", exc.body, re.I)"
+      ],
+      [3526,"                        and self.provider.strip_reasoning(self.items)):"],
+      [
+        3529,
+        "                    self.append_note(\"[harnes" +
+          "s] the API rejected earlier reasoning items (" +
+          "HTTP 400), so \""
+      ],
+      [
+        3530,
+        "                                     \"they we" +
+          "re removed from your transcript. Error: \" + e" +
+          "xc.body[:1000])"
+      ],
+      [3532,"                    self.journal(\"reasoning_strip\", error=exc.body[:1000])"],
+      [3534,"                    self.save_transcript()"],
+      [3536,"                    self.save_meta()"],
+      [3538,"                    continue"],
+      [3540,"                if exc.code == USAGE_LIMIT_CODE:"],
+      [
+        3542,
+        "                    return \"stopped_usage_lim" +
+          "it\", (\"Usage limit reached on your ChatGPT pl" +
+          "an (or on Freehand's share \""
+      ],
+      [
+        3543,
+        "                                             " +
+          "      f\"of it). Manage usage: {_auth.USAGE_UR" +
+          "L}\")"
+      ],
+      [3546,"                if exc.code == \"context_length_exceeded\" or re.search("],
+      [
+        3547,
+        "                        r\"context (length|win" +
+          "dow)|maximum context|prompt is too long|input" +
+          " token count.*exceeds|\""
+      ],
+      [3548,"                        r\"exceeded the model's context size\","],
+      [3549,"                        exc.body, re.I):"],
+      [
+        3551,
+        "                    window = f\" of {int(self." +
+          "cfg['context_window']):,}\" if self.cfg.get(\"c" +
+          "ontext_window\") else \"\""
+      ],
+      [
+        3553,
+        "                    return \"context_full\", (f" +
+          "\"the context no longer fits the model's windo" +
+          "w{window} tokens \""
+      ],
+      [
+        3554,
+        "                                            f" +
+          "\"(last request: {m['last_context_tokens']:,} " +
+          "tokens before this turn)\")"
+      ],
+      [3556,"                return \"error\", self.failure_text(exc)"],
+      [3559,"            except _auth.NeedLogin as exc:"],
+      [3561,"                return \"error\", f\"{exc}\""]
+    ],
+    [
+      [3638,"            if reply:"],
+      [3640,"                self.journal(\"assistant\", text=reply)"],
+      [
+        3642,
+        "            if resp.get(\"input_transformation" +
+          "s\"):        # Anthropic: thinking blocks the " +
+          "API dropped (e.g. after edits)"
+      ],
+      [
+        3644,
+        "                self.journal(\"input_transform" +
+          "ations\", entries=resp[\"input_transformations\"" +
+          "])"
+      ]
+    ],
+    [
+      [3701,"            if calls and self.cfg.get(\"provider\") == _providers.COPILOT:"],
+      [
+        3704,
+        "                self.context_est = m[\"last_co" +
+          "ntext_tokens\"] + _compaction.estimate(self.it" +
+          "ems[response_start:])"
+      ]
     ]
   ],
   "submit": [
@@ -1262,6 +1402,20 @@ const readingCode = {
       [2296,"            self.meta[\"auth\"] = kind"],
       [2298,"            try:"],
       [2300,"                return self._send_request(token, kind)"]
+    ],
+    [
+      [2303,"            except json.JSONDecodeError as exc:"],
+      [2305,"                self._check_cancel()"],
+      [2307,"                unreadable += 1"],
+      [
+        2309,
+        "                last = ModelError(200, f\"the " +
+          "API returned a response that could not be par" +
+          "sed ({exc})\")"
+      ],
+      [2311,"                if unreadable > 1:"],
+      [2313,"                    raise last from None"],
+      [2315,"                reason, status = \"the response could not be read\", 200"]
     ],
     [
       [2318,"            except _providers.HTTPStatusError as exc:"],
@@ -2816,6 +2970,6946 @@ const readingCode = {
       [54,"            errors.append(f'{name}: {result}')"],
       [55,"    return errors"]
     ]
+  ],
+  "settings-read": [
+    [
+      [192,"def read_settings() -> dict[str, Any]:"],
+      [
+        193,
+        "    \"\"\"The person's settings; {} when there i" +
+          "s no file. A file that is not a JSON object r" +
+          "aises SettingsError, so"
+      ],
+      [
+        194,
+        "    that nothing goes on as if the settings w" +
+          "ere the defaults (and nothing writes over wha" +
+          "t is in the file).\"\"\""
+      ],
+      [196,"    path = settings_path()"],
+      [198,"    try:"],
+      [200,"        text = path.read_text(encoding=\"utf-8\")"],
+      [202,"    except FileNotFoundError:"],
+      [204,"        return {}"],
+      [207,"    except (OSError, UnicodeDecodeError) as exc:"],
+      [209,"        raise SettingsError(f\"{path} cannot be read ({exc}).\") from None"],
+      [211,"    try:"],
+      [213,"        data = json.loads(text)"]
+    ],
+    [
+      [216,"    except json.JSONDecodeError as exc:"],
+      [
+        218,
+        "        raise SettingsError(f\"{path} is not v" +
+          "alid JSON (line {exc.lineno}, column {exc.col" +
+          "no}: {exc.msg}). Fix it, or \""
+      ],
+      [
+        219,
+        "                            \"move the file away to start from the defaults.\") from None"
+      ],
+      [221,"    if not isinstance(data, dict):"],
+      [
+        223,
+        "        raise SettingsError(f\"{path} must hol" +
+          "d a JSON object ({{...}}), not {type(data).__" +
+          "name__}. Fix it, or move \""
+      ],
+      [224,"                            \"the file away to start from the defaults.\")"],
+      [226,"    from freehand.runtime.compaction import validate"],
+      [228,"    try:"],
+      [230,"        validate(data.get(\"compaction\"))"],
+      [233,"    except ValueError as exc:"],
+      [235,"        raise SettingsError(f\"{path}: {exc}\") from None"],
+      [237,"    return data"],
+      [241,"def load_settings() -> dict[str, Any]:"],
+      [
+        242,
+        "    \"\"\"The settings, or {} when the file cann" +
+          "ot be used: the command line refuses to start" +
+          " with such a file"
+      ],
+      [243,"    (cli.main), so this only happens when it breaks while a session is open.\"\"\""],
+      [245,"    try:"],
+      [247,"        return read_settings()"],
+      [249,"    except SettingsError:"],
+      [251,"        return {}"]
+    ]
+  ],
+  "headless-entry": [
+    [
+      [
+        1070,
+        "def run_print(task: str, cwd: Path, overrides" +
+          ": dict[str, Any], as_json: bool = False, *, c" +
+          "ont: bool = False,"
+      ],
+      [1071,"              resume: str | None = None) -> int:"],
+      [
+        1072,
+        "    \"\"\"Headless: one task, activity on stderr" +
+          ", the model's final reply on stdout. With *co" +
+          "nt* or *resume* the"
+      ],
+      [
+        1073,
+        "    task is the next message of an earlier se" +
+          "ssion; `-` reads the task from standard input" +
+          ".\"\"\""
+      ],
+      [1075,"    from rich.console import Console"],
+      [1077,"    from freehand import session, ui, usercommands"],
+      [1079,"    if task.strip() == \"-\":"],
+      [1081,"        task = sys.stdin.read()"],
+      [1083,"    if not task.strip():"],
+      [
+        1085,
+        "        print(\"No task: give it after -p, or " +
+          "use `-p -` and write it to standard input.\", " +
+          "file=sys.stderr)"
+      ],
+      [1087,"        return 2"],
+      [1089,"    d: Path | None = None"],
+      [1091,"    if resume:"],
+      [1093,"        d = session.find(resume)"],
+      [1095,"        if d is None:"],
+      [
+        1097,
+        "            print(f\"No single session matches" +
+          " {resume!r} (see `freehand sessions --all`).\"" +
+          ", file=sys.stderr)"
+      ],
+      [1099,"            return 2"],
+      [1101,"    elif cont or resume is not None:"],
+      [1103,"        found = session.for_cwd(cwd, interactive_only=False)"],
+      [1105,"        if found:"],
+      [1107,"            d = found[0][\"path\"]"],
+      [1108,"        else:"],
+      [
+        1110,
+        "            print(\"No earlier session in this" +
+          " directory; starting a new one.\", file=sys.st" +
+          "derr)"
+      ],
+      [1112,"    console = Console(stderr=True, highlight=False)"],
+      [1114,"    json_out = sys.stdout if as_json else None"]
+    ],
+    [
+      [1116,"    if d is not None:"],
+      [
+        1119,
+        "        bound = [k for k in (\"provider\", \"api" +
+          "_base\", \"api_key_env\") if k in overrides]"
+      ],
+      [
+        1121,
+        "        if bound:                            " +
+          "        # a session keeps the API it was star" +
+          "ted with"
+      ],
+      [1124,"            flags = \", \".join(\"--\" + k.replace(\"_\", \"-\") for k in bound)"],
+      [1126,"            print(f\"Ignored for a resumed session: {flags}.\", file=sys.stderr)"],
+      [
+        1131,
+        "        rc, summary = ui.run_headless(d, cons" +
+          "ole=console, json_out=json_out, message=task." +
+          "strip(),"
+      ],
+      [
+        1132,
+        "                                      overrid" +
+          "es={k: v for k, v in overrides.items() if k n" +
+          "ot in bound})"
+      ],
+      [1133,"    else:"],
+      [1135,"        trusted = session.trust(cwd) is True"],
+      [
+        1137,
+        "        if not trusted and (session.project_f" +
+          "iles(cwd) or session.skills(cwd) != session.s" +
+          "kills(cwd, project=False)):"
+      ],
+      [1140,"            print(UNTRUSTED_HEADLESS, file=sys.stderr)"],
+      [1142,"        d = session.create(cwd, interactive=False, overrides=overrides)"],
+      [1144,"        agent = runtime.Agent(d)"],
+      [1146,"        agent.load_config()"],
+      [1148,"        problem = session.credentials_problem(agent.cfg)"]
+    ],
+    [
+      [
+        1150,
+        "        if problem:                          " +
+          "        # before any request: the service wou" +
+          "ld only answer 401"
+      ],
+      [1152,"            from freehand.runtime import calltrace"],
+      [1154,"            shutil.rmtree(d, ignore_errors=True)"],
+      [1156,"            shutil.rmtree(calltrace.trace_dir(d), ignore_errors=True)"],
+      [1158,"            print(problem, file=sys.stderr)"],
+      [
+        1160,
+        "            if as_json:                      " +
+          "        # a script reading the events still g" +
+          "ets its result line"
+      ],
+      [
+        1162,
+        "                print(json.dumps({\"type\": \"re" +
+          "sult\", \"status\": \"error\", \"summary\": problem}" +
+          "), flush=True)"
+      ],
+      [1164,"            return 2"],
+      [
+        1168,
+        "        task = usercommands.expand(cwd, task." +
+          "strip(), project=trusted, taken=ui.COMMANDS) " +
+          "or task.strip()"
+      ],
+      [1170,"        (d / \"task.md\").write_text(session.context_block(cwd, project=trusted)"],
+      [1171,"                                   + task + \"\\n\", encoding=\"utf-8\")"],
+      [1173,"        rc, summary = ui.run_headless(d, console=console, json_out=json_out)"],
+      [1175,"    if summary:"],
+      [1178,"        print(summary, file=sys.stdout if rc == 0 else sys.stderr)"],
+      [1180,"    return rc"]
+    ]
+  ],
+  "agent-config": [
+    [
+      [1554,"    def load_config(self) -> None:"],
+      [1556,"        p = self.h / \"config.json\""],
+      [1558,"        try:"],
+      [1560,"            raw = p.read_bytes()"],
+      [1562,"        except FileNotFoundError:"],
+      [1564,"            raw = write_json(p, DEFAULT_CONFIG)"],
+      [1566,"        try:"],
+      [1568,"            data = json.loads(raw.decode(\"utf-8\"))"],
+      [1570,"            if not isinstance(data, dict):"],
+      [1572,"                raise ValueError(\"config.json must be a JSON object\")"],
+      [1574,"            _compaction.validate(data.get(\"compaction\"))"],
+      [
+        1576,
+        "            if \"progress_updates\" in data and" +
+          " type(data[\"progress_updates\"]) is not bool:"
+      ],
+      [1578,"                raise ValueError(\"progress_updates must be true or false\")"]
+    ],
+    [
+      [1581,"        except Exception as exc:  # noqa: BLE001"],
+      [
+        1583,
+        "            self.notes.append(f\"[harness] con" +
+          "fig.json is not valid JSON ({exc}); the previ" +
+          "ous settings stay in effect.\")"
+      ],
+      [1585,"            return"],
+      [1587,"        cfg = dict(DEFAULT_CONFIG)"],
+      [1589,"        cfg.update(data)"],
+      [1591,"        if not data.get(\"api_key_env\"):"],
+      [1594,"            cfg[\"api_key_env\"] = None"],
+      [1596,"        self.cfg = cfg"]
+    ]
+  ],
+  "agent-start": [
+    [
+      [3151,"    def start(self) -> bool:"],
+      [
+        3152,
+        "        \"\"\"Load state, config and prompt. Ret" +
+          "urns whether an earlier run of this session w" +
+          "as resumed.\"\"\""
+      ],
+      [3154,"        resumed = self.load_state()"],
+      [3156,"        self.state_loaded = True"],
+      [3158,"        self.load_config()"],
+      [3160,"        previous = getattr(self, \"provider\", None)"],
+      [3162,"        if hasattr(previous, \"close\"):"],
+      [3164,"            previous.close()"],
+      [3166,"        self.provider = _providers.get(self.cfg.get(\"provider\"))"],
+      [3168,"        if self.provider.name == _providers.COPILOT:"]
+    ],
+    [
+      [3170,"            self.provider.apply_window(self)"],
+      [3172,"        self.load_prompt()"],
+      [
+        3174,
+        "        self.meta[\"src_hash\"] = src_hash(RUNT" +
+          "IME_DIR)   # the code running now is what is " +
+          "on disk"
+      ],
+      [3176,"        if resumed:"],
+      [3178,"            self.repair_tool_pairs()"],
+      [3180,"        return resumed"]
+    ]
+  ],
+  "agent-run": [
+    [
+      [3183,"    def run(self) -> int:"],
+      [
+        3184,
+        "        \"\"\"Headless: work on task.md until th" +
+          "e model replies without a tool call or a stop" +
+          " condition is reached.\"\"\""
+      ],
+      [3186,"        with self._session_lock():"],
+      [3188,"            resumed = self.start()"],
+      [3190,"            if not resumed:"],
+      [3192,"                tf = self.h / \"task.md\""],
+      [
+        3194,
+        "                task = tf.read_text(encoding=" +
+          "\"utf-8\") if tf.exists() else \"No task given.\""
+      ],
+      [
+        3196,
+        "                self.items = [self.provider.u" +
+          "ser([{\"type\": \"input_text\", \"text\": task}])]"
+      ],
+      [3198,"                self.save_transcript()"],
+      [
+        3200,
+        "                self.log(f\"start: model={self" +
+          ".cfg['model']} effort={self.cfg['reasoning_ef" +
+          "fort']} \""
+      ],
+      [3201,"                         f\"api={self.cfg['api_base']}\")"],
+      [3202,"            else:"]
+    ],
+    [
+      [
+        3204,
+        "                self.log(f\"resumed at turn {s" +
+          "elf.meta['turn']} ({len(self.items)} items)\")"
+      ],
+      [3207,"            status, summary = self.run_turn(interactive=False)"],
+      [3209,"            self.finish(status, summary)"],
+      [3211,"            return 1 if status in (\"error\", \"stopped_usage_limit\") else 0"]
+    ]
+  ],
+  "session-lock": [
+    [
+      [3080,"    def _session_lock(self) -> Iterator[None]:"],
+      [
+        3081,
+        "        \"\"\"Advisory lock per session director" +
+          "y so two processes (e.g. CLI and Web) cannot " +
+          "corrupt one session.\"\"\""
+      ],
+      [3083,"        if fcntl is None:"],
+      [3085,"            yield"],
+      [3087,"            return"],
+      [3089,"        self.state_dir.mkdir(parents=True, exist_ok=True)"],
+      [3092,"        with open(self.state_dir / \"session.lock\", \"a+\") as f:"],
+      [3094,"            try:"],
+      [3096,"                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)"],
+      [3098,"            except BlockingIOError:"]
+    ],
+    [
+      [3098,"            except BlockingIOError:"],
+      [
+        3100,
+        "                raise SessionBusy(f\"session {" +
+          "self.h.name} is already running in another Fr" +
+          "eehand process\") from None"
+      ],
+      [3102,"            try:"],
+      [3104,"                yield"],
+      [3105,"            finally:"],
+      [3107,"                fcntl.flock(f, fcntl.LOCK_UN)"]
+    ]
+  ],
+  "reload-state": [
+    [
+      [1900,"    def load_state(self) -> bool:"],
+      [
+        1901,
+        "        \"\"\"Resume after a restart. Returns True when a previous state existed.\"\"\""
+      ],
+      [1903,"        meta = read_json(self.state_dir / \"meta.json\", None)"],
+      [1905,"        if not meta:"],
+      [1907,"            return False"],
+      [1909,"        self.meta.update(meta)"],
+      [1911,"        self.edited_pending = bool(self.meta.get(\"transcript_edit_pending\"))"],
+      [1913,"        p = self.h / \"transcript.json\""],
+      [1915,"        if p.exists():"]
+    ],
+    [
+      [1917,"            raw = p.read_bytes()"],
+      [1919,"            try:"],
+      [1921,"                self.items = json.loads(raw.decode(\"utf-8\"))[\"items\"]"],
+      [1923,"                self.transcript_sha = sha(raw)"],
+      [1925,"            except Exception:  # noqa: BLE001"],
+      [1927,"                good = self.state_dir / \"transcript.last_good.json\""],
+      [1929,"                self.items = json.loads(good.read_text(encoding=\"utf-8\"))[\"items\"]"],
+      [1931,"                self.transcript_sha = \"\""],
+      [1933,"            self.saved_len = len(self.items)"],
+      [1935,"        return True"]
+    ]
+  ],
+  "queue-input": [
+    [
+      [
+        1429,
+        "    def queue_message(self, text: str, images: list[dict[str, Any]] | None = None) -> None:"
+      ],
+      [
+        1430,
+        "        \"\"\"Keep a whole message for the next " +
+          "call. Only text-only messages use the live st" +
+          "eering transport.\"\"\""
+      ],
+      [1432,"        with self._inbox_lock:"],
+      [1434,"            self._inbox.append((text, list(images or [])))"],
+      [
+        1439,
+        "            steer = self._steer if not any(parts for _, parts in self._inbox) else None"
+      ],
+      [1441,"        if steer is not None:"],
+      [1443,"            steer(text)"]
+    ],
+    [
+      [
+        1492,
+        "    def take_pending(self, limit: int | None " +
+          "= None) -> list[tuple[str, list[dict[str, Any" +
+          "]]]]:"
+      ],
+      [1493,"        \"\"\"Take queued messages with their image parts, in delivery order.\"\"\""],
+      [1495,"        with self._inbox_lock:"],
+      [1497,"            taken = self._inbox[:limit]"],
+      [1499,"            del self._inbox[:limit]"],
+      [1501,"            return taken"]
+    ]
+  ],
+  "cancel-agent": [
+    [
+      [1363,"    def cancel(self) -> None:"],
+      [
+        1364,
+        "        \"\"\"Stop the running turn: cut the mod" +
+          "el response, kill the running command; submit" +
+          "() raises Cancelled.\"\"\""
+      ],
+      [1366,"        with self._cancel_lock:"],
+      [1368,"            self._cancel.set()"],
+      [1372,"            proc, resp, abort = self._proc, self._resp, self._abort"],
+      [1374,"        if proc is not None:"],
+      [1376,"            try:"],
+      [1378,"                os.killpg(proc.pid, signal.SIGKILL)"],
+      [1380,"            except (ProcessLookupError, PermissionError):"],
+      [1382,"                pass"]
+    ],
+    [
+      [1384,"        if abort is not None:"],
+      [1386,"            try:"],
+      [1388,"                abort()"],
+      [1390,"            except Exception:  # noqa: BLE001"],
+      [1392,"                pass"],
+      [1394,"        elif resp is not None:"],
+      [1396,"            try:"],
+      [
+        1398,
+        "                resp.fp.raw._sock.shutdown(so" +
+          "cket.SHUT_RDWR)   # unblocks a read that is w" +
+          "aiting on the network"
+      ],
+      [1400,"            except Exception:  # noqa: BLE001"],
+      [1402,"                try:"],
+      [1404,"                    resp.close()"],
+      [1406,"                except Exception:  # noqa: BLE001"],
+      [1408,"                    pass"]
+    ],
+    [
+      [3291,"    def interrupted(self) -> None:"],
+      [
+        3292,
+        "        \"\"\"The person stopped the turn. Close" +
+          " tool calls left without a result so the tran" +
+          "script stays valid."
+      ],
+      [
+        3293,
+        "        submit() calls this itself, under the" +
+          " session lock; call it only for a turn that d" +
+          "id not go through it.\"\"\""
+      ],
+      [3296,"        for call_id in self.provider.open_calls(self.items):"],
+      [
+        3298,
+        "            self.items.append(self.provider.t" +
+          "ool_result(call_id, \"[interrupted by the user" +
+          " before this finished]\"))"
+      ],
+      [3300,"        self.notes.append(\"[harness] the user interrupted your previous turn.\")"],
+      [3302,"        self.journal(\"interrupt\")"],
+      [3304,"        self.meta[\"status\"] = \"idle\""],
+      [3306,"        self._cancel.clear()"],
+      [3308,"        self.save_transcript()"],
+      [3310,"        self.save_meta()"]
+    ]
+  ],
+  "hook-event": [
+    [
+      [
+        116,
+        "def run_event(event: str, payload: dict[str, " +
+          "Any], cwd: Path | None = None, *, blocking: b" +
+          "ool = False) -> str | None:"
+      ],
+      [
+        117,
+        "    \"\"\"Run all configured hooks for *event*. " +
+          "When *blocking* is True, the first non-zero e" +
+          "xit returns its reason.\"\"\""
+      ],
+      [119,"    specs = configured(event)"],
+      [121,"    if not specs:"],
+      [123,"        return None"],
+      [
+        125,
+        "    body = (json.dumps({\"event\": event, **pay" +
+          "load}, ensure_ascii=False) + \"\\n\").encode(\"ut" +
+          "f-8\")"
+      ],
+      [128,"    for spec in specs:"],
+      [132,"        try:"],
+      [138,"            with tempfile.TemporaryFile() as stdin, \\"],
+      [139,"                    tempfile.TemporaryFile() as stdout, \\"],
+      [140,"                    tempfile.TemporaryFile() as stderr:"],
+      [142,"                stdin.write(body)"],
+      [144,"                stdin.seek(0)"],
+      [146,"                done = subprocess.run("],
+      [
+        147,
+        "                    spec[\"command\"], shell=Tr" +
+          "ue, stdin=stdin, stdout=stdout, stderr=stderr" +
+          ","
+      ],
+      [
+        148,
+        "                    timeout=spec[\"timeout_s\"]" +
+          ", cwd=str(cwd) if cwd and cwd.is_dir() else N" +
+          "one,"
+      ],
+      [149,"                )"]
+    ],
+    [
+      [
+        151,
+        "                reason = _hook_reason(stderr," +
+          " stdout) if blocking and done.returncode != 0" +
+          " else \"\""
+      ],
+      [153,"        except subprocess.TimeoutExpired:"],
+      [155,"            if blocking:"],
+      [157,"                return f\"hook timed out after {spec['timeout_s']:g}s\""],
+      [159,"            continue"],
+      [162,"        except OSError as exc:"],
+      [164,"            if blocking:"],
+      [166,"                return f\"hook could not run ({exc})\""],
+      [168,"            continue"],
+      [170,"        if blocking and done.returncode != 0:"],
+      [172,"            return reason or f\"hook exited with status {done.returncode}\""],
+      [174,"    return None"]
+    ]
+  ],
+  "runtime-journal": [
+    [
+      [1544,"    def journal(self, kind: str, **fields: Any) -> None:"],
+      [
+        1546,
+        "        rec = {\"ts\": round(now(), 3), \"turn\":" +
+          " self.meta[\"turn\"], \"kind\": kind, **fields}"
+      ],
+      [1549,"        with open(self.log_dir / \"journal.jsonl\", \"a\", encoding=\"utf-8\") as f:"],
+      [1551,"            f.write(json.dumps(rec, ensure_ascii=False) + \"\\n\")"]
+    ]
+  ],
+  "trace-request": [
+    [
+      [
+        159,
+        "    def request(self, body: dict[str, Any], k" +
+          "ey: str, turn: int, cache_points: list[int] |" +
+          " None = None) -> int:"
+      ],
+      [
+        160,
+        "        \"\"\"Record a request about to be sent " +
+          "(its items unmarked, *cache_points* beside th" +
+          "em); returns its number for"
+      ],
+      [161,"        response().\"\"\""],
+      [164,"        hs = [self.put(it) for it in body.get(key) or []]"],
+      [166,"        keep = 0"],
+      [169,"        while keep < min(len(hs), len(self.last)) and hs[keep] == self.last[keep]:"],
+      [171,"            keep += 1"],
+      [
+        173,
+        "        sent = {**body, key: mark_cache_point" +
+          "s(body.get(key) or [], cache_points)} if cach" +
+          "e_points else body"
+      ],
+      [175,"        raw = json.dumps(sent).encode(\"utf-8\")"]
+    ],
+    [
+      [177,"        self.n += 1"],
+      [
+        181,
+        "        self._write({\"n\": self.n, \"kind\": \"re" +
+          "quest\", \"ts\": round(time.time(), 3), \"turn\": " +
+          "turn,"
+      ],
+      [
+        182,
+        "                     \"frame\": self.put({k: HO" +
+          "LE if k == key else v for k, v in body.items(" +
+          ")}), \"key\": key,"
+      ],
+      [
+        183,
+        "                     \"keep\": keep, \"add\": hs[" +
+          "keep:], \"items\": len(hs), \"sha\": _sha(raw), \"" +
+          "bytes\": len(raw),"
+      ],
+      [
+        184,
+        "                     **({\"cache_points\": list(cache_points)} if cache_points else {})})"
+      ],
+      [186,"        self.last = hs"],
+      [188,"        return self.n"]
+    ]
+  ],
+  "fork-session": [
+    [
+      [
+        1211,
+        "def fork(d: Path, items: list[dict[str, Any]]" +
+          " | None = None, messages: list[dict[str, Any]" +
+          "] | None = None,"
+      ],
+      [1212,"         rewind_users: int | None = None) -> Path:"],
+      [
+        1213,
+        "    \"\"\"A new session in *d*'s folder holding " +
+          "its conversation: the transcript (or *items*," +
+          " the part of it kept),"
+      ],
+      [
+        1214,
+        "    the journal it is shown from (with a rewi" +
+          "nd of every message from number *rewind_users" +
+          "* on), the message"
+      ],
+      [
+        1215,
+        "    records (or *messages*), the images and t" +
+          "he file snapshots; titled \"… (branch)\". *d* i" +
+          "s left as it is, and so"
+      ],
+      [
+        1216,
+        "    are the files in the folder: both session" +
+          "s work on them. (/fork in the terminal, `--re" +
+          "sume ID --fork`.)\"\"\""
+      ],
+      [1218,"    import shutil"],
+      [1220,"    from freehand.runtime.agent import Agent"],
+      [1222,"    if items is None:"],
+      [1224,"        items = _transcript_items(d)"],
+      [1226,"    src = info(d)"],
+      [
+        1228,
+        "    new = create(Path(src.get(\"cwd\") or Path." +
+          "cwd()), interactive=bool(src.get(\"interactive" +
+          "\", True)),"
+      ],
+      [1229,"                 project=project_path(src) is not None)"],
+      [1232,"    for name in (\"config.json\", \"prompt.md\", \"snapshots.json\"):"],
+      [1234,"        if (d / name).exists():"],
+      [1236,"            shutil.copy2(d / name, new / name)"],
+      [1238,"    for name in (\"images\", imagefiles.DIRECTORY, \"snapshots.git\"):"],
+      [1240,"        if (d / name).is_dir():"],
+      [1242,"            shutil.copytree(d / name, new / name)"],
+      [1244,"    (new / \"log\").mkdir(exist_ok=True)"],
+      [1246,"    if (d / \"log\" / \"journal.jsonl\").exists():"],
+      [
+        1248,
+        "        shutil.copy2(d / \"log\" / \"journal.jsonl\", new / \"log\" / \"journal.jsonl\")"
+      ],
+      [1250,"    meta = {}"],
+      [1252,"    try:"],
+      [
+        1254,
+        "        meta = json.loads((d / \".state\" / \"meta.json\").read_text(encoding=\"utf-8\"))"
+      ],
+      [1256,"    except (FileNotFoundError, ValueError):"]
+    ],
+    [
+      [
+        1265,
+        "            f.write(json.dumps({\"ts\": round(t" +
+          "ime.time(), 3), \"turn\": meta.get(\"turn\", 0), " +
+          "\"kind\": \"rewind\","
+      ],
+      [1266,"                                \"users\": rewind_users}) + \"\\n\")"],
+      [1268,"    if messages is None:"],
+      [1270,"        try:"],
+      [
+        1272,
+        "            messages = json.loads((d / \"messages.json\").read_text(encoding=\"utf-8\"))"
+      ],
+      [1274,"        except (FileNotFoundError, ValueError):"],
+      [1276,"            messages = []"],
+      [1278,"    _atomic_write_json(new / \"messages.json\", messages)"],
+      [1280,"    (new / \".state\").mkdir(exist_ok=True)"],
+      [1282,"    meta = {**meta, \"status\": \"idle\", \"finish_summary\": None}"],
+      [1284,"    _atomic_write_json(new / \".state\" / \"meta.json\", meta)"],
+      [
+        1286,
+        "    copy = Agent(new)                        " +
+          "       # writes the transcript with its hash " +
+          "and last good copy"
+      ],
+      [1288,"    copy.log_to_stderr = False"],
+      [1290,"    copy.start()"],
+      [1292,"    copy.items = list(items)"],
+      [1294,"    copy.save_transcript()"],
+      [1296,"    copy.save_meta()"],
+      [1298,"    title = src.get(\"title\") or \"Untitled\""],
+      [1300,"    set_title(new, title if title.endswith(\"(branch)\") else f\"{title} (branch)\")"],
+      [1302,"    return new"]
+    ]
+  ],
+  "export-session": [
+    [
+      [491,"def export_html(d: Path) -> str:"],
+      [493,"    s = session.info(d)"],
+      [495,"    meta = s.get(\"meta\") or {}"],
+      [497,"    try:"],
+      [499,"        cfg = json.loads((d / \"config.json\").read_text(encoding=\"utf-8\"))"],
+      [501,"    except (OSError, ValueError):"],
+      [503,"        cfg = {}"],
+      [505,"    title = s.get(\"title\") or d.name"],
+      [507,"    images = iter(stored_images(d))"],
+      [509,"    cwd = Path(str(s.get(\"cwd\") or \"/\"))"],
+      [513,"    def rel(path: str) -> str:"],
+      [515,"        p = Path(path)"],
+      [
+        517,
+        "        return str(p.relative_to(cwd)) if p.i" +
+          "s_absolute() and p.is_relative_to(cwd) else p" +
+          "ath"
+      ],
+      [520,"    out: list[str] = []"],
+      [523,"    for e in timeline(d):"],
+      [525,"        k = e[\"kind\"]"],
+      [527,"        if k == \"user\":"],
+      [
+        531,
+        "            pics = \"\".join(_img(p) for p in [" +
+          "next(images, None) for _ in range(e[\"images\"]" +
+          ")] if p)"
+      ],
+      [
+        533,
+        "            label = \"You\" + (\" · sent while t" +
+          "he model worked\" if e.get(\"queued\") else \"\")"
+      ],
+      [
+        535,
+        "            out.append(f'<div class=\"entry\"><" +
+          "div class=\"label\">{label}</div><div class=\"yo" +
+          "u\">{html.escape(e[\"text\"])}'"
+      ],
+      [536,"                       f'</div>{pics}</div>')"],
+      [538,"        elif k == \"shared\":"]
+    ],
+    [
+      [
+        655,
+        "                 (\"Cost at API prices\" if met" +
+          "a.get(\"auth\") == \"chatgpt\" else \"Cost\", cost)" +
+          ","
+      ],
+      [656,"                 (\"Context edits\", str(meta.get(\"transcript_edits\", 0)))]"],
+      [658,"    started = str(s.get(\"created\") or \"\").replace(\"T\", \" \")[:16]"],
+      [
+        662,
+        "    head = (f'<header><h1>{html.escape(title)" +
+          "}</h1><div class=\"meta\">{html.escape(str(cfg." +
+          "get(\"model\") or \"\"))} · '"
+      ],
+      [
+        663,
+        "            f'{html.escape(str(cfg.get(\"reaso" +
+          "ning_effort\") or \"\"))} · {html.escape(str(s.g" +
+          "et(\"cwd\") or \"\"))} · '"
+      ],
+      [664,"            f'started {html.escape(str(started))}</div></header>'"],
+      [
+        665,
+        "            + '<div class=\"stats\">' + \"\".join" +
+          "(f'<div class=\"stat\"><b>{html.escape(v)}</b>{" +
+          "html.escape(k)}</div>'"
+      ],
+      [666,"                                              for k, v in stats) + \"</div>\")"],
+      [668,"    return (\"<!doctype html><html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\">\""],
+      [
+        669,
+        "            \"<meta name=\\\"viewport\\\" content=" +
+          "\\\"width=device-width, initial-scale=1\\\">\""
+      ],
+      [
+        670,
+        "            f\"<title>{html.escape(title)} · F" +
+          "reehand</title><style>{CSS}</style></head><bo" +
+          "dy><main>{head}\""
+      ],
+      [671,"            + \"\\n\".join(out)"],
+      [
+        672,
+        "            + f\"<footer>Exported from Freehan" +
+          "d {__version__} on {time.strftime('%Y-%m-%d %" +
+          "H:%M')} · session \""
+      ],
+      [673,"              f\"{html.escape(d.name)}</footer></main></body></html>\\n\")"]
+    ]
+  ],
+  "stats-command": [
+    [
+      [2228,"def cmd_stats(args: argparse.Namespace) -> int:"],
+      [2230,"    from freehand import stats"],
+      [2232,"    by = stats.collect(args.days)"],
+      [
+        2234,
+        "    print(f\"Token use in the last {args.days:" +
+          "g} days (Freehand sessions; Codex and Claude " +
+          "Code from their local logs)\")"
+      ],
+      [2237,"    for line in stats.report(by, args.by_model):"],
+      [2239,"        print(line)"],
+      [2241,"    if not by:"],
+      [2243,"        print(\"Nothing recorded in this period.\")"],
+      [2245,"    return 0"]
+    ]
+  ],
+  "account-usage": [
+    [
+      [2479,"    def account(self, resp: dict[str, Any], *, keepalive: bool = False) -> None:"],
+      [2481,"        u = resp.get(\"usage\") or {}"],
+      [2483,"        inp = int(u.get(\"input_tokens\") or 0)"],
+      [
+        2485,
+        "        cached = int(((u.get(\"input_tokens_details\") or {}).get(\"cached_tokens\")) or 0)"
+      ],
+      [
+        2487,
+        "        written = int(((u.get(\"input_tokens_d" +
+          "etails\") or {}).get(\"cache_write_tokens\")) or" +
+          " 0)"
+      ],
+      [2489,"        out = int(u.get(\"output_tokens\") or 0)"],
+      [
+        2491,
+        "        reasoning = int(((u.get(\"output_token" +
+          "s_details\") or {}).get(\"reasoning_tokens\")) o" +
+          "r 0)"
+      ],
+      [2493,"        priced = str(self.cfg.get(\"model\"))"],
+      [2495,"        rate = self._rates(inp)"],
+      [2497,"        m = self.meta"],
+      [2499,"        reported_cost = u.get(\"cost_usd\")"],
+      [2501,"        if rate:"],
+      [
+        2503,
+        "            plain = max(inp - cached - writte" +
+          "n, 0)          # input tokens neither read fr" +
+          "om nor written to the cache"
+      ],
+      [
+        2505,
+        "            cost = (plain * float(rate.get(\"i" +
+          "nput\", 0)) + cached * float(rate.get(\"cached_" +
+          "input\", 0))"
+      ],
+      [
+        2506,
+        "                    + written * float(rate.ge" +
+          "t(\"cache_write\", rate.get(\"input\", 0))) + out" +
+          " * float(rate.get(\"output\", 0)))"
+      ],
+      [2508,"            has_cost = True"],
+      [2510,"        elif isinstance(reported_cost, (int, float)):"],
+      [2512,"            cost = float(reported_cost)"],
+      [2514,"            has_cost = True"],
+      [2515,"        else:"],
+      [2517,"            cost = 0.0"],
+      [2519,"            has_cost = False"],
+      [2521,"            m[\"cost_known\"] = False"]
+    ],
+    [
+      [2523,"        m[\"input_tokens\"] += inp"],
+      [2525,"        m[\"cached_tokens\"] += cached"],
+      [2527,"        m[\"cache_write_tokens\"] = m.get(\"cache_write_tokens\", 0) + written"],
+      [2529,"        m[\"output_tokens\"] += out"],
+      [2531,"        m[\"reasoning_tokens\"] += reasoning"],
+      [2533,"        m[\"cost_usd\"] = round(m[\"cost_usd\"] + cost, 6)"],
+      [2535,"        if keepalive:"],
+      [2538,"            hit = cached >= self._last_cache_tokens and not written and not out"],
+      [2540,"            if not hit:"],
+      [2542,"                self._last_wire = None"],
+      [2544,"            m[\"cache_keepalives\"] = m.get(\"cache_keepalives\", 0) + 1"],
+      [
+        2546,
+        "            m[\"cache_keepalive_cost_usd\"] = r" +
+          "ound(m.get(\"cache_keepalive_cost_usd\", 0.0) +" +
+          " cost, 6)"
+      ],
+      [
+        2548,
+        "            self.journal(\"cache_keepalive\", o" +
+          "k=True, hit=hit, input_tokens=inp, cached_tok" +
+          "ens=cached,"
+      ],
+      [
+        2549,
+        "                         cache_write_tokens=w" +
+          "ritten, output_tokens=out, cost_usd=round(cos" +
+          "t, 6) if has_cost else None)"
+      ],
+      [2551,"            return"],
+      [2553,"        m[\"model_calls\"] += 1"],
+      [
+        2555,
+        "        context = resp.get(\"_provider_context" +
+          "_tokens\") if self.cfg.get(\"provider\") == _pro" +
+          "viders.COPILOT else None"
+      ],
+      [
+        2557,
+        "        m[\"last_context_tokens\"] = context if" +
+          " type(context) is int and context > 0 else in" +
+          "p"
+      ],
+      [2559,"        self.context_est = None"],
+      [
+        2561,
+        "        m[\"model_latency_s\"] = round(m[\"model" +
+          "_latency_s\"] + float(resp.get(\"_latency_s\") o" +
+          "r 0), 1)"
+      ],
+      [
+        2563,
+        "        self.journal(\"model_call\", request=se" +
+          "lf._req, model=resp.get(\"model\"), request_mod" +
+          "el=priced,"
+      ],
+      [2564,"                     **({\"purpose\": \"compaction\"} if self._compacting else {}),"],
+      [
+        2565,
+        "                     status=resp.get(\"status\"), input_tokens=inp, cached_tokens=cached,"
+      ],
+      [2566,"                     cache_write_tokens=written,"],
+      [
+        2567,
+        "                     output_tokens=out, reaso" +
+          "ning_tokens=reasoning, cost_usd=round(cost, 6" +
+          ") if has_cost else None,"
+      ],
+      [
+        2568,
+        "                     latency_s=round(float(re" +
+          "sp.get(\"_latency_s\") or 0), 1), incomplete=re" +
+          "sp.get(\"incomplete_details\"))"
+      ]
+    ]
+  ],
+  "context-window": [
+    [
+      [172,"def threshold(cfg: dict[str, Any], resolved: dict[str, Any]) -> int | None:"],
+      [174,"    fixed = resolved[\"threshold_tokens\"]"],
+      [176,"    window = cfg.get(\"context_window\")"],
+      [178,"    if isinstance(window, int) and window > 0:"],
+      [180,"        limit = max(1, window - resolved[\"reserve_tokens\"])"],
+      [182,"        return min(fixed, limit) if fixed is not None else limit"],
+      [184,"    return fixed"]
+    ],
+    [
+      [253,"def context_tokens(agent: Any) -> int:"],
+      [255,"    baseline = agent.meta.get(\"compaction_usage\") or {}"],
+      [257,"    count = baseline.get(\"count\", 0)"],
+      [259,"    if (baseline.get(\"tokens\", 0) > 0 and count <= len(agent.items)"],
+      [260,"            and baseline.get(\"prefix\") == fingerprint(agent.items[:count])"],
+      [261,"            and baseline.get(\"request\") == fingerprint("],
+      [
+        262,
+        "                [agent.cfg.get(\"model\"), agen" +
+          "t.provider.name, agent.prompt, agent.tools]))" +
+          ":"
+      ],
+      [264,"        return baseline[\"tokens\"] + estimate(agent.items[count:])"],
+      [266,"    return estimate(agent.prompt) + estimate(agent.tools) + estimate(agent.items)"]
+    ]
+  ],
+  "image-freeze": [
+    [
+      [286,"def capture(agent: Any) -> list[dict[str, Any]]:"],
+      [289,"    def freeze(url: str) -> str | None:"],
+      [
+        291,
+        "        if url[:5].lower() != \"file:\" and re.match(r\"^[a-zA-Z][a-zA-Z0-9+.-]*:\", url):"
+      ],
+      [293,"            return None"],
+      [295,"        workdir = Path(agent.cfg.get(\"workdir\") or \"/app\")"],
+      [297,"        cap = agent.cfg.get(\"image_max_bytes\")"],
+      [299,"        limit = min(cap, MAX_BYTES) if type(cap) is int and cap > 0 else MAX_BYTES"],
+      [301,"        return _store(agent.h, local_data(url, workdir, agent.h, limit))"],
+      [304,"    return _replace(agent.items, agent.provider.name, freeze)"]
+    ],
+    [
+      [310,"def outgoing(agent: Any, provider: str) -> list[dict[str, Any]]:"],
+      [312,"    encoded: dict[str, str] = {}"],
+      [316,"    def expand(url: str) -> str | None:"],
+      [318,"        if not url.startswith(PREFIX):"],
+      [320,"            return None"],
+      [322,"        if url in encoded:"],
+      [324,"            return encoded[url]"],
+      [326,"        digest = url[len(PREFIX):]"],
+      [328,"        folder = agent.h / DIRECTORY"],
+      [
+        330,
+        "        if not re.fullmatch(\"[0-9a-f]{64}\", d" +
+          "igest) or folder.is_symlink() or (folder / di" +
+          "gest).is_symlink():"
+      ],
+      [332,"            raise ValueError(\"invalid image snapshot.\")"],
+      [334,"        data = _read(folder / digest, MAX_BYTES)"],
+      [336,"        if hashlib.sha256(data).hexdigest() != digest:"],
+      [338,"            raise ValueError(\"image snapshot has changed.\")"],
+      [
+        340,
+        "        encoded[url] = f\"data:{image_mime(dat" +
+          "a)};base64,{base64.b64encode(data).decode('as" +
+          "cii')}\""
+      ],
+      [342,"        return encoded[url]"],
+      [345,"    return _replace(agent.items, provider, expand)"]
+    ]
+  ],
+  "cache-wait": [
+    [
+      [2937,"    def _wait_command(self, p: subprocess.Popen, timeout: int) -> int:"],
+      [2939,"        deadline = time.monotonic() + timeout"],
+      [2941,"        interval = self.cfg.get(\"cache_keepalive_s\")"],
+      [
+        2943,
+        "        if not self._last_wire or type(interv" +
+          "al) not in (int, float) or not 0 < interval <" +
+          " 300:"
+      ],
+      [2945,"            return p.wait(timeout=timeout)"],
+      [2947,"        rates = self._rates(self.meta[\"last_context_tokens\"])"],
+      [2949,"        read = float(rates.get(\"cached_input\") or 0)"],
+      [2951,"        write = float(rates.get(\"cache_write\", rates.get(\"input\")) or 0)"],
+      [2953,"        if not 0 < read < write:"],
+      [2955,"            return p.wait(timeout=timeout)"],
+      [2958,"        cap = self.cfg.get(\"cache_keepalive_max\")"],
+      [2960,"        stop_at = self.meta[\"cost_usd\"] + self._last_cache_tokens * (write - read)"],
+      [2962,"        budget = self.cfg.get(\"max_cost_usd\")"]
+    ],
+    [
+      [2965,"        for _ in range(cap if isinstance(cap, int) else 200):"],
+      [2967,"            due = max(0.0, self._cache_t0 + interval - time.monotonic())"],
+      [2969,"            if not self._last_wire or due >= deadline - time.monotonic():"],
+      [2971,"                break"],
+      [2973,"            try:"],
+      [2975,"                return p.wait(timeout=due)"],
+      [2977,"            except subprocess.TimeoutExpired:"],
+      [2979,"                pass"],
+      [2981,"            after = self.meta[\"cost_usd\"] + self._last_cache_tokens * read"],
+      [2983,"            if after >= stop_at or (budget and after > float(budget)):"],
+      [2985,"                break"],
+      [
+        2987,
+        "            if time.monotonic() - self._cache" +
+          "_t0 >= 300:  # already expired: refreshing wo" +
+          "uld buy another write"
+      ],
+      [2989,"                break"],
+      [
+        2991,
+        "            if self._cancel.is_set() or p.pol" +
+          "l() is not None or time.monotonic() >= deadli" +
+          "ne:"
+      ],
+      [2993,"                break"],
+      [2995,"            try:"],
+      [2997,"                self._refresh_cache(p, deadline)"],
+      [
+        3000,
+        "            except Exception as exc:  # noqa:" +
+          " BLE001 -- even failure to start the worker m" +
+          "ust not abandon the process"
+      ],
+      [3002,"                self._last_wire = None"],
+      [
+        3004,
+        "                self.log(f\"prompt cache keep-alive failed ({exc.__class__.__name__})\")"
+      ],
+      [3006,"        return p.wait(timeout=max(0.0, deadline - time.monotonic()))"]
+    ],
+    [
+      [3051,"                while worker.is_alive():"],
+      [3053,"                    left = deadline - time.monotonic()"],
+      [3055,"                    if left <= 0 or self._cancel.is_set() or p.poll() is not None:"],
+      [3057,"                        self._last_wire = None"],
+      [3059,"                        return"],
+      [3061,"                    worker.join(min(left, 0.05))"],
+      [3062,"            finally:"],
+      [3064,"                tracker.abort()"],
+      [3066,"        if usage is None:"],
+      [3068,"            self._last_wire = None"],
+      [3070,"            self._keepalive_off = status in (400, 404, 422)"],
+      [3072,"            self.journal(\"cache_keepalive\", ok=False, status=status)"],
+      [3074,"            return"],
+      [3076,"        self.account({\"usage\": usage}, keepalive=True)"]
+    ]
+  ],
+  "truncate-output": [
+    [
+      [827,"def truncate_middle(text: str, limit: int, full_path: str | None) -> str:"],
+      [829,"    if limit <= 0 or len(text) <= limit:"],
+      [831,"        return text"],
+      [833,"    head = limit // 2"],
+      [835,"    tail = limit - head"],
+      [837,"    removed = len(text) - head - tail"],
+      [839,"    where = f\"; full output: {full_path}\" if full_path else \"\""],
+      [841,"    return text[:head] + f\"\\n…[{removed} chars truncated{where}]…\\n\" + text[-tail:]"]
+    ]
+  ],
+  "responses-stream": [
+    [
+      [
+        161,
+        "def read_stream(lines: Any, listener: Callabl" +
+          "e[[str, dict[str, Any]], Any] | None = None) " +
+          "-> dict[str, Any]:"
+      ],
+      [
+        162,
+        "    \"\"\"Assemble a streamed Responses API call" +
+          " into the response object a non-streamed call" +
+          " returns."
+      ],
+      [
+        163,
+        "    Output items come from `response.output_i" +
+          "tem.done` (complete items, including encrypte" +
+          "d reasoning); the final"
+      ],
+      [
+        164,
+        "    `response.completed` (or `response.incomp" +
+          "lete`) supplies status and usage. Anything el" +
+          "se is a failure.\"\"\""
+      ],
+      [166,"    items: list[tuple[int, dict[str, Any]]] = []"],
+      [170,"    for event, data in iter_sse(lines):"],
+      [172,"        if data.strip() == \"[DONE]\":"],
+      [174,"            break"],
+      [176,"        try:"],
+      [178,"            d = json.loads(data)"],
+      [180,"        except json.JSONDecodeError:"],
+      [182,"            continue"],
+      [184,"        kind = d.get(\"type\") or event or \"\""],
+      [186,"        if listener:"],
+      [188,"            listener(kind, d)"],
+      [190,"        if kind == \"response.output_item.done\" and isinstance(d.get(\"item\"), dict):"],
+      [192,"            items.append((int(d.get(\"output_index\", len(items))), d[\"item\"]))"]
+    ],
+    [
+      [194,"        elif kind in (\"response.completed\", \"response.incomplete\"):"],
+      [196,"            final = dict(d.get(\"response\") or {})"],
+      [198,"            if items:"],
+      [203,"                final[\"output\"] = [it for _, it in sorted(items, key=lambda p: p[0])]"],
+      [205,"            return final"],
+      [207,"        elif kind == \"response.failed\":"],
+      [209,"            err = (d.get(\"response\") or {}).get(\"error\") or {}"],
+      [211,"            raise StreamFailure(err.get(\"code\"), json.dumps({\"error\": err}))"],
+      [213,"        elif kind == \"error\":"],
+      [
+        215,
+        "            raise StreamFailure(d.get(\"code\")" +
+          " or (d.get(\"error\") or {}).get(\"code\"), data)"
+      ],
+      [217,"    raise StreamInterrupted(\"the stream ended before response.completed\")"]
+    ]
+  ],
+  "responses-ws": [
+    [
+      [
+        710,
+        "            request = {k: v for k, v in body." +
+          "items() if k not in (\"stream\", \"background\")}"
+      ],
+      [712,"            request[\"type\"] = \"response.create\""],
+      [714,"            lock = threading.Lock()"],
+      [
+        716,
+        "            state: dict[str, Any] = {\"current" +
+          "\": None, \"pending\": [], \"accepted\": [], \"earl" +
+          "y\": [], \"open\": True}"
+      ],
+      [720,"            def send_steer(text: str) -> bool:        # with the lock held"],
+      [722,"                try:"],
+      [
+        724,
+        "                    ws.send_json({\"type\": \"re" +
+          "sponse.steer\", \"previous_response_id\": state[" +
+          "\"current\"], \"input\": text})"
+      ],
+      [
+        726,
+        "                except Exception:  # noqa: BL" +
+          "E001  -- not steered: it waits in the inbox f" +
+          "or the next call"
+      ],
+      [728,"                    return False"],
+      [730,"                state[\"pending\"].append(text)"],
+      [732,"                return True"],
+      [736,"            def steer(text: str) -> bool:"],
+      [738,"                with lock:"],
+      [740,"                    if not state[\"open\"]:"],
+      [742,"                        return False"],
+      [
+        744,
+        "                    if state[\"current\"] is No" +
+          "ne:      # before the response has an id: sen" +
+          "t as soon as it has one"
+      ],
+      [746,"                        state[\"early\"].append(text)"],
+      [748,"                        return True"],
+      [750,"                    return send_steer(text)"]
+    ],
+    [
+      [796,"                    kind = str(d.get(\"type\") or \"\")"],
+      [798,"                    ended = False"],
+      [800,"                    if kind == \"response.steer.accepted\":"],
+      [802,"                        with lock:"],
+      [804,"                            if state[\"pending\"]:"],
+      [806,"                                state[\"accepted\"].append(state[\"pending\"].pop(0))"],
+      [808,"                    elif kind == \"response.steer.failed\":"],
+      [810,"                        with lock:"],
+      [812,"                            if state[\"pending\"]:"],
+      [814,"                                state[\"pending\"].pop(0)"],
+      [815,"                    else:"],
+      [817,"                        if kind == \"response.created\":"],
+      [819,"                            with lock:"],
+      [
+        821,
+        "                                if state[\"cur" +
+          "rent\"] is not None:      # a continuation: it" +
+          " carries what was steered in"
+      ],
+      [
+        824,
+        "                                    output.ex" +
+          "tend(self.user([{\"type\": \"input_text\", \"text\"" +
+          ": t}])"
+      ],
+      [825,"                                                  for t in state[\"accepted\"])"],
+      [827,"                                    consumed.extend(state[\"accepted\"])"],
+      [829,"                                    state[\"accepted\"] = []"],
+      [
+        831,
+        "                                state[\"curren" +
+          "t\"] = (d.get(\"response\") or {}).get(\"id\")"
+      ],
+      [833,"                                early, state[\"early\"] = state[\"early\"], []"],
+      [836,"                                for text in early:"],
+      [838,"                                    send_steer(text)"],
+      [840,"                            items, streaming = [], True"],
+      [842,"                        agent._on_stream(kind, d)"]
+    ],
+    [
+      [
+        880,
+        "                    if not streaming and (ended or kind.startswith(\"response.steer.\")):"
+      ],
+      [882,"                        with lock:"],
+      [
+        885,
+        "                            calls = any(it.ge" +
+          "t(\"type\") == \"function_call\" for it in last.g" +
+          "et(\"output\") or [])"
+      ],
+      [
+        887,
+        "                            if calls or not (state[\"pending\"] or state[\"accepted\"]):"
+      ],
+      [
+        889,
+        "                                state[\"curren" +
+          "t\"], state[\"open\"] = None, False   # what is " +
+          "left waits in the inbox"
+      ],
+      [891,"                                break"],
+      [893,"            finally:"],
+      [895,"                watch.stop()"],
+      [897,"                with lock:"],
+      [899,"                    state[\"open\"] = False"],
+      [901,"                agent._steer = None"],
+      [903,"                agent._resp = None"],
+      [905,"                ws.close()"],
+      [907,"        result = dict(last or {})"],
+      [909,"        result[\"output\"] = output"],
+      [911,"        result[\"_steered\"] = consumed"],
+      [913,"        return result"]
+    ]
+  ],
+  "chat-build": [
+    [
+      [1894,"    def body(self, agent: Any) -> dict[str, Any]:"],
+      [1896,"        cfg = agent.cfg"],
+      [1900,"        host, raw, slug = _chat_target(cfg.get(\"api_base\"), cfg.get(\"model\"))"],
+      [
+        1903,
+        "        send_reasoning, fill_empty = _chat_se" +
+          "nds_reasoning(cfg.get(\"send_reasoning\", \"auto" +
+          "\"), host, slug, agent.items)"
+      ],
+      [1905,"        mistral = host.endswith(\"mistral.ai\") or slug.startswith(_MISTRAL_MODELS)"],
+      [1907,"        id_map: dict[str, str] = {}"],
+      [
+        1909,
+        "        messages: list[dict[str, Any]] = [{\"r" +
+          "ole\": \"system\", \"content\": agent.prompt}]"
+      ],
+      [1912,"        for it in self.normalize_parts(imagefiles.outgoing(agent, self.name)):"],
+      [1914,"            role = it.get(\"role\")"],
+      [1916,"            if role == \"assistant\":"],
+      [1920,"                m = dict(it) if send_reasoning else {"],
+      [
+        1921,
+        "                    k: v for k, v in it.items" +
+          "() if k not in (\"reasoning_content\", \"reasoni" +
+          "ng\", \"reasoning_details\")}"
+      ],
+      [
+        1923,
+        "                has_reasoning = bool(m.get(\"r" +
+          "easoning_content\") or m.get(\"reasoning\") or m" +
+          ".get(\"reasoning_details\"))"
+      ],
+      [
+        1926,
+        "                if not m.get(\"content\") and n" +
+          "ot m.get(\"tool_calls\") and not (send_reasonin" +
+          "g and has_reasoning):"
+      ],
+      [
+        1928,
+        "                    continue                #" +
+          " nothing to send (a cut-off reply); most APIs" +
+          " reject it"
+      ],
+      [1930,"                if m.get(\"content\") is None:"],
+      [
+        1932,
+        "                    m[\"content\"] = \"\"       #" +
+          " several OpenAI-compatible gateways reject nu" +
+          "ll assistant content"
+      ],
+      [
+        1935,
+        "                if send_reasoning and fill_em" +
+          "pty and m.get(\"tool_calls\") and \"reasoning_co" +
+          "ntent\" not in m:"
+      ]
+    ],
+    [
+      [
+        1959,
+        "        if \"openrouter.ai\" in host and (\"anth" +
+          "ropic/\" in raw or slug.startswith(\"claude-\"))" +
+          ":"
+      ],
+      [1961,"            messages = _chat_mark_anthropic_cache(messages)"],
+      [1963,"        stream = bool(cfg.get(\"stream\", True))"],
+      [
+        1965,
+        "        body: dict[str, Any] = {\"model\": depl" +
+          "oyment(cfg[\"model\"], cfg.get(\"accounts\")), \"m" +
+          "essages\": messages,"
+      ],
+      [
+        1966,
+        "                                \"tools\": self.tools(agent.tools), \"stream\": stream}"
+      ],
+      [1968,"        if stream and not getattr(agent, \"_no_stream_options\", False):"],
+      [1970,"            body[\"stream_options\"] = {\"include_usage\": True}"],
+      [1972,"        if cfg.get(\"max_output_tokens\"):"],
+      [
+        1974,
+        "            key = \"max_completion_tokens\" if " +
+          "slug.startswith((\"o1\", \"o3\", \"o4\", \"gpt-5\", \"" +
+          "gpt-6\")) else \"max_tokens\""
+      ],
+      [1976,"            body[key] = int(cfg[\"max_output_tokens\"])"],
+      [1978,"        body.update(_chat_effort(cfg.get(\"reasoning_effort\"), host, slug))"],
+      [
+        1980,
+        "        body.update(cfg.get(\"request_extra\") " +
+          "or {})            # explicit user fields alwa" +
+          "ys win"
+      ],
+      [1982,"        return body"]
+    ],
+    [
+      [1988,"    def send(self, agent: Any, token: str | None, kind: str) -> dict[str, Any]:"],
+      [1990,"        if not agent.cfg.get(\"api_base\"):"],
+      [
+        1992,
+        "            raise HTTPStatusError(400, json.d" +
+          "umps({\"error\": {\"message\": \"openai-chat needs" +
+          " api_base, e.g. \""
+      ],
+      [
+        1993,
+        "                                             " +
+          "                \"https://openrouter.ai/api/v1" +
+          "\"}}))"
+      ],
+      [1995,"        headers = {\"Content-Type\": \"application/json\"}"],
+      [1997,"        if token:"],
+      [1999,"            headers[\"Authorization\"] = f\"Bearer {token}\""],
+      [
+        2001,
+        "        if \"openrouter.ai\" in (urllib.parse.u" +
+          "rlparse(str(agent.cfg[\"api_base\"])).hostname " +
+          "or \"\").lower():"
+      ],
+      [2003,"            headers[\"x-session-id\"] = str(uuid.UUID(agent.meta[\"session_id\"]))"],
+      [2005,"        url = str(agent.cfg[\"api_base\"]).rstrip(\"/\") + \"/chat/completions\""],
+      [2007,"        body = self.body(agent)"],
+      [2009,"        agent.sending(body, \"messages\")"],
+      [2011,"        try:"],
+      [
+        2014,
+        "            out = _post(agent, url, headers, " +
+          "body, lambda resp: self.read_stream(resp, age" +
+          "nt))"
+      ],
+      [2017,"        except HTTPStatusError as exc:"],
+      [
+        2019,
+        "            if exc.status == 400 and \"stream_" +
+          "options\" in exc.body and body.get(\"stream_opt" +
+          "ions\"):"
+      ],
+      [2021,"                agent._no_stream_options = True"],
+      [2023,"                body = self.body(agent)"],
+      [2025,"                agent.sending(body, \"messages\")"],
+      [
+        2028,
+        "                out = _post(agent, url, heade" +
+          "rs, body, lambda resp: self.read_stream(resp," +
+          " agent))"
+      ],
+      [2029,"            else:"],
+      [2031,"                raise"],
+      [
+        2033,
+        "        if isinstance(out, dict) and \"output\"" +
+          " in out and \"usage\" in out:   # assembled by " +
+          "read_stream"
+      ],
+      [2035,"            return out"],
+      [
+        2039,
+        "        return self.from_json(check_json_repl" +
+          "y(out, lambda d: bool(d.get(\"choices\")) and i" +
+          "sinstance("
+      ],
+      [
+        2040,
+        "            (d[\"choices\"][0] or {}).get(\"mess" +
+          "age\"), dict) and (d[\"choices\"][0] or {}).get(" +
+          "\"finish_reason\") is not None))"
+      ]
+    ]
+  ],
+  "chat-stream": [
+    [
+      [2174,"                if delta.get(\"content\"):"],
+      [2176,"                    content += delta[\"content\"]"],
+      [
+        2178,
+        "                    agent._on_stream(\"respons" +
+          "e.output_text.delta\", {\"delta\": delta[\"conten" +
+          "t\"]})"
+      ],
+      [2181,"                for tc in delta.get(\"tool_calls\") or []:"],
+      [2183,"                    slot = calls.setdefault(int(tc.get(\"index\", len(calls))),"],
+      [
+        2184,
+        "                                            {" +
+          "\"id\": None, \"type\": \"function\", \"function\": {" +
+          "\"name\": \"\", \"arguments\": \"\"}})"
+      ],
+      [2186,"                    slot[\"id\"] = tc.get(\"id\") or slot[\"id\"]"],
+      [2188,"                    fn = tc.get(\"function\") or {}"],
+      [2190,"                    slot[\"function\"][\"name\"] += fn.get(\"name\") or \"\""],
+      [2193,"                    slot[\"function\"][\"arguments\"] += fn.get(\"arguments\") or \"\""],
+      [2198,"                    for k, v in tc.items():"],
+      [
+        2200,
+        "                        if k not in (\"index\"," +
+          " \"id\", \"type\", \"function\") and v is not None:"
+      ],
+      [2202,"                            if isinstance(v, dict) and isinstance(slot.get(k), dict):"],
+      [2204,"                                slot[k] = {**slot[k], **v}"],
+      [2205,"                            else:"],
+      [2207,"                                slot[k] = v"],
+      [2209,"                finish = choice.get(\"finish_reason\") or finish"],
+      [2211,"        if not done and finish is None:"],
+      [2213,"            raise StreamInterrupted(\"the stream ended before its final chunk\")"]
+    ],
+    [
+      [
+        2223,
+        "        msg: dict[str, Any] = {\"role\": \"assis" +
+          "tant\", \"content\": content or (\"\" if calls els" +
+          "e None)}"
+      ],
+      [2225,"        if calls:"],
+      [2228,"            msg[\"tool_calls\"] = [calls[i] for i in sorted(calls)]"],
+      [2232,"            for n, c in enumerate(msg[\"tool_calls\"]):"],
+      [2234,"                c[\"id\"] = c[\"id\"] or f\"call_{n}\""],
+      [2236,"        if reasoning:"],
+      [2238,"            msg[\"reasoning_content\"] = reasoning"],
+      [2240,"        if reasoning_details:"],
+      [2242,"            msg[\"reasoning_details\"] = reasoning_details"],
+      [2244,"        return {\"output\": msg, \"usage\": self.usage(usage), \"model\": model,"],
+      [2245,"                \"status\": \"incomplete\" if finish == \"length\" else \"completed\","],
+      [
+        2246,
+        "                \"refusal\": {\"type\": \"refusal\"" +
+          "} if refused or finish == \"content_filter\" el" +
+          "se None,"
+      ],
+      [
+        2247,
+        "                \"incomplete_details\": {\"reaso" +
+          "n\": \"length\"} if finish == \"length\" else None" +
+          "}"
+      ]
+    ]
+  ],
+  "messages-params": [
+    [
+      [2827,"    def params(self, agent: Any) -> dict[str, Any]:"],
+      [2829,"        cfg = agent.cfg"],
+      [2831,"        model = cfg[\"model\"]"],
+      [2833,"        old = claude_name(model).startswith(NO_ADAPTIVE_THINKING)"],
+      [
+        2835,
+        "        max_tokens = int(cfg.get(\"max_output_tokens\") or (64000 if old else MAX_TOKENS))"
+      ],
+      [
+        2837,
+        "        messages = self.materialize_images(se" +
+          "lf.joined_results(self.sendable(imagefiles.ou" +
+          "tgoing(agent, self.name))),"
+      ],
+      [2838,"                                           cfg.get(\"workdir\") or \"/app\")"],
+      [2840,"        system = takes_system(model)"],
+      [2847,"        messages = [dict(m, role=\"user\") if m.get(\"role\") == \"system\" and not ("],
+      [
+        2848,
+        "            system and (i + 1 == len(messages" +
+          ") or messages[i + 1].get(\"role\") == \"assistan" +
+          "t\")) else m"
+      ],
+      [2849,"            for i, m in enumerate(messages)]"],
+      [2851,"        params: dict[str, Any] = {"],
+      [
+        2852,
+        "            \"model\": deployment(model, cfg.ge" +
+          "t(\"accounts\")), \"max_tokens\": max_tokens, \"sy" +
+          "stem\": agent.prompt, \"messages\": messages,"
+      ],
+      [
+        2853,
+        "            \"tools\": self.tools(agent.tools)," +
+          " \"cache_control\": {\"type\": \"ephemeral\"},"
+      ],
+      [2854,"        }"],
+      [2856,"        effort = str(cfg.get(\"reasoning_effort\") or \"medium\")"]
+    ],
+    [
+      [
+        2858,
+        "        if not old and effort in (\"none\", \"of" +
+          "f\"):    # Claude has no \"none\" effort: thinki" +
+          "ng is turned off instead"
+      ],
+      [2860,"            params[\"thinking\"] = {\"type\": \"disabled\"}"],
+      [2862,"        elif not old:"],
+      [2864,"            thinking: dict[str, Any] = {\"type\": \"adaptive\"}"],
+      [2866,"            if cfg.get(\"reasoning_summary\"):"],
+      [2868,"                thinking[\"display\"] = \"summarized\""],
+      [2870,"            params[\"thinking\"] = thinking"],
+      [2872,"            params[\"output_config\"] = {\"effort\": effort}"],
+      [2874,"        if not cfg.get(\"parallel_tool_calls\", True):"],
+      [
+        2876,
+        "            params[\"tool_choice\"] = {\"type\": " +
+          "\"auto\", \"disable_parallel_tool_use\": True}"
+      ],
+      [2878,"        return params"]
+    ]
+  ],
+  "messages-send": [
+    [
+      [2884,"    def send(self, agent: Any, token: str | None, kind: str) -> dict[str, Any]:"],
+      [2886,"        try:"],
+      [2888,"            import anthropic"],
+      [2890,"        except ImportError:"],
+      [
+        2892,
+        "            raise HTTPStatusError(400, json.d" +
+          "umps({\"error\": {\"message\": \"the Anthropic pro" +
+          "vider needs the anthropic \""
+      ],
+      [
+        2893,
+        "                                             " +
+          "                \"package: pip install anthrop" +
+          "ic\"}})) from None"
+      ],
+      [2895,"        if not token:"],
+      [2897,"            env = key_env(agent.cfg, self)"],
+      [
+        2899,
+        "            need = f\"set {env}\" if env else '" +
+          "name the variable that holds the key for this" +
+          " address (\"api_key_env\")'"
+      ],
+      [
+        2901,
+        "            raise HTTPStatusError(401, json.d" +
+          "umps({\"error\": {\"type\": \"authentication_error" +
+          "\", \"message\": need}}))"
+      ],
+      [
+        2903,
+        "        client = anthropic_client(token, str(agent.cfg.get(\"api_base\") or self.api_base),"
+      ],
+      [
+        2904,
+        "                                  timeout=res" +
+          "ponse_timeout(agent), google=agent.cfg.get(\"a" +
+          "uth\") == \"google\")"
+      ],
+      [2906,"        params = self.params(agent)"],
+      [2908,"        points = self.cache_points(agent.request_ends, params[\"messages\"])"],
+      [
+        2910,
+        "        agent.sending(params, \"messages\", poi" +
+          "nts)  # the SDK's own serialization may diffe" +
+          "r from json.dumps(params)"
+      ],
+      [
+        2912,
+        "        wire = {**params, \"messages\": mark_ca" +
+          "che_points(params[\"messages\"], points)} if po" +
+          "ints else params"
+      ]
+    ],
+    [
+      [2924,"                with client.beta.messages.stream(**wire) as stream:"],
+      [2926,"                    agent._response_started = True"],
+      [2928,"                    agent._resp = stream"],
+      [2930,"                    try:"],
+      [2932,"                        kinds: dict[int, str] = {}"],
+      [2936,"                        with _StallWatch(tracker, stall_timeout(agent)) as watch:"],
+      [2939,"                            for event in stream:"],
+      [2941,"                                watch.data()"],
+      [2943,"                                self.relay(agent, event, kinds)"],
+      [2945,"                            watch.ended()"],
+      [2947,"                        msg = stream.get_final_message()"],
+      [2948,"                    finally:"],
+      [2950,"                        agent._resp = None"],
+      [2953,"        except anthropic.APIStatusError as exc:"],
+      [
+        2955,
+        "            body = json.dumps(exc.body) if is" +
+          "instance(exc.body, (dict, list)) else str(exc" +
+          ".body or exc.message)"
+      ],
+      [
+        2957,
+        "            raise HTTPStatusError(exc.status_" +
+          "code, body, _retry_after(getattr(exc.response" +
+          ", \"headers\", None))) from None"
+      ],
+      [2959,"        except anthropic.APITimeoutError:"],
+      [2961,"            agent._check_cancel()"],
+      [2963,"            raise TimeoutError(\"the Anthropic API timed out\") from None"]
+    ],
+    [
+      [
+        2998,
+        "            raise StreamInterrupted(\"the stre" +
+          "am ended before message_stop (no stop_reason)" +
+          "\")"
+      ],
+      [3000,"        agent.request_ends = (agent.request_ends + [len(params[\"messages\"])])[-3:]"],
+      [3002,"        u = self.usage(data)"],
+      [3004,"        stop = data.get(\"stop_reason\")"],
+      [3006,"        agent._last_wire = None"],
+      [
+        3008,
+        "        if stop == \"tool_use\" and agent.cfg.g" +
+          "et(\"cache_keepalive_s\") and not agent._keepal" +
+          "ive_off:"
+      ],
+      [3010,"            tokens = u[\"input_tokens_details\"]"],
+      [
+        3012,
+        "            agent._last_cache_tokens = tokens" +
+          "[\"cached_tokens\"] + tokens[\"cache_write_token" +
+          "s\"]"
+      ],
+      [3014,"            if agent._last_cache_tokens:"],
+      [3017,"                agent._last_wire = copy.deepcopy(wire)"],
+      [3019,"                agent._cache_t0 = started"],
+      [
+        3021,
+        "        details = {\"reason\": stop, **({\"stop_" +
+          "details\": data[\"stop_details\"]} if data.get(\"" +
+          "stop_details\") else {})}"
+      ],
+      [
+        3023,
+        "        return {\"output\": data.get(\"content\")" +
+          " or [], \"model\": data.get(\"model\"), \"stop_rea" +
+          "son\": stop,"
+      ],
+      [
+        3024,
+        "                \"status\": \"incomplete\" if sto" +
+          "p in (\"max_tokens\", \"model_context_window_exc" +
+          "eeded\") else \"completed\","
+      ],
+      [
+        3025,
+        "                \"incomplete_details\": details" +
+          " if stop in (\"max_tokens\", \"refusal\", \"model_" +
+          "context_window_exceeded\")"
+      ],
+      [3026,"                else None,"],
+      [
+        3027,
+        "                \"refusal\": (data.get(\"stop_de" +
+          "tails\") or {\"type\": \"refusal\"}) if stop == \"r" +
+          "efusal\" else None,"
+      ],
+      [
+        3028,
+        "                \"input_transformations\": data" +
+          ".get(\"input_transformations\"), \"usage\": u}"
+      ]
+    ]
+  ],
+  "messages-cache": [
+    [
+      [2478,"        def cacheable(m: dict[str, Any]) -> bool:"],
+      [2480,"            c = m.get(\"content\")"],
+      [
+        2482,
+        "            if m.get(\"role\") not in (\"user\", " +
+          "\"assistant\") or not isinstance(c, list) or no" +
+          "t c:"
+      ],
+      [2484,"                return False"],
+      [2486,"            last = c[-1]"],
+      [
+        2489,
+        "            return (isinstance(last, dict) an" +
+          "d last.get(\"type\") not in (\"thinking\", \"redac" +
+          "ted_thinking\")"
+      ],
+      [
+        2490,
+        "                    and not (last.get(\"type\")" +
+          " == \"text\" and not last.get(\"text\")) and \"cac" +
+          "he_control\" not in last)"
+      ],
+      [2494,"        used = sum(1 for m in messages if isinstance(m.get(\"content\"), list)"],
+      [
+        2495,
+        "                   for b in m[\"content\"] if i" +
+          "sinstance(b, dict) and \"cache_control\" in b)"
+      ],
+      [2497,"        points: list[int] = []"],
+      [2500,"        for end in sorted(set(ends), reverse=True):"],
+      [2502,"            if len(points) >= CACHE_BREAKPOINTS - 1 - used:"],
+      [2504,"                break"],
+      [
+        2506,
+        "            i = min(end - 1, len(messages) - " +
+          "2)       # the final message has the automati" +
+          "c breakpoint"
+      ],
+      [2508,"            while i >= 0 and not cacheable(messages[i]):"],
+      [2510,"                i -= 1"],
+      [2512,"            if i >= 0 and i not in points:"],
+      [2514,"                points.append(i)"],
+      [2516,"        return sorted(points)"]
+    ],
+    [
+      [
+        3049,
+        "    def keepalive(self, agent: Any, token: st" +
+          "r, wire: dict[str, Any], tracker: _SocketTrac" +
+          "ker) -> dict[str, Any]:"
+      ],
+      [3052,"        url = str(agent.cfg.get(\"api_base\") or self.api_base)"],
+      [3054,"        google = agent.cfg.get(\"auth\") == \"google\""],
+      [
+        3057,
+        "        with anthropic_client(token, url, tim" +
+          "eout=min(response_timeout(agent), 30), google" +
+          "=google) as client:"
+      ],
+      [3059,"            _hook_httpx_sockets(client, tracker)"],
+      [3061,"            msg = client.beta.messages.create(**{**wire, \"max_tokens\": 0})"],
+      [3063,"            return self.usage(msg.to_dict())"]
+    ]
+  ],
+  "copilot-send": [
+    [
+      [3179,"    def send(self, agent: Any, token: str | None, kind: str) -> dict[str, Any]:"],
+      [3181,"        try:"],
+      [3183,"            from . import copilot"],
+      [3185,"        except ImportError:"],
+      [3187,"            import copilot"],
+      [3189,"        cfg = agent.cfg"],
+      [
+        3191,
+        "        if (cfg.get(\"gateway\") or (cfg.get(\"a" +
+          "pi_base\") or self.api_base).rstrip(\"/\") != se" +
+          "lf.api_base"
+      ],
+      [
+        3192,
+        "                or cfg.get(\"auth\") not in (None, \"auto\") or cfg.get(\"request_extra\")"
+      ],
+      [3193,"                or cfg.get(\"max_output_tokens\")):"],
+      [
+        3195,
+        "            raise HTTPStatusError(400, \"Copil" +
+          "ot uses the official SDK sign-in; custom endp" +
+          "oints, authentication \""
+      ],
+      [
+        3196,
+        "                                  \"modes, req" +
+          "uest_extra and max_output_tokens are not supp" +
+          "orted.\")"
+      ],
+      [3198,"        if self.bridge is None:"],
+      [3200,"            self.bridge = copilot.Bridge()"],
+      [
+        3202,
+        "        body = {\"model\": cfg[\"model\"], \"promp" +
+          "t\": agent.prompt, \"items\": imagefiles.outgoin" +
+          "g(agent, self.name),"
+      ],
+      [3203,"                \"tools\": agent.tools, \"effort\": cfg.get(\"reasoning_effort\")}"],
+      [3205,"        agent.sending(body, \"items\")"]
+    ],
+    [
+      [3221,"        try:"],
+      [
+        3223,
+        "            result = self.bridge.request(\"cal" +
+          "l\", body, timeout=response_timeout(agent), no" +
+          "tify=notify,"
+      ],
+      [3224,"                                         check=agent._check_cancel)"],
+      [3226,"            limit = result.get(\"_provider_context_window\")"],
+      [
+        3228,
+        "            if type(limit) is int and limit > 0 and cfg.get(\"model\") == body[\"model\"]:"
+      ],
+      [
+        3230,
+        "                agent.meta[\"copilot_window\"] " +
+          "= {\"model\": body[\"model\"], \"limit\": limit}"
+      ],
+      [3232,"                self.apply_window(agent)"],
+      [3234,"            return result"],
+      [3237,"        except copilot.CopilotError as exc:"],
+      [3239,"            agent._check_cancel()"],
+      [3241,"            raise HTTPStatusError(exc.status, str(exc)) from None"],
+      [3242,"        finally:"],
+      [3244,"            agent._resp = None"]
+    ]
+  ],
+  "copilot-sdk": [
+    [
+      [
+        328,
+        "async def call(client: Any, sdk: Any, request: dict, emit: Callable[[dict], Any]) -> dict:"
+      ],
+      [330,"    from copilot.tools import Tool"],
+      [332,"    turn = Turn(emit)"],
+      [334,"    params = options()"],
+      [
+        337,
+        "    params.update(model=request[\"model\"], sys" +
+          "tem_message={\"mode\": \"replace\", \"content\": re" +
+          "quest[\"prompt\"]},"
+      ],
+      [
+        338,
+        "                  tools={\"definitions\": [Tool" +
+          "(name=t[\"name\"], description=t[\"description\"]" +
+          ","
+      ],
+      [
+        339,
+        "                         parameters=t[\"parame" +
+          "ters\"], handler=None, defer=\"never\", override" +
+          "s_built_in_tool=True)"
+      ],
+      [340,"                         for t in request[\"tools\"]],"],
+      [
+        341,
+        "                         \"available_tools\": [" +
+          "f\"custom:{t['name']}\" for t in request[\"tools" +
+          "\"]]})"
+      ],
+      [343,"    if request.get(\"effort\"):"],
+      [
+        346,
+        "        model = next((m for m in await client" +
+          ".list_models() if m.id == request[\"model\"]), " +
+          "None)"
+      ],
+      [348,"        supports = model.capabilities.supports if model is not None else None"],
+      [350,"        if supports is not None and supports.reasoning_effort:"],
+      [
+        352,
+        "            params.setdefault(\"inference\", {}" +
+          ")[\"reasoning_effort\"] = request[\"effort\"]"
+      ],
+      [354,"    session = await client.create_session(**params)"]
+    ],
+    [
+      [356,"    unsubscribe = session.on(turn.event)"],
+      [358,"    try:"],
+      [360,"        check_policy(await session.rpc.managed_settings.get())"],
+      [
+        362,
+        "        imported = sdk.SessionHistoryImportCo" +
+          "nversationRequest.from_dict({\"events\": histor" +
+          "y(request[\"items\"])})"
+      ],
+      [364,"        await session.rpc.history.import_conversation(imported)"],
+      [368,"        with contextlib.suppress(Exception):"],
+      [
+        370,
+        "            info = (await session.rpc.metadat" +
+          "a.get_context_attribution(timeout=1)).context" +
+          "_attribution"
+      ],
+      [
+        372,
+        "            if info and type(info.prompt_toke" +
+          "n_limit) is int and info.prompt_token_limit >" +
+          " 0:"
+      ],
+      [374,"                turn.window = info.prompt_token_limit"],
+      [376,"                if type(info.total_tokens) is int and info.total_tokens > 0:"],
+      [378,"                    turn.context = info.total_tokens"],
+      [
+        380,
+        "        await session.rpc.send_messages(sdk.S" +
+          "endMessagesRequest(messages=[], max_tool_turn" +
+          "s=1))"
+      ],
+      [382,"        await turn.done.wait()"],
+      [384,"        check_policy(await session.rpc.managed_settings.get())"],
+      [386,"        return turn.result(request[\"model\"])"],
+      [387,"    finally:"],
+      [389,"        unsubscribe()"],
+      [392,"        with contextlib.suppress(Exception):"],
+      [394,"            await asyncio.wait_for(session.abort(), 5)"],
+      [396,"        with contextlib.suppress(Exception):"],
+      [398,"            await asyncio.wait_for(client.delete_session(session.session_id), 5)"]
+    ]
+  ],
+  "connection-activate": [
+    [
+      [113,"def activate(data: dict, cid: str) -> None:"],
+      [115,"    require(cid in data[\"connections\"], \"Connection not found.\", 404)"],
+      [119,"    if cid != data.get(\"active_connection\"):"],
+      [121,"        session.sync_connection(data)"]
+    ],
+    [
+      [124,"    for key in session.CONNECTION_SETTINGS:"],
+      [126,"        data.pop(key, None)"],
+      [128,"    data.update(deepcopy(data[\"connections\"][cid][\"config\"]))"],
+      [130,"    data.setdefault(\"provider\", providers.RESPONSES)"],
+      [132,"    data[\"active_connection\"] = cid"]
+    ]
+  ],
+  "model-catalog": [
+    [
+      [623,"def models(request: dict, cwd: Path) -> dict:"],
+      [625,"    from freehand import ui"],
+      [627,"    cfg = picker_config(request.get(\"id\"), cwd)"],
+      [629,"    try:"],
+      [631,"        names = ui.list_models(cfg)"],
+      [633,"        cache = session.models_cache().get(\"models\") or {}"],
+      [636,"        return {\"models\": names, \"current\": cfg.get(\"model\"),"],
+      [
+        637,
+        "                \"metadata\": {name: session.mo" +
+          "del_metadata(name, cache=cache) for name in n" +
+          "ames}}"
+      ]
+    ],
+    [
+      [640,"    except Exception as exc:"],
+      [643,"        code, message = discovery_error(exc)"],
+      [645,"        raise WorkbenchError(message, 502, code=\"discovery_\" + code) from None"]
+    ]
+  ],
+  "credential-route": [
+    [
+      [1940,"    def credentials(self, force_refresh: bool = False) -> tuple[str | None, str]:"],
+      [
+        1941,
+        "        \"\"\"The secret for the next call and w" +
+          "hich credential it is: \"chatgpt\", \"google\", \"" +
+          "api_key\" or \"none\".\"\"\""
+      ],
+      [1943,"        if self.provider.name == _providers.COPILOT:"],
+      [1945,"            return None, \"copilot\""],
+      [1947,"        mode = str(self.cfg.get(\"auth\") or \"auto\")"],
+      [1949,"        if mode == \"google\":"],
+      [1951,"            return _auth.google_token(force_refresh), \"google\""],
+      [1953,"        if plan_signs(self.cfg):"],
+      [1955,"            return _auth.Store().access_token(force_refresh), \"chatgpt\""],
+      [1957,"        if mode in (\"auto\", \"api_key\"):"],
+      [1959,"            key = _providers.api_key(_providers.key_env(self.cfg, self.provider))"],
+      [1961,"            if key:"],
+      [1963,"                return key, \"api_key\""],
+      [1965,"        return None, \"none\""]
+    ]
+  ],
+  "provider-key": [
+    [
+      [3690,"def key_env(cfg: dict[str, Any], provider: Any) -> str | None:"],
+      [
+        3691,
+        "    \"\"\"The variable that holds the API key of" +
+          " a session with this config. One the config n" +
+          "ames is used as named. The"
+      ],
+      [
+        3692,
+        "    provider's own (OPENAI_API_KEY, ANTHROPIC" +
+          "_API_KEY) stands in only at the provider's ow" +
+          "n address: that key is"
+      ],
+      [
+        3693,
+        "    that service's, and an address set for an" +
+          "other service must name the key it is to be s" +
+          "ent.\"\"\""
+      ],
+      [3695,"    named = cfg.get(\"api_key_env\")"],
+      [3697,"    if named:"],
+      [3699,"        return str(named)"],
+      [3701,"    own = str(provider.api_base or \"\").rstrip(\"/\")"],
+      [
+        3703,
+        "    return provider.api_key_env if own and st" +
+          "r(cfg.get(\"api_base\") or own).rstrip(\"/\") == " +
+          "own else None"
+      ]
+    ]
+  ],
+  "browser-signin": [
+    [
+      [637,"def login(store: Store, *, new_account: bool = False, port: int = DEFAULT_PORT,"],
+      [
+        638,
+        "          open_browser: Callable[[str], Any] " +
+          "| None = None, notify: Callable[[str], Any] =" +
+          " print,"
+      ],
+      [639,"          timeout: float = 600) -> tuple[dict[str, Any], bool]:"],
+      [640,"    \"\"\"Run the browser sign-in. Returns (account record, first_sign_in).\"\"\""],
+      [642,"    host_id = store.host_id()"],
+      [644,"    existing = None if new_account else store.active()"],
+      [646,"    reauth = bool(existing and existing.get(\"client_id\"))"],
+      [648,"    client_id = existing[\"client_id\"] if reauth else DYNAMIC_CLIENT_ID"],
+      [650,"    verifier = b64url(secrets.token_bytes(32))"],
+      [653,"    state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)"],
+      [655,"    cb = _Callback(state, port)"],
+      [657,"    try:"],
+      [
+        659,
+        "        params = {\"client_id\": client_id, \"re" +
+          "sponse_type\": \"code\", \"redirect_uri\": cb.redi" +
+          "rect_uri,"
+      ],
+      [
+        660,
+        "                  \"scope\": SCOPE, \"resource\":" +
+          " RESOURCE, \"state\": state, \"nonce\": nonce,"
+      ],
+      [
+        661,
+        "                  \"code_challenge\": b64url(hashlib.sha256(verifier.encode()).digest()),"
+      ],
+      [662,"                  \"code_challenge_method\": \"S256\", \"ext_agent_host_id\": host_id}"],
+      [664,"        if reauth:"],
+      [666,"            if existing.get(\"email\"):"],
+      [668,"                params[\"login_hint\"] = existing[\"email\"]"],
+      [669,"        else:"],
+      [671,"            params[\"agent_name_hint\"] = AGENT_NAME          # first registration only"],
+      [
+        673,
+        "        url = f\"{auth_base()}/api/accounts/authorize?{urllib.parse.urlencode(params)}\""
+      ],
+      [
+        675,
+        "        notify(f\"Continue with ChatGPT in you" +
+          "r browser. If it does not open, visit:\\n{url}" +
+          "\")"
+      ]
+    ],
+    [
+      [
+        715,
+        "            \"grant_type\": \"authorization_code" +
+          "\", \"client_id\": issued, \"code\": result[\"code\"" +
+          "],"
+      ],
+      [
+        716,
+        "            \"code_verifier\": verifier, \"redir" +
+          "ect_uri\": cb.redirect_uri, \"resource\": RESOUR" +
+          "CE})"
+      ],
+      [719,"    except urllib.error.HTTPError as exc:"],
+      [721,"        code = error_code(exc.read().decode(\"utf-8\", \"replace\"))"],
+      [
+        723,
+        "        raise AuthError(f\"code exchange faile" +
+          "d (HTTP {exc.code}, {code or 'no error code'}" +
+          "); run `freehand login` again\") from None"
+      ],
+      [725,"    if not token.get(\"id_token\"):"],
+      [727,"        raise AuthError(\"token response did not contain an ID token\")"],
+      [729,"    claims = check_id_token(token[\"id_token\"], issued, nonce)"],
+      [
+        731,
+        "    if reauth and existing.get(\"subject\") and claims[\"sub\"] != existing[\"subject\"]:"
+      ],
+      [
+        733,
+        "        raise AuthError(\"signed in as a diffe" +
+          "rent account; use `freehand login --new-accou" +
+          "nt` to add it\")"
+      ],
+      [735,"    data = store.load()"],
+      [737,"    acct = data[\"accounts\"].get(claims[\"sub\"]) or {}"],
+      [739,"    first = not acct.get(\"client_id\")"],
+      [
+        741,
+        "    acct.update(subject=claims[\"sub\"], email=" +
+          "claims.get(\"email\"), issuer=claims.get(\"iss\")" +
+          ","
+      ],
+      [742,"                client_id=issued, ext_agent_host_id=host_id)"],
+      [744,"    _apply_token_response(acct, token)"],
+      [746,"    data[\"accounts\"][claims[\"sub\"]] = acct"],
+      [748,"    data[\"active\"] = claims[\"sub\"]"],
+      [750,"    store.save(data)"],
+      [752,"    return acct, first"]
+    ]
+  ],
+  "prompt-load": [
+    [
+      [1599,"    def load_prompt(self) -> None:"],
+      [1601,"        p = self.h / \"prompt.md\""],
+      [1603,"        try:"],
+      [1605,"            raw = p.read_bytes()"],
+      [1607,"        except FileNotFoundError:"],
+      [1609,"            raw = b\"You are a coding agent.\\n\""],
+      [1611,"            p.write_bytes(raw)"]
+    ],
+    [
+      [
+        1616,
+        "        self.prompt = (raw.decode(\"utf-8\").re" +
+          "place(\"{transcript_path}\", str(self.h / \"tran" +
+          "script.json\"))"
+      ],
+      [1617,"                       .replace(\"{image_part}\", self.provider.image_part))"],
+      [1619,"        if self.cfg.get(\"progress_updates\") is True:"],
+      [1621,"            self.prompt += _progress.PROMPT"]
+    ]
+  ],
+  "gateway-route": [
+    [
+      [268,"def gateway_route(model: str, gw: dict[str, Any]) -> dict[str, Any]:"],
+      [
+        269,
+        "    \"\"\"Provider settings for *model* through " +
+          "the gateway: Claude models (a name containing" +
+          " \"claude-\") take the"
+      ],
+      [
+        270,
+        "    Messages API at the base without /v1 (the" +
+          " SDK adds it), or at gw[\"anthropic_api_base\"]" +
+          "; Gemini models (a name"
+      ],
+      [
+        271,
+        "    containing \"gemini-\") Chat Completions at" +
+          " the base, since some gateways serve them onl" +
+          "y there; the rest the"
+      ],
+      [
+        272,
+        "    Responses API. gw[\"accounts\"] (prefix -> " +
+          "account) goes along: the runtime pins those m" +
+          "odels to that account.\"\"\""
+      ],
+      [274,"    base = str(gw[\"api_base\"]).rstrip(\"/\")"],
+      [
+        276,
+        "    route = {\"api_key_env\": gw.get(\"api_key_e" +
+          "nv\"), \"auth\": \"api_key\", \"accounts\": gw.get(\"" +
+          "accounts\")}"
+      ],
+      [278,"    if \"claude-\" in model:"],
+      [280,"        return {\"provider\": providers.ANTHROPIC, **route,"],
+      [
+        281,
+        "                \"api_base\": gw.get(\"anthropic" +
+          "_api_base\") or (base[:-3] if base.endswith(\"/" +
+          "v1\") else base)}"
+      ],
+      [283,"    if \"gemini-\" in model:"],
+      [285,"        return {\"provider\": providers.CHAT, \"api_base\": base, **route}"],
+      [287,"    return {\"provider\": providers.RESPONSES, \"api_base\": base, **route}"]
+    ]
+  ],
+  "doctor-command": [
+    [
+      [1939,"def cmd_doctor(args: argparse.Namespace) -> int:"],
+      [
+        1940,
+        "    \"\"\"Offline environment and security self-check: zero API calls, zero cost.\"\"\""
+      ],
+      [1942,"    import os as _os"],
+      [1943,"    import stat"],
+      [1945,"    from freehand import session"],
+      [1947,"    ok = True"],
+      [1953,"    def row(passed: bool | None, label: str, detail: str) -> None:"],
+      [1955,"        nonlocal ok"],
+      [1957,"        if passed is False:"],
+      [1959,"            ok = False"],
+      [1961,"        mark = \"✓\" if passed is True else \"!\" if passed is None else \"✗\""],
+      [1963,"        print(f\"  {mark} {label:<16} {detail}\")"],
+      [
+        1966,
+        "    print(f\"Freehand {__version__} doctor ({s" +
+          "ys.platform}, Python {sys.version.split()[0]}" +
+          ")\")"
+      ],
+      [1969,"    git_bin = shutil.which(\"git\")"],
+      [1971,"    if git_bin:"],
+      [
+        1973,
+        "        ver = subprocess.run([git_bin, \"--ver" +
+          "sion\"], capture_output=True, text=True, timeo" +
+          "ut=5).stdout.strip()"
+      ],
+      [1975,"        row(True, \"git\", ver)"]
+    ],
+    [
+      [2011,"               if _os.environ.get(k)]"],
+      [2013,"    row(True, \"proxy\", \", \".join(proxies) if proxies else \"none\")"],
+      [2015,"    editor = _os.environ.get(\"VISUAL\") or _os.environ.get(\"EDITOR\") or \"unset\""],
+      [
+        2017,
+        "    clip = (\"osascript\" if sys.platform == \"d" +
+          "arwin\" else shutil.which(\"wl-paste\") or shuti" +
+          "l.which(\"xclip\") or \"none\")"
+      ],
+      [
+        2019,
+        "    row(True, \"tools\", f\"editor={editor}, cli" +
+          "pboard={clip}, node={'yes' if shutil.which('n" +
+          "ode') else 'no'}\")"
+      ],
+      [
+        2023,
+        "    sizes = {name: _dir_bytes(home / name) fo" +
+          "r name in (\"sessions\", \"trace\", \"snapshots\", " +
+          "\"trash\", \"web.log\")}"
+      ],
+      [2025,"    total = sum(sizes.values())"],
+      [2029,"    parts = \", \".join(f\"{k} {_fmt_bytes(v)}\" for k, v in sizes.items() if v)"],
+      [2031,"    detail = f\"{_fmt_bytes(total)} ({parts})\" if parts else \"0 B (empty)\""],
+      [
+        2033,
+        "    row(None if total > 1_000_000_000 else Tr" +
+          "ue, \"disk\", detail + (\" — run `freehand gc`\" " +
+          "if total > 1e9 else \"\"))"
+      ],
+      [2035,"    return 0 if ok else 1"]
+    ]
+  ],
+  "session-cleanup": [
+    [
+      [2040,"def cmd_gc(args: argparse.Namespace) -> int:"],
+      [
+        2041,
+        "    \"\"\"Reclaim disk space under ~/.freehand (" +
+          "old trash, orphan traces, stale snapshots, ro" +
+          "tated logs, old outputs).\"\"\""
+      ],
+      [2043,"    from freehand import session"],
+      [2045,"    home = auth.home()"],
+      [2047,"    cutoff = time.time() - max(0.0, float(args.days)) * 86400.0"],
+      [2049,"    dry = bool(args.dry_run)"],
+      [2051,"    freed = 0"],
+      [2053,"    actions: list[str] = []"],
+      [2058,"    def remove(path: Path, label: str) -> None:"],
+      [
+        2059,
+        "        \"\"\"Remove *path*, which must be insid" +
+          "e Freehand's home through real folders only: " +
+          "a link on the way (a"
+      ],
+      [
+        2060,
+        "        session's log/ pointing elsewhere, sa" +
+          "y) is never followed, and a link itself is re" +
+          "moved, not its target.\"\"\""
+      ],
+      [2062,"        nonlocal freed"],
+      [2064,"        try:"],
+      [2066,"            safepath.check_within(home, path)"],
+      [2068,"        except (safepath.OutsideRoot, OSError):"],
+      [
+        2070,
+        "            actions.append(f\"  skipped {label" +
+          "}: it is reached through a link or is not und" +
+          "er {home}\")"
+      ],
+      [2072,"            return"],
+      [2074,"        size = 0 if path.is_symlink() else _dir_bytes(path)"],
+      [2076,"        freed += size"],
+      [
+        2078,
+        "        actions.append(f\"  {'would remove' if" +
+          " dry else 'removed'} {label} ({_fmt_bytes(siz" +
+          "e)})\")"
+      ],
+      [2080,"        if not dry:"],
+      [2082,"            try:"],
+      [2084,"                safepath.remove(home, path)"],
+      [2087,"            except (safepath.OutsideRoot, OSError) as exc:"],
+      [2089,"                actions.append(f\"  could not remove {label}: {exc}\")"]
+    ],
+    [
+      [2200,"                    continue"],
+      [2202,"            if not dry and shutil.which(\"git\") and (repo / \"HEAD\").exists():"],
+      [
+        2204,
+        "                subprocess.run([\"git\", f\"--gi" +
+          "t-dir={repo}\", \"gc\", \"--auto\", \"--quiet\"],"
+      ],
+      [2205,"                               capture_output=True, timeout=60)"],
+      [2209,"    for old_log in sorted(home.glob(\"web.log.*\")):"],
+      [2211,"        remove(old_log, old_log.name)"],
+      [2214,"    if actions:"],
+      [2216,"        print(\"\\n\".join(actions))"],
+      [2218,"        print(f\"{'Would free' if dry else 'Freed'} {_fmt_bytes(freed)}.\")"],
+      [2219,"    else:"],
+      [2221,"        print(f\"Nothing to clean (threshold: {args.days:g} days).\")"],
+      [2223,"    return 0"]
+    ]
+  ],
+  "user-command": [
+    [
+      [123,"def expand(cwd: Path, text: str, project: bool = True, taken: Any = ()) -> str | None:"],
+      [
+        124,
+        "    \"\"\"The message a `/name words` stands for" +
+          ", or None when no such command is here.\"\"\""
+      ],
+      [128,"    head, _, rest = text.strip().partition(\" \")"],
+      [130,"    if not head.startswith(\"/\"):"],
+      [132,"        return None"],
+      [135,"    name, args = head[1:].lower(), rest.strip()"],
+      [
+        138,
+        "    command = next((c for c in available(cwd," +
+          " project, taken) if c[\"name\"] == name), None)"
+      ],
+      [140,"    if command is None:"],
+      [142,"        return None"]
+    ],
+    [
+      [144,"    if command[\"kind\"] == \"builtin\":"],
+      [146,"        body = BUILTIN[name][1]"],
+      [148,"    elif command[\"kind\"] == \"skill\":"],
+      [
+        150,
+        "        body = f\"Use the `{name}` skill: read" +
+          " {command['path']} first and follow it.\\n\\n$A" +
+          "RGUMENTS\""
+      ],
+      [151,"    else:"],
+      [153,"        try:"],
+      [
+        155,
+        "            body = _without_front_matter(Path" +
+          "(command[\"path\"]).read_text(encoding=\"utf-8\"," +
+          " errors=\"replace\"))"
+      ],
+      [157,"        except OSError:"],
+      [159,"            return None"],
+      [161,"    if \"$ARGUMENTS\" in body:"],
+      [163,"        body = body.replace(\"$ARGUMENTS\", args)"],
+      [165,"    elif args:"],
+      [167,"        body = body.rstrip() + \"\\n\\n\" + args"],
+      [169,"    return body.strip()"]
+    ]
+  ],
+  "oauth-logout": [
+    [
+      [757,"def logout(store: Store) -> bool:"],
+      [
+        758,
+        "    \"\"\"Revoke the refresh token, then clear t" +
+          "he tokens. Keeps the issued client ID and the" +
+          " host ID."
+      ],
+      [759,"    Returns whether revocation was confirmed.\"\"\""],
+      [761,"    data = store.load()"],
+      [763,"    acct = data[\"accounts\"].get(data[\"active\"]) if data[\"active\"] else None"],
+      [765,"    if not acct or not acct.get(\"refresh_token\"):"],
+      [767,"        return True"],
+      [769,"    revoked = False"],
+      [772,"    for attempt in range(3):"],
+      [774,"        try:"],
+      [
+        776,
+        "            endpoint = get_json(f\"{auth_base(" +
+          ")}/.well-known/openid-configuration\")[\"revoca" +
+          "tion_endpoint\"]"
+      ],
+      [
+        778,
+        "            post_form(endpoint, {\"token\": acc" +
+          "t[\"refresh_token\"], \"token_type_hint\": \"refre" +
+          "sh_token\","
+      ],
+      [779,"                                 \"client_id\": acct[\"client_id\"]})"],
+      [781,"            revoked = True"],
+      [783,"            break"]
+    ],
+    [
+      [786,"        except urllib.error.HTTPError as exc:"],
+      [788,"            if exc.code < 500:"],
+      [790,"                break"],
+      [
+        792,
+        "        except (urllib.error.URLError, Timeou" +
+          "tError, ConnectionError, ValueError, KeyError" +
+          "):"
+      ],
+      [794,"            pass"],
+      [796,"        time.sleep(1.0 * (attempt + 1))"],
+      [798,"    _clear_tokens(acct)"],
+      [800,"    store.save(data)"],
+      [802,"    return revoked"]
+    ]
+  ],
+  "send-attempt": [
+    [
+      [2028,"    def _send_once(self, token: str | None, kind: str) -> dict[str, Any]:"],
+      [2030,"        t1 = now()"],
+      [2033,"        self._req, self._summary = None, \"\""],
+      [2035,"        self._pending_summaries = []"],
+      [2037,"        self._response_started = False"],
+      [2039,"        self._last_transport = \"http\""],
+      [2041,"        try:"],
+      [2043,"            out = self.provider.send(self._summary_request or self, token, kind)"],
+      [2046,"        except BaseException as exc:"],
+      [
+        2048,
+        "            self._outcome(False, latency_s=ro" +
+          "und(now() - t1, 3), error_type=type(exc).__na" +
+          "me__,"
+      ],
+      [
+        2049,
+        "                          status=getattr(exc," +
+          " \"status\", None), code=getattr(exc, \"code\", N" +
+          "one),"
+      ],
+      [2050,"                          error=str(getattr(exc, \"body\", None) or exc))"],
+      [2052,"            raise"]
+    ],
+    [
+      [2054,"        out[\"_latency_s\"] = now() - t1"],
+      [
+        2057,
+        "        self._outcome(True, latency_s=round(o" +
+          "ut[\"_latency_s\"], 3), status=out.get(\"status\"" +
+          "),"
+      ],
+      [2058,"                      output=out.get(\"output\"), usage=out.get(\"usage\"),"],
+      [
+        2059,
+        "                      **{k: out[k] for k in (" +
+          "\"incomplete_details\", \"refusal\", \"stop_reason" +
+          "\") if out.get(k)})"
+      ],
+      [2062,"        for summary in self._pending_summaries:"],
+      [2064,"            self.journal(\"reasoning\", text=summary)"],
+      [2066,"        self._pending_summaries = []"],
+      [2068,"        return out"]
+    ],
+    [
+      [2073,"    def _send_request(self, token: str | None, kind: str) -> dict[str, Any]:"],
+      [2075,"        limit = self._retry_limit(\"request_max_retries\")"],
+      [2078,"        for attempt in range(limit + 1):"],
+      [2080,"            self._check_cancel()"],
+      [2082,"            try:"],
+      [2084,"                return self._send_once(token, kind)"],
+      [2087,"            except _providers.HTTPStatusError as exc:"],
+      [2089,"                err = ModelError(exc.status, exc.body)"],
+      [
+        2093,
+        "                if exc.status < 500 or err.co" +
+          "de in NON_RETRYABLE_CODES or _compaction.over" +
+          "flow(err) or attempt == limit:"
+      ],
+      [2095,"                    raise"],
+      [
+        2097,
+        "                wait = exc.retry_after if exc" +
+          ".retry_after is not None else retry_delay(att" +
+          "empt)"
+      ],
+      [
+        2099,
+        "                if not self._backoff(wait, f\"" +
+          "HTTP {exc.status}\", attempt, exc.status, erro" +
+          "r_detail(exc.body),"
+      ],
+      [2100,"                                     layer=\"request\", max_retries=limit):"],
+      [2102,"                    raise self._gave_up(err) from None"]
+    ],
+    [
+      [2105,"            except NETWORK_ERRORS as exc:"],
+      [2107,"                self._check_cancel()"],
+      [2109,"                if not network_error(exc):"],
+      [2111,"                    raise"],
+      [2113,"                cause = getattr(exc, \"reason\", exc)"],
+      [2115,"                if isinstance(cause, ssl.SSLCertVerificationError):"],
+      [2117,"                    raise ModelError(0, _connection_problem(exc)) from None"],
+      [2119,"                if self._response_started:"],
+      [2121,"                    raise StreamInterrupted(_connection_problem(exc)) from None"],
+      [2123,"                local = refused_here(exc, self.cfg.get(\"api_base\"))"],
+      [2125,"                if local and attempt >= LOCAL_REFUSED_TRIES - 1:"],
+      [2127,"                    raise self._gave_up(exc, local=True) from None"],
+      [2129,"                if attempt == limit:"],
+      [2131,"                    raise"],
+      [
+        2133,
+        "                if not self._backoff(retry_de" +
+          "lay(attempt), _connection_problem(exc), attem" +
+          "pt,"
+      ],
+      [
+        2134,
+        "                                     layer=\"r" +
+          "equest\", max_retries=min(limit, 2) if local e" +
+          "lse limit):"
+      ],
+      [2136,"                    raise self._gave_up(exc) from None"],
+      [2138,"        raise AssertionError(\"request retry loop exhausted\")"]
+    ]
+  ],
+  "json-headless": [
+    [
+      [6313,"    def __call__(self, kind: str, data: dict[str, Any]) -> None:"],
+      [6315,"        if kind == \"stream\":"],
+      [6317,"            name = self.STREAM.get(data[\"event\"])"],
+      [6319,"            if name:"],
+      [
+        6321,
+        "                self.emit({\"type\": name, \"delta\": data[\"data\"].get(\"delta\", \"\")})"
+      ],
+      [6323,"        elif kind == \"model_call\":"],
+      [6325,"            self.emit({\"type\": \"model_call\", \"turn\": data.get(\"turn\")})"],
+      [6327,"        elif kind == \"tool_start\":"],
+      [
+        6329,
+        "            self.emit({\"type\": \"tool_start\", " +
+          "\"name\": data[\"name\"], \"args\": data[\"args\"]})"
+      ],
+      [6331,"        elif kind == \"tool_end\":"],
+      [
+        6333,
+        "            self.emit({\"type\": \"tool_end\", \"n" +
+          "ame\": data[\"name\"], \"result\": str(data[\"resul" +
+          "t\"])})"
+      ],
+      [6335,"        elif kind == \"transcript_edit\":"],
+      [6339,"            self.emit({\"type\": \"context_edit\", **{k: v for k, v in data.items()}})"],
+      [
+        6341,
+        "        elif kind in (\"retry\", \"transport_fal" +
+          "lback\", \"compaction_start\", \"compaction\", \"co" +
+          "mpaction_failed\"):"
+      ],
+      [6343,"            self.emit({\"type\": kind, **data})"]
+    ],
+    [
+      [
+        6367,
+        "def run_headless(session_dir: Path, *, consol" +
+          "e: Console, json_out: Any = None, message: st" +
+          "r | None = None,"
+      ],
+      [6368,"                 overrides: dict[str, Any] | None = None) -> tuple[int, str]:"],
+      [
+        6369,
+        "    \"\"\"Run a session without the interface. A" +
+          " new one works on its task.md; with *message*" +
+          " an earlier one gets that"
+      ],
+      [
+        6370,
+        "    as its next message (*overrides*: the mod" +
+          "el and effort for this run) and ends when the" +
+          " model replies.\"\"\""
+      ],
+      [6372,"    agent = Agent(session_dir)"],
+      [6374,"    agent.log_to_stderr = False"],
+      [6377,"    try:"],
+      [
+        6379,
+        "        saved_cfg = json.loads((session_dir /" +
+          " \"config.json\").read_text(encoding=\"utf-8\"))"
+      ],
+      [6381,"    except (OSError, ValueError):"],
+      [6383,"        saved_cfg = {}"],
+      [
+        6385,
+        "    workdir = Path((saved_cfg.get(\"workdir\") " +
+          "if isinstance(saved_cfg, dict) else None) or " +
+          "Path.cwd())"
+      ],
+      [6387,"    hooks.attach(agent, session_dir, workdir)"],
+      [6389,"    renderer: Any = (JsonEvents(json_out) if json_out is not None else"],
+      [6390,"                     Renderer(console, workdir=workdir,"],
+      [6391,"                              theme=session.load_settings().get(\"theme\")))"],
+      [6393,"    agent.observer = renderer"],
+      [6395,"    if json_out is not None:"],
+      [
+        6397,
+        "        renderer.emit({\"type\": \"session\", \"sc" +
+          "hema\": JSON_SCHEMA, \"id\": session_dir.name, \"" +
+          "path\": str(session_dir),"
+      ],
+      [6398,"                       \"version\": __version__, \"resumed\": message is not None})"]
+    ]
+  ],
+  "terminal-input": [
+    [
+      [
+        1442,
+        "    def __init__(self, host: Host, *, command" +
+          "s: dict[str, str], files: Any, history: Histo" +
+          "ry, style: Any,"
+      ],
+      [
+        1443,
+        "                 needs_arg: set[str] = frozenset(), input: Any = None, output: Any = None,"
+      ],
+      [1444,"                 log: \"ScreenLog | None\" = None, vim: bool = False) -> None:"],
+      [
+        1449,
+        "        self.host, self.commands, self.files," +
+          " self.needs_arg = host, commands, files, need" +
+          "s_arg"
+      ],
+      [
+        1452,
+        "        self.buffer = InputBuffer(history=his" +
+          "tory, multiline=True, on_text_changed=lambda " +
+          "_: self._text_changed())"
+      ],
+      [
+        1455,
+        "        self.find = Buffer(multiline=False, o" +
+          "n_text_changed=lambda _: self._find_changed()" +
+          ")   # Ctrl-F's query"
+      ],
+      [
+        1457,
+        "        self.finding: str | None = None      " +
+          "  # Ctrl-F: \"typing\" the query, or \"moving\" b" +
+          "etween its matches"
+      ],
+      [1459,"        self.found = (0, 0)                    # (which match, how many)"],
+      [
+        1461,
+        "        self.left = \"\"                       " +
+          "  # what was in the input when Ctrl-R left it"
+      ],
+      [1463,"        self.last_ctrl_d = 0.0"]
+    ],
+    [
+      [1486,"        self.bar_kind = \"wide\"                             # meter.KINDS"],
+      [1488,"        self.log = log"],
+      [
+        1490,
+        "        self.app = Application(layout=Layout(" +
+          "self._layout() if log is None else HSplit([lo" +
+          "g.window(), self._layout()]),"
+      ],
+      [1491,"                                             focused_element=self.input_window),"],
+      [
+        1492,
+        "                               key_bindings=s" +
+          "elf._bindings(), style=style, erase_when_done" +
+          "=log is None,"
+      ],
+      [
+        1493,
+        "                               full_screen=lo" +
+          "g is not None, refresh_interval=0.12, input=i" +
+          "nput, output=output,"
+      ],
+      [
+        1494,
+        "                               mouse_support=" +
+          "Condition(lambda: log is not None and mouse_c" +
+          "apture[0]),"
+      ],
+      [
+        1495,
+        "                               editing_mode=EditingMode.VI if vim else EditingMode.EMACS)"
+      ],
+      [1497,"        if log is not None:"],
+      [1499,"            hold_screen(self.app)"],
+      [1503,"            def copied(text: str) -> None:"],
+      [1505,"                copy_to_clipboard(text, self.app.output)"],
+      [1507,"                self.flash(f\"Copied {len(text)} characters\", 2.0)"],
+      [1509,"            log.on_copy = copied"],
+      [
+        1511,
+        "        self.app.ttimeoutlen = 0.1           " +
+          " # a lone Esc acts at once; Esc then Enter st" +
+          "ill adds a line"
+      ],
+      [
+        1513,
+        "        self.app.timeoutlen = 0.15           " +
+          " # (Esc is also the start of Esc-Enter: wait " +
+          "for that only briefly)"
+      ],
+      [1515,"        threading.Thread(target=self._animate, daemon=True).start()"]
+    ]
+  ],
+  "terminal-handle": [
+    [
+      [3401,"    def handle(self, text: str) -> str | None:"],
+      [3403,"        stripped = text.strip()"],
+      [3405,"        literal = bool(text[:1].isspace())"],
+      [3407,"        if not literal and stripped.startswith(\"!\"):"],
+      [3409,"            self.shell(stripped)"],
+      [3411,"            return None"],
+      [3413,"        cmd = stripped.split()[0] if stripped and not literal else \"\""],
+      [3415,"        if cmd in ALIASES:"],
+      [3417,"            stripped = ALIASES[cmd] + stripped[len(cmd):]"],
+      [3419,"            cmd = ALIASES[cmd]"],
+      [3421,"        if stripped.startswith(\"/\") and cmd in COMMANDS:"],
+      [3423,"            self.renderer.command(stripped)"],
+      [3425,"            if self.busy and cmd not in self.BUSY_OK:"],
+      [3428,"                self.prefill = stripped"],
+      [
+        3430,
+        "                self.renderer.info(Text(f\"{cm" +
+          "d} runs once the model is done; it is back in" +
+          " the input (esc stops \""
+      ],
+      [3431,"                                        \"the model)\", style=\"dim\"))"],
+      [3433,"                return None"],
+      [3435,"            try:"],
+      [3437,"                return self.command(stripped)"],
+      [
+        3440,
+        "            except session.SettingsError as e" +
+          "xc:      # config.json broke while the sessio" +
+          "n was open"
+      ],
+      [3442,"                self.say(f\"Not saved as a default: {exc}\", \"err\")"],
+      [3444,"                return None"]
+    ],
+    [
+      [3492,"            if self.busy:"],
+      [3494,"                if images:"],
+      [
+        3496,
+        "                    self.renderer.notice(\"Ima" +
+          "ges go with a new message once the model is d" +
+          "one (esc stops it); your \""
+      ],
+      [3497,"                                         \"message is back in the input.\", \"warn\")"],
+      [3499,"                    self.prefill = text"],
+      [3501,"                    return None"],
+      [3503,"                self.queued.append(text)"],
+      [3505,"                self.sent_as[text] = model_text"],
+      [3507,"                self.agent.queue_message(model_text)"],
+      [3509,"                return None"],
+      [3511,"        self.renderer.user(stripped, labels)"],
+      [3514,"        for note in problems:"],
+      [3516,"            self.renderer.info(Text(note, style=\"warn\"))"],
+      [3518,"        self.start_turn(model_text, images)"],
+      [3520,"        return None"]
+    ],
+    [
+      [4620,"    def command(self, text: str) -> str | None:"],
+      [4624,"        cmd, _, arg = text.partition(\" \")"],
+      [4626,"        arg = arg.strip()"],
+      [4628,"        if cmd == \"/quit\":"],
+      [4630,"            return \"quit\""],
+      [4632,"        if cmd == \"/undo\":"],
+      [4634,"            self.undo()"],
+      [4636,"        elif cmd == \"/help\":"],
+      [4638,"            self.help()"],
+      [4640,"        elif cmd == \"/model\":"],
+      [4642,"            if not arg:"],
+      [4644,"                models = self.models()"],
+      [4646,"                current = str(self.agent.cfg[\"model\"])"],
+      [4648,"                if models:"],
+      [
+        4651,
+        "                    rows = [(m, \"current\" if m == current else \"\") for m in models]"
+      ],
+      [
+        4653,
+        "                    pick = self.select(\"Model" +
+          "\", rows, initial=models.index(current) if cur" +
+          "rent in models else 0,"
+      ],
+      [
+        4654,
+        "                                       subtit" +
+          "le=\"Used for this session and new ones · type" +
+          " a name the list \""
+      ],
+      [4655,"                                                \"does not have to use it\","],
+      [
+        4656,
+        "                                       typed=" +
+          "(\"Use “{}”\", \"a name the service did not list" +
+          "\"))"
+      ]
+    ]
+  ],
+  "terminal-turn": [
+    [
+      [3806,"    def send(self, text: str, images: list[tuple[str, bytes]] | None = None) -> bool:"],
+      [
+        3807,
+        "        \"\"\"Run one turn (in the working threa" +
+          "d). Returns False when the turn was interrupt" +
+          "ed or failed.\"\"\""
+      ],
+      [
+        3809,
+        "        self.agent.sync()                    " +
+          "# turns run meanwhile by another Freehand on " +
+          "this session come first"
+      ],
+      [3813,"        asked, at, sent = text, len(self.agent.items), time.time()"],
+      [3817,"        def record(commit: str | None) -> None:"],
+      [3819,"            with self.snap_lock:"],
+      [3821,"                self.save_messages(self.messages()"],
+      [
+        3822,
+        "                                   + [{\"items" +
+          "\": at, \"commit\": commit, \"text\": asked[:4000]" +
+          ", \"time\": sent}])"
+      ],
+      [
+        3825,
+        "        ready = self.snaps.checkpoint_async(t" +
+          "ui.fit((asked.strip().splitlines() or [\"\"])[0" +
+          "], 80), record,"
+      ],
+      [3826,"                                            lock=self.snap_lock)"],
+      [3828,"        self._last_snap = ready"],
+      [3830,"        self.agent.tools_gate = ready"],
+      [3832,"        parts = []"],
+      [3836,"        for _, data in images or []:"],
+      [3838,"            export.store_image(self.dir, data)"],
+      [3840,"            parts.append(image_part(data))"],
+      [3842,"        if self.fresh:"],
+      [3844,"            text = session.context_block(self.cwd, project=self.trusted()) + text"],
+      [3846,"            self.fresh = False"],
+      [3848,"        t0 = time.time()"]
+    ],
+    [
+      [3851,"        def stopped() -> None:"],
+      [
+        3856,
+        "            cut = self._said.strip() if len(self.agent.items) == self._said_at else \"\""
+      ],
+      [3858,"            kept = said_item(self.agent.provider.name, cut) if cut else None"],
+      [3860,"            if kept:"],
+      [3862,"                self.agent.journal(\"assistant\", text=cut)"],
+      [3864,"            self.agent.interrupted()"],
+      [3866,"            if kept:"],
+      [3868,"                self.agent.items.append(kept)"],
+      [3870,"                self.agent.save_transcript()"],
+      [3872,"                self.agent.save_meta()"],
+      [3875,"        try:"],
+      [
+        3879,
+        "            status, summary = self.agent.subm" +
+          "it(text, [p for p in parts if p], clear_cance" +
+          "l=False, on_cancel=stopped)"
+      ],
+      [3881,"        except (Cancelled, KeyboardInterrupt):"],
+      [3883,"            self.agent.tools_gate = None"],
+      [3885,"            self._said = \"\""],
+      [3887,"            self.wait_stage(cut=True)"]
+    ],
+    [
+      [3925,"        ready.wait()"],
+      [3927,"        self.agent.tools_gate = None"],
+      [3929,"        self.finish_snapshot()"],
+      [3931,"        if self.snaps.disabled and not self.snap_warned:"],
+      [3933,"            self.renderer.notice(self.snaps.disabled, \"warn\")"],
+      [3935,"            self.snap_warned = True"],
+      [
+        3937,
+        "        self.wait_stage()                    " +
+          "             # a context edit just before the" +
+          " end plays out first"
+      ],
+      [3939,"        self.renderer.settle()"],
+      [3941,"        self.renderer.close_line()"],
+      [3943,"        elapsed = time.time() - t0"],
+      [
+        3945,
+        "        hooks.run_event(\"post_turn\", {\"sessio" +
+          "n\": self.dir.name, \"cwd\": str(self.cwd), \"sta" +
+          "tus\": status,"
+      ],
+      [
+        3946,
+        "                                      \"elapse" +
+          "d_s\": round(elapsed, 1)}, cwd=self.cwd, block" +
+          "ing=False)"
+      ],
+      [3948,"        if status == \"context_full\":"],
+      [
+        3950,
+        "            self.renderer.close_turn(Text(f\"T" +
+          "he conversation no longer fits: {summary}. /c" +
+          "ontext opens the transcript so \""
+      ],
+      [
+        3951,
+        "                                          \"yo" +
+          "u can cut it down (the model's own edits work" +
+          " the same way), /new starts a \""
+      ],
+      [
+        3952,
+        "                                          \"fr" +
+          "esh session, /model can switch to a model wit" +
+          "h a larger window.\", style=\"err\"))"
+      ],
+      [3954,"        elif status not in (\"replied\", \"done\"):"],
+      [3956,"            self.renderer.close_turn(Text(f\"{status}: {summary}\", style=\"err\"))"],
+      [3957,"        else:"],
+      [
+        3959,
+        "            self.renderer.close_turn(Text.ass" +
+          "emble((\"✓ \", \"ok\"), (f\"Worked for {tui.durati" +
+          "on(elapsed)}\", \"dim\")))"
+      ],
+      [3961,"            if not getattr(self, \"titling\", False) and session.auto_titles():"],
+      [
+        3963,
+        "                self.titling = True          " +
+          "             # one try per session opened: a " +
+          "failed one is not repeated"
+      ],
+      [
+        3965,
+        "                threading.Thread(target=sessi" +
+          "on.auto_title, args=(self.dir,), name=\"freeha" +
+          "nd-title\", daemon=True).start()"
+      ],
+      [3967,"        self.notify(elapsed, status)"],
+      [3969,"        window = self.agent.cfg.get(\"context_window\")"],
+      [
+        3971,
+        "        if window and self.agent.meta[\"last_c" +
+          "ontext_tokens\"] >= 0.85 * window and status !" +
+          "= \"context_full\":"
+      ],
+      [
+        3973,
+        "            self.renderer.notice(f\"The contex" +
+          "t is {100 * self.agent.meta['last_context_tok" +
+          "ens'] / window:.0f}% full. \""
+      ],
+      [
+        3974,
+        "                                 \"The model s" +
+          "ees this too and can trim its transcript; /co" +
+          "ntext lets you do it.\", \"warn\")"
+      ],
+      [3976,"        return status in (\"replied\", \"done\")"]
+    ]
+  ],
+  "terminal-observe": [
+    [
+      [2573,"    def observe(self, kind: str, data: dict[str, Any]) -> None:"],
+      [2575,"        if kind == \"delivered\":"],
+      [2577,"            with self.queue_lock:"],
+      [2579,"                if self.queued:"],
+      [2581,"                    self.queued.pop(0)"],
+      [2583,"        if kind == \"model_call\":"],
+      [2586,"            self._said, self._said_at = \"\", len(self.agent.items)"],
+      [
+        2588,
+        "        elif kind == \"stream\" and data.get(\"event\") == \"response.output_text.delta\":"
+      ],
+      [2590,"            self._said += (data.get(\"data\") or {}).get(\"delta\", \"\")"],
+      [
+        2592,
+        "        elif kind in (\"retry\", \"transport_fal" +
+          "lback\", \"compaction_start\", \"compaction\", \"co" +
+          "mpaction_failed\"):"
+      ],
+      [
+        2594,
+        "            self._said = \"\"                  " +
+          "             # the call streams the whole rep" +
+          "ly again"
+      ]
+    ],
+    [
+      [2596,"        with self.hold_lock:"],
+      [
+        2598,
+        "            if kind == \"transcript_edit\" and " +
+          "self.held is None and self.context_edited(dat" +
+          "a):"
+      ],
+      [2600,"                return"],
+      [
+        2602,
+        "            if kind == \"transcript_edit\":    " +
+          "             # one stage at a time: a second " +
+          "edit just moves the bar"
+      ],
+      [2604,"                self.context_edited(data, play=False)"],
+      [
+        2606,
+        "            if self.held is not None:        " +
+          "             # the stage is up: the scrollbac" +
+          "k waits for its line"
+      ],
+      [2608,"                self.held.append((kind, data))"],
+      [2610,"                return"],
+      [2612,"        self.renderer(kind, data)"]
+    ]
+  ],
+  "web-authorize": [
+    [
+      [
+        1468,
+        "    def allowed(self, changing: bool, query: " +
+          "dict[str, str] | None = None, path: str = \"\")" +
+          " -> bool:"
+      ],
+      [1470,"        if not self.own_host():"],
+      [1472,"            return False"],
+      [1474,"        origin = self.headers.get(\"Origin\")"],
+      [1476,"        if origin is not None and origin not in self.own_origin():"],
+      [1478,"            return False"],
+      [
+        1480,
+        "        if changing and (self.headers.get(\"Co" +
+          "ntent-Type\") or \"\").split(\";\")[0].strip() != " +
+          "\"application/json\":"
+      ],
+      [
+        1482,
+        "            return False                     " +
+          "         # a plain form posted from another p" +
+          "age cannot be JSON"
+      ]
+    ],
+    [
+      [1484,"        if not changing and query:"],
+      [1486,"            ticket = str(query.get(\"ticket\") or \"\")"],
+      [1488,"            if ticket and self.hub.ticket_allows(ticket, path):"],
+      [
+        1490,
+        "                return True                  " +
+          "         # EventSource, images, PDF frames an" +
+          "d downloads cannot set headers"
+      ],
+      [1492,"        given = \"\""],
+      [1494,"        bearer = self.headers.get(\"Authorization\") or \"\""],
+      [1496,"        if bearer.startswith(\"Bearer \"):"],
+      [1498,"            given = bearer[7:]"],
+      [1500,"        return hmac.compare_digest(given.encode(), self.hub.token.encode())"]
+    ]
+  ],
+  "resource-ticket": [
+    [
+      [435,"    def issue_ticket(self, scope: str, held: str = \"\") -> str:"],
+      [
+        436,
+        "        \"\"\"A value for one GET scope, so an i" +
+          "mage/PDF/EventSource URL does not have to car" +
+          "ry the session token."
+      ],
+      [
+        438,
+        "        *held* is the ticket the page already" +
+          " has for this scope. While it is still good i" +
+          "t is given more time"
+      ],
+      [
+        439,
+        "        rather than replaced, so the URLs the" +
+          " page built with it (an image not loaded yet," +
+          " the event stream when it"
+      ],
+      [
+        440,
+        "        reconnects) stay good for as long as " +
+          "the page is open, and run out once it stops a" +
+          "sking.\"\"\""
+      ],
+      [442,"        with self.lock:"],
+      [444,"            now = time.time()"],
+      [
+        448,
+        "            self.tickets = {value: item for v" +
+          "alue, item in self.tickets.items() if item[1]" +
+          " > now}"
+      ],
+      [
+        450,
+        "            ticket = held if held and self.ti" +
+          "ckets.get(held, (\"\", 0.0))[0] == scope else s" +
+          "ecrets.token_urlsafe(24)"
+      ],
+      [452,"            self.tickets[ticket] = (scope, now + TICKET_TTL_S)"],
+      [454,"        return ticket"]
+    ],
+    [
+      [459,"    def ticket_allows(self, ticket: str, path: str) -> bool:"],
+      [461,"        with self.lock:"],
+      [463,"            item = self.tickets.get(ticket)"],
+      [465,"            if not item or item[1] <= time.time():"],
+      [467,"                self.tickets.pop(ticket, None)"],
+      [469,"                return False"],
+      [471,"            scope = item[0]"],
+      [473,"        if scope == \"/api/workbench/bootstrap.js\":"],
+      [475,"            return path == scope"],
+      [
+        477,
+        "        if scope.startswith(\"/api/sessions/\")" +
+          " and scope.endswith(\"/\") and path.startswith(" +
+          "scope):"
+      ],
+      [480,"            return path[len(scope):].split(\"/\", 1)[0] in TICKET_ROUTES"],
+      [482,"        return False"]
+    ]
+  ],
+  "web-post": [
+    [
+      [2095,"    def do_POST(self) -> None:"],
+      [2097,"        self.hub.active = time.time()"],
+      [2099,"        if not self.allowed(changing=True):"],
+      [2102,"            self.close_connection = True"],
+      [
+        2104,
+        "            self.json({\"error\": \"This request" +
+          " did not come from Freehand's own page.\", \"co" +
+          "de\": \"forbidden\"}, 403)"
+      ],
+      [2106,"            return"],
+      [2108,"        try:"],
+      [
+        2111,
+        "            self.json(self.post([p for p in u" +
+          "rllib.parse.urlsplit(self.path).path.split(\"/" +
+          "\") if p], self.body()))"
+      ],
+      [2114,"        except ApiError as exc:"],
+      [
+        2116,
+        "            if exc.status in (400, 413):     " +
+          "         # perhaps refused before the body wa" +
+          "s read: as above"
+      ],
+      [2118,"                self.close_connection = True"],
+      [2120,"            self.json(exc.payload, exc.status)"],
+      [2123,"        except workbench.WorkbenchError as exc:"],
+      [2125,"            self.json({\"error\": str(exc), \"code\": exc.code}, exc.status)"],
+      [2128,"        except (ControlError, session.SettingsError) as exc:"],
+      [
+        2130,
+        "            self.json({\"error\": str(exc), \"co" +
+          "de\": \"refused\", \"detail\": getattr(exc, \"detai" +
+          "l\", \"\")}, 409)"
+      ],
+      [2133,"        except Exception as exc:  # noqa: BLE001"],
+      [2135,"            self.json(unexpected(exc), 500)"]
+    ],
+    [
+      [2182,"        if parts == [\"api\", \"trust\"]:"],
+      [
+        2184,
+        "            session.set_trust(hub.folder(data.get(\"cwd\")), bool(data.get(\"trusted\")))"
+      ],
+      [2186,"            return {\"ok\": True}"],
+      [2188,"        if parts == [\"api\", \"sessions\"]:"],
+      [
+        2190,
+        "            return {\"id\": hub.create(hub.loca" +
+          "tion(data), data.get(\"worktree\")).dir.name}"
+      ],
+      [2192,"        if parts == [\"api\", \"projects\"]:"],
+      [
+        2194,
+        "            return {\"path\": hub.list_project(" +
+          "data.get(\"path\"), not data.get(\"remove\"))}"
+      ]
+    ],
+    [
+      [2296,"        if len(parts) == 4 and parts[:2] == [\"api\", \"sessions\"]:"],
+      [2299,"            c, action = hub.controller(parts[2]), parts[3]"],
+      [2301,"            if action == \"file-action\":"],
+      [2303,"                path = linked_file(c, data.get(\"path\", \"\"))"],
+      [2305,"                action = str(data.get(\"action\", \"\"))"],
+      [
+        2307,
+        "                url = hub.html_previews.url(p" +
+          "ath) if action == \"browser\" and path.suffix.l" +
+          "ower() in HTML_FILES else \"\""
+      ],
+      [
+        2309,
+        "                linked_file_action(path, acti" +
+          "on, browser_url=url, editor=str(data.get(\"edi" +
+          "tor\", \"code\")))"
+      ],
+      [2311,"                return {\"ok\": True}"],
+      [2313,"            if action == \"message\":"],
+      [2315,"                images = []"],
+      [2318,"                for img in (data.get(\"images\") or [])[:IMAGES_MAX]:"],
+      [2320,"                    try:"],
+      [
+        2322,
+        "                        raw = base64.b64decod" +
+          "e(str(img.get(\"data\") or \"\"), validate=True)"
+      ],
+      [2324,"                    except (binascii.Error, ValueError, AttributeError):"],
+      [2326,"                        raise ApiError(400, \"An image could not be read.\") from None"],
+      [2328,"                    if len(raw) > IMAGE_MAX:"],
+      [
+        2330,
+        "                        raise ApiError(413, f" +
+          "\"{img.get('name') or 'An image'} is larger th" +
+          "an 4 MB.\")"
+      ],
+      [2332,"                    images.append((str(img.get(\"name\") or \"image\"), raw))"],
+      [
+        2334,
+        "                images += hub.pictures(c, dat" +
+          "a.get(\"pictures\"))       # kept with the sess" +
+          "ion: sent once more"
+      ],
+      [2336,"                mode = data.get(\"mode\", \"steer\")"],
+      [2338,"                if mode not in (\"steer\", \"queue\"):"],
+      [2340,"                    raise ApiError(400, \"Message mode must be steer or queue.\")"],
+      [
+        2342,
+        "                return {\"result\": c.send(hub.expand(c, str(data.get(\"text\") or \"\")),"
+      ],
+      [2343,"                                         images[:IMAGES_MAX], mode=mode)}"]
+    ]
+  ],
+  "web-create": [
+    [
+      [1381,"    def create(self, cwd: Path | None, worktree: Any = None) -> Controller:"],
+      [
+        1382,
+        "        \"\"\"A new session in *cwd*, started as" +
+          " the terminal interface starts one: whether t" +
+          "he folder's AGENTS.md and"
+      ],
+      [
+        1383,
+        "        skills are loaded follows whether it " +
+          "is trusted, and a folder nobody has decided a" +
+          "bout is asked about first"
+      ],
+      [1384,"        (code \"needs_trust\").\"\"\""],
+      [1386,"        if self.workbench.config_problem():"],
+      [
+        1388,
+        "            raise ApiError(409, \"Fix the inva" +
+          "lid configuration in Service health before st" +
+          "arting a conversation.\")"
+      ],
+      [1390,"        if cwd is not None and session.trust(cwd) is None:"],
+      [
+        1392,
+        "            raise ApiError(409, \"Do you trust" +
+          " the files in this folder?\", \"needs_trust\","
+      ],
+      [1393,"                           project=session.project_key(cwd))"]
+    ],
+    [
+      [
+        1395,
+        "        if worktree and cwd is not None:     " +
+          "         # a branch and folder of its own, th" +
+          "en the session in it"
+      ],
+      [1397,"            if not isinstance(worktree, dict):"],
+      [1399,"                raise ApiError(400, \"Invalid worktree.\")"],
+      [1401,"            from freehand import gitflow"],
+      [1403,"            base = str(worktree.get(\"base\") or \"\")"],
+      [1405,"            target = gitflow.new_worktree(cwd, worktree.get(\"branch\"), base)"],
+      [
+        1407,
+        "            d = session.create(target, intera" +
+          "ctive=True, worktree={\"project\": cwd, \"branch" +
+          "\": worktree[\"branch\"],"
+      ],
+      [
+        1408,
+        "                                             " +
+          "                      \"base\": base}, web=True" +
+          ")"
+      ],
+      [1409,"        else:"],
+      [1411,"            d = session.create(cwd, interactive=True, web=True)"],
+      [
+        1413,
+        "        if str(cwd) in ((session.load_setting" +
+          "s().get(\"web_projects\") or {}).get(\"hidden\") " +
+          "or []):"
+      ],
+      [
+        1415,
+        "            self.list_project(cwd, True)     " +
+          "         # worked in again: it is a project o" +
+          "f the sidebar again"
+      ],
+      [1417,"        with self.lock:"],
+      [1419,"            self.controllers[d.name] = Controller(d, Path(session.info(d)[\"cwd\"]))"],
+      [1421,"            return self.controllers[d.name]"]
+    ]
+  ],
+  "web-turn": [
+    [
+      [1490,"    def turn(self, text: str, images: list[tuple[str, bytes]]) -> bool:"],
+      [
+        1492,
+        "        self.agent.sync()                    " +
+          "# turns run meanwhile by another Freehand on " +
+          "this session come first"
+      ],
+      [1496,"        asked, at, sent = text, len(self.agent.items), time.time()"],
+      [1498,"        snap: dict[str, Any] = {}"],
+      [1500,"        self._turn_tools = 0"],
+      [1504,"        def record(commit: str | None) -> None:"],
+      [1506,"            snap[\"commit\"] = commit"],
+      [1508,"            with self.lock:"],
+      [1510,"                self.save_messages(self.messages()"],
+      [
+        1511,
+        "                                   + [{\"items" +
+          "\": at, \"commit\": commit, \"text\": asked[:4000]" +
+          ", \"time\": sent}])"
+      ],
+      [1514,"        ready = self.snaps.checkpoint_async(asked.splitlines()[0][:80], record)"],
+      [1516,"        self._last_snap = ready"],
+      [1518,"        self.agent.tools_gate = ready"],
+      [1520,"        parts = []"],
+      [1524,"        for _, data in images:"],
+      [1526,"            export.store_image(self.dir, data)"],
+      [1528,"            parts.append(image_part(data))"],
+      [1530,"        if self.fresh:"],
+      [1532,"            trusted = self.agent.cfg.get(\"project_instructions\", True) is not False"],
+      [
+        1534,
+        "            text = session.context_block(self" +
+          ".cwd, project=trusted, mcp_names=self.mcp_nam" +
+          "es) + text"
+      ],
+      [1536,"            self.fresh = False"],
+      [1538,"        elif self.mcp_refresh is not None:"],
+      [1540,"            text = self.mcp_refresh + \"\\n\\n\" + text"],
+      [1542,"        self.mcp_refresh = None"]
+    ],
+    [
+      [1576,"        try:"],
+      [
+        1580,
+        "            status, summary = self.agent.subm" +
+          "it(text, [p for p in parts if p], clear_cance" +
+          "l=False, on_cancel=stopped)"
+      ],
+      [1582,"        except (Cancelled, KeyboardInterrupt):"],
+      [1584,"            self._said = \"\""],
+      [1586,"            pending = self.agent.take_pending()"],
+      [1588,"            with self.lock:"],
+      [1591,"                deferred, self.deferred = self.deferred, []"],
+      [
+        1598,
+        "            pending += [(text, [p for _, data" +
+          " in images if (p := image_part(data))]) for t" +
+          "ext, images in deferred]"
+      ],
+      [1602,"            dropped = [text for text, _ in pending]"],
+      [
+        1607,
+        "            returned_images = [{\"name\": \"imag" +
+          "e\", \"data\": p[\"image_url\"].split(\",\", 1)[1], " +
+          "\"url\": p[\"image_url\"]}"
+      ],
+      [1608,"                               for _, parts in pending for p in parts]"],
+      [1611,"            if ready.is_set() and self._turn_tools > 0:"],
+      [1613,"                self.report_changes(snap.get(\"commit\"))"],
+      [
+        1616,
+        "            self._interrupted_event = {\"type\"" +
+          ": \"turn_end\", \"status\": \"interrupted\", \"summa" +
+          "ry\": \"\","
+      ],
+      [
+        1617,
+        "                                       \"not_s" +
+          "ent\": dropped, \"give_back\": list(self.queued)" +
+          ","
+      ],
+      [
+        1618,
+        "                                       \"retur" +
+          "ned_images\": returned_images, \"kept\": bool(ke" +
+          "pt)}"
+      ]
+    ],
+    [
+      [1645,"        finally:"],
+      [1647,"            self.agent.tools_gate = None"],
+      [1649,"        ready.wait()"],
+      [1651,"        self.report_changes(snap.get(\"commit\"))"],
+      [1653,"        elapsed_s = round(time.time() - t0, 1)"],
+      [
+        1655,
+        "        self.emit({\"type\": \"turn_end\", \"statu" +
+          "s\": status, \"summary\": summary if status != \"" +
+          "replied\" else \"\","
+      ],
+      [1656,"                   \"elapsed_s\": elapsed_s})"],
+      [
+        1658,
+        "        hooks.run_event(\"post_turn\", {\"sessio" +
+          "n\": self.dir.name, \"cwd\": str(self.cwd), \"sta" +
+          "tus\": status,"
+      ],
+      [
+        1659,
+        "                                      \"elapse" +
+          "d_s\": elapsed_s}, cwd=self.cwd, blocking=Fals" +
+          "e)"
+      ],
+      [
+        1661,
+        "        if status in (\"replied\", \"done\") and " +
+          "not self.titling and session.auto_titles():"
+      ],
+      [
+        1663,
+        "            self.titling = True              " +
+          "             # one try per session opened: a " +
+          "failed one is not repeated"
+      ],
+      [
+        1665,
+        "            threading.Thread(target=self.name" +
+          ", name=\"freehand-title\", daemon=True).start()"
+      ],
+      [1667,"        return status in (\"replied\", \"done\")"]
+    ]
+  ],
+  "web-stop": [
+    [
+      [1713,"    def interrupt(self) -> None:"],
+      [1715,"        with self.lock:"],
+      [1717,"            shell = None if self.shell_proc is None else list(self.shell_proc)"],
+      [1719,"            if self.shell_cancel is not None:"],
+      [1721,"                self.shell_cancel.set()"],
+      [1723,"        if shell is not None:"],
+      [1725,"            if shell:"],
+      [1727,"                inputs.stop_shell(shell[0])"],
+      [1729,"            return"]
+    ],
+    [
+      [1731,"        with self.lock:"],
+      [1733,"            if not self.busy:"],
+      [1735,"                return"],
+      [1737,"            first = not self.stopping"],
+      [1739,"            self.stopping = True"],
+      [1741,"        if first:"],
+      [1743,"            self.emit({\"type\": \"stopping\"})"],
+      [1745,"        self.agent.cancel()"]
+    ]
+  ],
+  "web-observe": [
+    [
+      [1000,"    def observe(self, kind: str, data: dict[str, Any]) -> None:"],
+      [1002,"        if kind == \"model_call\":"],
+      [1005,"            self._said, self._said_at = \"\", len(self.agent.items)"],
+      [1007,"            self.emit({\"type\": \"model_call\", \"turn\": data.get(\"turn\")})"],
+      [1009,"        elif kind == \"stream\":"],
+      [1011,"            if self.retry:"],
+      [1013,"                self.emit({\"type\": \"retry_end\"})"],
+      [1016,"            event, d = data[\"event\"], data[\"data\"]"],
+      [1018,"            if event == \"response.output_text.delta\":"],
+      [1020,"                self._said += d.get(\"delta\", \"\")"],
+      [1022,"                self.emit({\"type\": \"text\", \"delta\": d.get(\"delta\", \"\")})"],
+      [1024,"            elif event == \"response.reasoning_summary_text.delta\":"],
+      [
+        1026,
+        "                self.emit({\"type\": \"reasoning\", \"delta\": d.get(\"delta\", \"\")})"
+      ],
+      [
+        1028,
+        "            elif event in (\"response.output_i" +
+          "tem.done\", \"response.completed\", \"response.re" +
+          "asoning_summary_part.done\"):"
+      ],
+      [1030,"                self.emit({\"type\": \"block_end\"})"],
+      [1032,"        elif kind == \"tool_start\":"],
+      [1034,"            self._turn_tools += 1"],
+      [
+        1036,
+        "            self.emit({\"type\": \"tool_start\", " +
+          "\"name\": data[\"name\"], \"args\": data[\"args\"]})"
+      ],
+      [1038,"            if data[\"name\"] == \"bash\":"]
+    ],
+    [
+      [1074,"            with self.lock:"],
+      [1076,"                entry = self.forget_waiting(text, \"steer\")"],
+      [
+        1079,
+        "                pictures = [export.store_imag" +
+          "e(self.dir, base64.b64decode(p[\"image_url\"].s" +
+          "plit(\",\", 1)[1])).name"
+      ],
+      [1080,"                            for p in data.get(\"images\", [])]"],
+      [1082,"            self.emit({\"type\": \"user\", \"text\": text, \"queued\": True,"],
+      [
+        1083,
+        "                       \"queue_id\": entry.get(" +
+          "\"id\") if entry else None, \"images\": len(pictu" +
+          "res), \"pictures\": pictures})"
+      ],
+      [1085,"        elif kind == \"retry\":"],
+      [
+        1087,
+        "            self._said = \"\"                  " +
+          "             # the call streams the whole rep" +
+          "ly again"
+      ],
+      [1089,"            self.emit({\"type\": \"retry\", **data})"],
+      [1091,"        elif kind == \"transport_fallback\":"],
+      [1093,"            self._said = \"\""],
+      [1095,"            self.emit({\"type\": kind, **data})"]
+    ]
+  ],
+  "web-buffer": [
+    [
+      [701,"        with self.lock:"],
+      [703,"            kind = event.get(\"type\")"],
+      [705,"            if kind == \"retry\":"],
+      [707,"                self.retry = dict(event)"],
+      [
+        709,
+        "            elif kind in (\"model_call\", \"text" +
+          "\", \"reasoning\", \"tool_start\", \"retry_end\", \"t" +
+          "urn_end\","
+      ],
+      [710,"                          \"transport_fallback\"):"],
+      [712,"                self.retry = None"],
+      [714,"            self.doing = doing(event, self.doing)"],
+      [716,"            if kind == \"transport_fallback\":"],
+      [718,"                self.transport_notice = dict(event)"],
+      [720,"            elif kind in (\"model_call\", \"turn_end\"):"],
+      [722,"                self.transport_notice = None"],
+      [724,"            self.seq += 1"],
+      [726,"            event = {**event, \"seq\": self.seq}"],
+      [728,"            self.buffer.append(event)"],
+      [730,"            listeners = list(self.listeners)"],
+      [733,"        for listener in listeners:"],
+      [735,"            try:"],
+      [737,"                listener(event)"],
+      [
+        739,
+        "            except Exception:  # noqa: BLE001" +
+          "  (an interface that went away must not stop " +
+          "the turn)"
+      ],
+      [741,"                pass"]
+    ],
+    [
+      [745,"    def replay_after(self, last_seq: int) -> list[dict[str, Any]] | None:"],
+      [
+        746,
+        "        \"\"\"Events emitted after *last_seq* wh" +
+          "en still in the ring buffer, or None if the g" +
+          "ap is too old.\"\"\""
+      ],
+      [748,"        with self.lock:"],
+      [750,"            if last_seq < 0 or last_seq > self.seq:"],
+      [752,"                return None"],
+      [754,"            if last_seq == self.seq:"],
+      [756,"                return []"],
+      [758,"            if not self.buffer or self.buffer[0][\"seq\"] > last_seq + 1:"],
+      [760,"                return None"],
+      [763,"            return [ev for ev in self.buffer if ev[\"seq\"] > last_seq]"]
+    ]
+  ],
+  "client-send": [
+    [
+      [8693,"async function send(mode = \"steer\") {"],
+      [
+        8696,
+        "  if (view.sending) return;                  " +
+          "         // prevent duplicate turns on rapid " +
+          "double-Enter"
+      ],
+      [
+        8700,
+        "  if (pendingAttachments().length) { toast(\"W" +
+          "ait for the attached files to finish reading\"" +
+          "); return; }"
+      ],
+      [8703,"  if (attachmentReads.some((r) => r.key === draftKey() && r.error)) {"],
+      [
+        8705,
+        "    notice(\"Some attachments could not be add" +
+          "ed. Remove or reattach the failed files befor" +
+          "e sending.\");"
+      ],
+      [8707,"    return;"],
+      [8708,"  }"],
+      [8710,"  const text = input.value.trim();"],
+      [8713,"  if (!text && !view.images.length && !view.files.length) return;"],
+      [8716,"  if (text) rememberSent(text);"],
+      [8718,"  backlog.at = -1;"],
+      [8720,"  notice(\"\");"],
+      [8722,"  hidePopup();"],
+      [8725,"  if (text.startsWith(\"!\")) return runShell(text);"],
+      [
+        8727,
+        "  if (input.value.startsWith(\"/\")) {         " +
+          "        // \" /like this\" goes to the model as" +
+          " it is"
+      ],
+      [8729,"    const ran = runCommand(text);"],
+      [8734,"    if (ran === \"ran\") { setInput(\"\"); grow(); return; }"]
+    ],
+    [
+      [8830,"  try {"],
+      [8834,"    if (!(await ensureSession())) { giveBack(); return; }"],
+      [8835,"    log.querySelector(\".welcome\")?.remove();"],
+      [8838,"    view.sentPics = images.length ? images.map((i) => i.url) : null;"],
+      [
+        8841,
+        "    const body = { mode, text: withFiles(text" +
+          ", files), images: images.map(({ name, data })" +
+          " => ({ name, data })) };"
+      ],
+      [8843,"    const sentSession = view.session, sentState = view.state;"],
+      [8845,"    const { result } = await api(at(\"message\"), body);"],
+      [8848,"    if (view.session !== sentSession) return;"],
+      [8850,"    if (result === \"queued\") {"],
+      [8852,"      view.sentPics = null;"],
+      [8856,"      if (!Array.isArray(view.state?.queued_messages)) {"],
+      [8858,"        const entry = { text: body.text || IMAGE_ONLY_TEXT, mode, images };"],
+      [8860,"        view.waiting.push(waitingNode(entry));"],
+      [8862,"        syncOutbox();"],
+      [8863,"      }"],
+      [8864,"    } else {"],
+      [8866,"      view.turnStart = Date.now();"],
+      [
+        8870,
+        "      if (view.state === sentState) setState(" +
+          "{ ...view.state, busy: true, stopping: false " +
+          "});"
+      ],
+      [
+        8873,
+        "      loadOverview().catch(() => {});        " +
+          "         // on the sidebar's list from its fi" +
+          "rst message"
+      ],
+      [
+        8875,
+        "      view.relist = true;                    " +
+          "         // and again once it is on disk: see" +
+          " model_call"
+      ],
+      [8876,"    }"]
+    ],
+    [
+      [8877,"  } catch (err) {"],
+      [8879,"    view.sentPics = null;"],
+      [8881,"    giveBack();"],
+      [8883,"    notice(err.message);"],
+      [8886,"    if (/freehand login/.test(err.message)) connect(\"chatgpt\");"],
+      [8887,"  } finally {"],
+      [8889,"    view.sending = false;"],
+      [8890,"  }"],
+      [8891,"}"]
+    ]
+  ],
+  "client-display": [
+    [
+      [4240,"function drawHistory(history, busy = false, older = null, previews = []) {"],
+      [4242,"  backlog.at = -1;"],
+      [4244,"  clearTimeout(view.retryTimer);"],
+      [4246,"  view.waiting = [];"],
+      [4248,"  syncOutbox();"],
+      [4250,"  setWorking(false);"],
+      [4252,"  const fragment = document.createDocumentFragment();"],
+      [4254,"  replay(history, busy, fragment);"],
+      [4257,"  if (older) fragment.prepend(earlierButton(older, previews));"],
+      [4259,"  log.replaceChildren(fragment);"],
+      [4264,"  if (!history.length) { log.append(welcome()); toBottom(); return; }"],
+      [4268,"  if (busy) { ensureLive(); foldLive(); }             // opened while the model works"],
+      [4271,"  if (busy) view.clock = Date.now();"],
+      [4273,"  toBottom();"],
+      [4275,"  log.classList.add(\"arriving\");"],
+      [4277,"  clearTimeout(view.arriving);"],
+      [4280,"  view.arriving = setTimeout(() => log.classList.remove(\"arriving\"), 260);"],
+      [4281,"}"]
+    ],
+    [
+      [6695,"function drawActivity() {"],
+      [6697,"  const ids = new Set();"],
+      [6699,"  let busy = false;"],
+      [
+        6703,
+        "  for (const s of [...sessionGroups(view.over" +
+          "view).flatMap((g) => g.sessions), ...(view.ov" +
+          "erview?.pinned || [])]) {"
+      ],
+      [6706,"    if (s.busy || (s.id in seen && s.updated > seen[s.id] + 1)) ids.add(s.id);"],
+      [6708,"    busy ||= Boolean(s.busy);"],
+      [6709,"  }"],
+      [6711,"  const link = $(\"inbox\");"],
+      [6713,"  let badge = link.querySelector(\".badge\");"],
+      [6717,"  if (!badge) { badge = el(\"span\", \"badge\"); link.append(badge); }"],
+      [6719,"  badge.textContent = ids.size > 99 ? \"99+\" : String(ids.size || \"\");"],
+      [6721,"  badge.hidden = !ids.size;"],
+      [6723,"  link.classList.toggle(\"quiet-nav\", !ids.size);"],
+      [6727,"  link.classList.toggle(\"live\", busy);"],
+      [6729,"  link.classList.toggle(\"unread\", !busy && ids.size > 0);"],
+      [6730,"}"]
+    ]
+  ],
+  "attachment-prepare": [
+    [
+      [49,"def prepare(data: bytes, limit: int) -> bytes:"],
+      [
+        50,
+        "    \"\"\"Terminal equivalent of the browser can" +
+          "vas path. Never re-encode a fitting attachmen" +
+          "t.\"\"\""
+      ],
+      [52,"    if len(data) > INPUT_MAX:"],
+      [54,"        raise ValueError(\"too large · limit 20 MB\")"],
+      [56,"    mime = image_mime(data)"],
+      [58,"    if not mime:"],
+      [60,"        raise ValueError(\"not a valid image\")"],
+      [62,"    if len(data) <= limit:"],
+      [64,"        return data"],
+      [66,"    if limit < OUTPUT_MIN:"],
+      [68,"        raise ValueError(\"too large\")"]
+    ],
+    [
+      [72,"    from PIL import Image, ImageOps"],
+      [75,"    try:"],
+      [
+        78,
+        "        with Image.open(BytesIO(data), format" +
+          "s=(\"PNG\", \"JPEG\", \"GIF\", \"WEBP\")) as source:"
+      ],
+      [80,"            if source.width * source.height > 40_000_000:"],
+      [82,"                raise ValueError(\"too many pixels · limit 40 MP\")"],
+      [84,"            jpeg = mime == \"image/jpeg\""],
+      [86,"            source.thumbnail((4096, 4096), Image.Resampling.LANCZOS)"],
+      [
+        88,
+        "            image = ImageOps.exif_transpose(source).convert(\"RGB\" if jpeg else \"RGBA\")"
+      ],
+      [91,"            for _ in range(8):"],
+      [93,"                out = BytesIO()"],
+      [95,"                if jpeg:"],
+      [97,"                    image.save(out, \"JPEG\", quality=90)"],
+      [98,"                else:"],
+      [100,"                    image.save(out, \"PNG\")"],
+      [102,"                if out.tell() <= limit:"],
+      [104,"                    return out.getvalue()"],
+      [107,"                scale = min(0.9, (limit / out.tell()) ** 0.5 * 0.96)"],
+      [110,"                size = tuple(max(1, round(n * scale)) for n in image.size)"],
+      [112,"                image = image.resize(size, Image.Resampling.LANCZOS)"],
+      [115,"    except (OSError, SyntaxError, Image.DecompressionBombError) as exc:"],
+      [117,"        raise ValueError(\"could not read this image\") from exc"],
+      [119,"    raise ValueError(\"too large after resizing\")"]
+    ]
+  ],
+  "workspace-locate": [
+    [
+      [732,"    def context(self, data: dict) -> tuple[Any, Path]:"],
+      [734,"        sid = data.get(\"session\")"],
+      [
+        736,
+        "        require(isinstance(sid, str) and sid," +
+          " \"Open or create a conversation first.\", 409)"
+      ],
+      [738,"        c = self.hub.controller(sid)"],
+      [740,"        cwd = Path(c.agent.cfg.get(\"workdir\") or c.cwd).resolve()"],
+      [742,"        require(cwd.is_dir(),"],
+      [
+        743,
+        "          \"The working folder is missing. Res" +
+          "tore it or start a conversation in another fo" +
+          "lder.\", 409)"
+      ],
+      [745,"        return c, cwd"]
+    ],
+    [
+      [749,"    def place(self, data: dict) -> tuple[Any, Path, str | None]:"],
+      [
+        750,
+        "        \"\"\"A conversation's folder and projec" +
+          "t, or, before there is a conversation, a proj" +
+          "ect of the sidebar.\"\"\""
+      ],
+      [752,"        if data.get(\"session\"):"],
+      [755,"            c, cwd = self.context(data)"],
+      [757,"            return c, cwd, session.project_path(session.info(c.dir))"],
+      [759,"        raw = data.get(\"folder\")"],
+      [761,"        require(isinstance(raw, str) and raw, \"Choose a project first.\", 409)"],
+      [763,"        folder = Path(raw).expanduser().resolve()"],
+      [
+        766,
+        "        listed = {str(Path(p[\"path\"]).resolve" +
+          "()) for p in self.hub.projects(self.hub.cwd, " +
+          "limit=10**6)}"
+      ],
+      [
+        768,
+        "        require(str(folder) in listed and fol" +
+          "der.is_dir(), \"That folder is not a project o" +
+          "f the sidebar.\", 404)"
+      ],
+      [770,"        return None, folder, str(folder)"]
+    ]
+  ],
+  "workspace-files": [
+    [
+      [958,"        if action in (\"git-summary\", \"scripts\"):"],
+      [962,"            _, cwd, project = self.place(data)"],
+      [964,"            if action == \"scripts\":"],
+      [966,"                return {\"items\": scripts(project), \"project\": project}"],
+      [968,"            from freehand import gitflow"],
+      [970,"            return gitflow.summary(cwd, pr=data.get(\"pr\") != \"0\")"],
+      [972,"        c, cwd = self.context(data)"],
+      [974,"        if action == \"files\":"],
+      [976,"            base = c.dir if data.get(\"root\") == \"session\" else cwd"],
+      [978,"            folder = inside(base, data.get(\"path\") or \".\")"],
+      [980,"            require(folder.is_dir(), \"Select a directory.\")"],
+      [982,"            rows = []"],
+      [
+        985,
+        "            for path in sorted(folder.iterdir" +
+          "(), key=lambda p: (not p.is_dir(), p.name.low" +
+          "er())):"
+      ],
+      [987,"                if len(rows) >= 2000:"],
+      [989,"                    break"],
+      [
+        991,
+        "                if path.name == \".git\" or not" +
+          " (path.resolve() == base or base in path.reso" +
+          "lve().parents):"
+      ],
+      [993,"                    continue"],
+      [995,"                try:"],
+      [997,"                    stat = path.stat()"],
+      [
+        999,
+        "                    rows.append({\"name\": path" +
+          ".name, \"path\": str(path), \"directory\": path.i" +
+          "s_dir(),"
+      ],
+      [
+        1000,
+        "                                 \"bytes\": sta" +
+          "t.st_size, \"modified\": stat.st_mtime, \"symlin" +
+          "k\": path.is_symlink()})"
+      ],
+      [1002,"                except OSError:"],
+      [1004,"                    pass"],
+      [
+        1006,
+        "            return {\"root\": str(base), \"folde" +
+          "r\": str(folder), \"items\": rows, \"cut\": len(ro" +
+          "ws) == 2000}"
+      ]
+    ],
+    [
+      [1012,"        if action == \"git-commit\":"],
+      [1014,"            revision = data.get(\"commit\", \"\")"],
+      [
+        1016,
+        "            require(isinstance(revision, str)" +
+          " and re.fullmatch(r\"[a-fA-F0-9]{4,64}\", revis" +
+          "ion), \"Invalid commit ID.\")"
+      ],
+      [
+        1018,
+        "            patch = read_git(git_root(cwd), \"" +
+          "show\", \"--no-ext-diff\", \"--no-textconv\", \"--n" +
+          "o-color\", revision, \"--\")"
+      ],
+      [1020,"            return {\"patch\": patch[:400_000], \"cut\": len(patch) > 400_000}"],
+      [1022,"        if action == \"git-diff\":"],
+      [1024,"            root = git_root(cwd)"],
+      [
+        1026,
+        "            path = str(inside(root, data.get(" +
+          "\"path\") or \".\", exists=False).relative_to(roo" +
+          "t))"
+      ],
+      [1028,"            staged = data.get(\"staged\") == \"1\""],
+      [1030,"            if data.get(\"untracked\") == \"1\":"],
+      [1032,"                file = inside(root, path)"],
+      [1034,"                require(file.is_file() and file.stat().st_size <= 1_000_000,"],
+      [1035,"                  \"This file is too large to show as a diff.\")"],
+      [1037,"                try:"],
+      [
+        1040,
+        "                    patch = \"\\n\".join(\"+\" + l" +
+          "ine for line in file.read_text(encoding=\"utf-" +
+          "8\").splitlines())"
+      ],
+      [1042,"                except UnicodeError:"],
+      [1044,"                    patch = \"Binary file. Open the file preview instead.\""],
+      [1045,"            else:"],
+      [
+        1047,
+        "                patch = read_git(root, \"diff\"" +
+          ", \"--no-ext-diff\", \"--no-textconv\", \"--no-col" +
+          "or\","
+      ],
+      [
+        1048,
+        "                                 \"--ignore-su" +
+          "bmodules=dirty\", *([\"--cached\"] if staged els" +
+          "e []), \"--\", path)"
+      ],
+      [
+        1050,
+        "            return {\"patch\": patch[:400_000]," +
+          " \"cut\": len(patch) > 400_000, \"path\": path}"
+      ],
+      [1052,"        if action == \"terminals\":"]
+    ]
+  ],
+  "workspace-promote": [
+    [
+      [1392,"        if action in (\"save-as\", \"promote\"):"],
+      [1394,"            self.idle_folder(cwd)"],
+      [1396,"            source = inside(cwd, data.get(\"path\") or \".\")"],
+      [1398,"            raw = data.get(\"destination\")"],
+      [
+        1400,
+        "            require(isinstance(raw, str) and " +
+          "raw.startswith((\"/\", \"~\")), \"Choose an absolu" +
+          "te destination path.\")"
+      ],
+      [1402,"            target = Path(raw).expanduser().resolve()"],
+      [1404,"            require(not target.exists(),"],
+      [
+        1405,
+        "              \"The destination already exists" +
+          ". Choose a new name; nothing was overwritten." +
+          "\", 409)"
+      ],
+      [
+        1407,
+        "            require(target.parent.is_dir(), \"" +
+          "The destination's parent folder does not exis" +
+          "t.\")"
+      ],
+      [
+        1409,
+        "            require(target != source and sour" +
+          "ce not in target.parents, \"Choose a destinati" +
+          "on outside the source.\")"
+      ],
+      [1411,"            if action == \"promote\":"],
+      [1413,"                require(session.project_path(session.info(c.dir)) is None,"],
+      [1414,"                  \"Only No project workspaces can be moved here.\")"],
+      [
+        1416,
+        "                require(source == cwd, \"Move the whole workspace, not a subdirectory.\")"
+      ]
+    ],
+    [
+      [1418,"            if action == \"promote\" and data.get(\"move\"):"],
+      [1420,"                self.idle_folder(cwd, terminals=True)"],
+      [
+        1422,
+        "                require(data.get(\"confirm\") i" +
+          "s True, \"Confirm moving the files; the old co" +
+          "nversation stays in place.\")"
+      ],
+      [1425,"                refs = [s for s in all_records() + all_records(True)"],
+      [1426,"                        if Path(s.get(\"cwd\") or \"/\").resolve() == cwd]"],
+      [
+        1428,
+        "                require(len(refs) == 1, \"This" +
+          " workspace is shared with another conversatio" +
+          "n or Trash entry. \""
+      ],
+      [
+        1429,
+        "                        \"Copy it instead, so " +
+          "the other conversation keeps its files.\", 409" +
+          ")"
+      ],
+      [
+        1431,
+        "                require(not (cwd / \".git\").is" +
+          "_file(), \"This is a linked worktree. Manage i" +
+          "ts location in Git instead.\")"
+      ],
+      [1433,"                shutil.move(str(cwd), str(target))"],
+      [1435,"                cwd.mkdir(parents=True, exist_ok=True)"],
+      [1437,"                self.hub.list_project(str(target), True)"],
+      [
+        1439,
+        "                return {\"path\": str(target), " +
+          "\"needs_trust\": True, \"original_kept\": False}"
+      ],
+      [1442,"            if source.is_dir():"],
+      [
+        1444,
+        "                shutil.copytree(source, targe" +
+          "t, symlinks=True, ignore=shutil.ignore_patter" +
+          "ns(\".git\"))"
+      ],
+      [1445,"            else:"],
+      [1447,"                shutil.copy2(source, target)"],
+      [1449,"            if action == \"promote\":"]
+    ]
+  ],
+  "snapshot-plan": [
+    [
+      [526,"    def finish(self, commit: str, end: str) -> None:"],
+      [
+        527,
+        "        \"\"\"Record the end of a turn, so undo " +
+          "cannot claim later edits as that turn's work." +
+          "\"\"\""
+      ],
+      [529,"        with self._locked():"],
+      [531,"            entries = self.entries()"],
+      [534,"            for entry in entries:"],
+      [536,"                if entry[\"commit\"] == commit:"],
+      [538,"                    entry.update(end=end, end_time=time.time())"],
+      [540,"            self._save(entries)"],
+      [
+        544,
+        "    def plan(self, entries: list[dict[str, An" +
+          "y]]) -> tuple[str, list[tuple[str, str, Any, " +
+          "str]]] | None:"
+      ],
+      [
+        545,
+        "        \"\"\"What going back before *entries* (" +
+          "oldest first) does to each file they changed," +
+          " as (path, how, result,"
+      ],
+      [
+        546,
+        "        source). The turns' own edits are tak" +
+          "en back newest first, as `git revert` would, " +
+          "so what changed between"
+      ],
+      [
+        547,
+        "        and after them stays. *how*: \"restore" +
+          "\" (no one else touched it), \"kept\" (taken bac" +
+          "k around someone else's"
+      ],
+      [
+        548,
+        "        change), \"conflict\" (someone changed " +
+          "the same lines; *result* is then the file bef" +
+          "ore the first turn)."
+      ],
+      [
+        549,
+        "        *result*: (mode, object) from commit " +
+          "*source*, merged bytes, or None (no file). Al" +
+          "so returns the commit of"
+      ],
+      [550,"        the files now. None for older checkpoints without an end boundary.\"\"\""],
+      [553,"        if not entries or not all(e.get(\"end\") for e in entries):"],
+      [
+        555,
+        "            return None  # Older snapshots ha" +
+          "ve no end boundary; their original semantics " +
+          "are retained."
+      ]
+    ],
+    [
+      [621,"            how, source = \"restore\", now"],
+      [624,"            for entry in reversed(entries):"],
+      [
+        627,
+        "                before, after = trees[entry[\"" +
+          "commit\"]].get(path), trees[entry[\"end\"]].get(" +
+          "path)"
+      ],
+      [629,"                if before == after:"],
+      [631,"                    continue"],
+      [633,"                if result == after:"],
+      [635,"                    result, source = before, entry[\"commit\"]"],
+      [637,"                    continue"],
+      [639,"                merged = self._merge(result, after, before)"],
+      [641,"                if merged is None:"],
+      [643,"                    how, source = \"conflict\", first[\"commit\"]"],
+      [645,"                    result = trees[source].get(path)"],
+      [647,"                    break"],
+      [649,"                result, how = merged, \"kept\""],
+      [651,"            unchanged = (result == trees[now].get(path) or isinstance(result, bytes)"],
+      [652,"                         and result == self._text(trees[now].get(path)))"],
+      [654,"            if not unchanged:"],
+      [656,"                out.append((path, how, result, source))"],
+      [658,"        return now, out"]
+    ]
+  ],
+  "rewind-session": [
+    [
+      [2040,"    def rewind(self, n: int, what: str, force: bool = False) -> dict[str, Any]:"],
+      [
+        2041,
+        "        \"\"\"Back to before the person's messag" +
+          "e number *n*: the \"conversation\", the \"code\"," +
+          " or \"both\". Returns the"
+      ],
+      [
+        2042,
+        "        message's text, for the input, and th" +
+          "e files whose changes by someone else *force*" +
+          " overwrote (put_back()"
+      ],
+      [2043,"        restores them). The notes to the model are the terminal interface's.\"\"\""],
+      [2045,"        self.idle()"],
+      [2047,"        self.invalidate_suggestion()"],
+      [2049,"        self._wait_snapshot()"],
+      [2051,"        shown = self.asked()"],
+      [
+        2053,
+        "        if not 0 <= n < len(shown) or what not in (\"conversation\", \"code\", \"both\"):"
+      ],
+      [2055,"            raise ControlError(\"There is no such message to go back to.\")"],
+      [2057,"        records = self.messages()"],
+      [
+        2059,
+        "        offset = len(shown) - len(records)   " +
+          "              # records line up with the newe" +
+          "st messages"
+      ],
+      [2061,"        record = records[n - offset] if 0 <= n - offset < len(records) else None"],
+      [2064,"        firsts = [(e[\"text\"].strip().splitlines() or [\"\"])[0] for e in shown]"]
+    ],
+    [
+      [2121,"        if talk and cut is not None:"],
+      [2123,"            with self.lock:"],
+      [2125,"                self.agent.items = self.agent.items[:cut]"],
+      [2127,"                self.agent.save_transcript()"],
+      [2129,"                self.agent.journal(\"rewind\", users=n)"],
+      [2131,"                self.agent.save_meta()"],
+      [2133,"                self.mine()"],
+      [2135,"            self.save_messages(records[:max(n - offset, 0)])"],
+      [2137,"            self.fresh = self.fresh or cut == 0"],
+      [2139,"            if not code and changes:"],
+      [
+        2141,
+        "                self.agent.notes.append(\"[har" +
+          "ness] the user rewound the conversation to be" +
+          "fore one of their messages; \""
+      ],
+      [
+        2142,
+        "                                        f\"the" +
+          " files kept the changes made after it: {listi" +
+          "ng}.\")"
+      ],
+      [2144,"        elif code and changes:"],
+      [
+        2146,
+        "            self.agent.notes.append(f\"[harnes" +
+          "s] the user put the files back as they were b" +
+          "efore their message \""
+      ],
+      [2147,"                                    f\"“{firsts[n][:80]}”: {listing}.\")"],
+      [
+        2149,
+        "        return {\"text\": text if talk else \"\"," +
+          " \"files\": len(changes) if code else 0, \"conve" +
+          "rsation\": talk,"
+      ],
+      [2150,"                \"overwritten\": overwritten}"]
+    ]
+  ],
+  "git-summary": [
+    [
+      [145,"def summary(cwd: Path, pr: bool = True) -> dict[str, Any]:"],
+      [
+        146,
+        "    \"\"\"What the header and the composer show " +
+          "about the repository *cwd* is in, and the one" +
+          " action offered.\"\"\""
+      ],
+      [148,"    try:"],
+      [150,"        root = git_root(cwd)"],
+      [152,"    except WorkbenchError:"],
+      [154,"        return {\"repo\": False}"],
+      [156,"    branch = _try(root, \"branch\", \"--show-current\")"],
+      [159,"    files = [r[\"path\"] for r in status_rows(root, filters(root))]"],
+      [161,"    remotes = _try(root, \"remote\").splitlines()"],
+      [163,"    upstream = _try(root, \"rev-parse\", \"--abbrev-ref\", \"@{upstream}\")"],
+      [166,"    ahead = behind = 0"],
+      [168,"    if upstream:"],
+      [
+        170,
+        "        counts = _try(root, \"rev-list\", \"--le" +
+          "ft-right\", \"--count\", \"HEAD...@{upstream}\").s" +
+          "plit()"
+      ],
+      [172,"        if len(counts) == 2:"],
+      [174,"            ahead, behind = int(counts[0]), int(counts[1])"],
+      [175,"    else:"],
+      [
+        177,
+        "        ahead = int(_try(root, \"rev-list\", \"--count\", \"HEAD\") or 0) if branch else 0"
+      ],
+      [
+        179,
+        "    remote = upstream.split(\"/\", 1)[0] if ups" +
+          "tream else (\"origin\" if \"origin\" in remotes e" +
+          "lse"
+      ],
+      [
+        180,
+        "                                             " +
+          "              (remotes[0] if remotes else \"\")" +
+          ")"
+      ]
+    ],
+    [
+      [
+        186,
+        "    out = {\"repo\": True, \"root\": str(root), \"" +
+          "branch\": branch, \"changes\": len(files), \"upst" +
+          "ream\": upstream,"
+      ],
+      [187,"           \"changed\": files[:20],"],
+      [188,"           \"ahead\": ahead, \"behind\": behind, \"remote\": remote, \"default\": base,"],
+      [
+        189,
+        "           \"web\": web_url(_try(root, \"remote\"" +
+          ", \"get-url\", remote)) if remote else None,"
+      ],
+      [
+        190,
+        "           \"worktree\": main != root, \"main\": " +
+          "str(main), \"gh\": bool(shutil.which(\"gh\")),"
+      ],
+      [191,"           \"branches\": _try(root, \"for-each-ref\", \"--sort=-committerdate\","],
+      [
+        192,
+        "                            \"--format=%(refname:short)\", \"refs/heads\").splitlines(),"
+      ],
+      [
+        193,
+        "           \"pr\": pull_request(root, branch) i" +
+          "f pr and remote and branch and branch != base" +
+          " else None}"
+      ],
+      [195,"    target = push_target(root, branch) if upstream else None"],
+      [197,"    out[\"push_to\"] = (f\"{target[0]}/{target[1][len('refs/heads/'):]}\" if target"],
+      [
+        198,
+        "                      else f\"{remote}/{branch" +
+          "}\" if remote and branch and not upstream else" +
+          " \"\")"
+      ],
+      [200,"    out[\"quick\"] = quick_action(out)"],
+      [202,"    return out"]
+    ]
+  ],
+  "worktree-create": [
+    [
+      [434,"def new_worktree(project: Path, branch: str, base: str = \"\") -> Path:"],
+      [
+        435,
+        "    \"\"\"A worktree of *project*'s repository o" +
+          "n a new *branch* (from *base*, else from what" +
+          " is checked out), in"
+      ],
+      [
+        436,
+        "    ~/.freehand/worktrees/<repository>/: its own files and index, the same history.\"\"\""
+      ],
+      [438,"    root = git_root(project)"],
+      [440,"    branch = branch_name(branch)"],
+      [442,"    git(root, \"check-ref-format\", \"--branch\", branch)"],
+      [
+        444,
+        "    require(branch not in _try(root, \"for-eac" +
+          "h-ref\", \"--format=%(refname:short)\", \"refs/he" +
+          "ads\").splitlines(),"
+      ],
+      [445,"            f\"A branch named {branch} already exists. Choose another name.\", 409)"],
+      [447,"    if base:"],
+      [449,"        require(not base.startswith(\"-\"), \"Invalid base branch.\")"],
+      [451,"        git(root, \"rev-parse\", \"--verify\", \"--quiet\", base + \"^{commit}\")"]
+    ],
+    [
+      [
+        453,
+        "    parent = auth.home() / \"worktrees\" / (re." +
+          "sub(r\"[^A-Za-z0-9_.-]\", \"-\", root.name) or \"r" +
+          "epository\")"
+      ],
+      [455,"    parent.mkdir(parents=True, exist_ok=True)"],
+      [
+        457,
+        "    target = parent / (re.sub(r\"[^A-Za-z0-9_." +
+          "-]\", \"-\", branch)[:60] + \"-\" + format(time.ti" +
+          "me_ns() % 16**6, \"06x\"))"
+      ],
+      [
+        459,
+        "    git(root, \"worktree\", \"add\", \"-b\", branch" +
+          ", str(target), *([base] if base else []), tim" +
+          "eout=120)"
+      ],
+      [461,"    return target.resolve()"]
+    ]
+  ],
+  "workspace-terminal": [
+    [
+      [30,"    def __init__(self, cwd: Path, owner: str) -> None:"],
+      [32,"        if os.name != \"posix\":"],
+      [34,"            raise ValueError(\"Integrated terminals currently require macOS or Linux.\")"],
+      [36,"        import fcntl"],
+      [37,"        import termios"],
+      [
+        42,
+        "        self.id, self.owner, self.cwd, self.name = uuid.uuid4().hex, owner, str(cwd), \"\""
+      ],
+      [44,"        self.lock = threading.Lock()"],
+      [47,"        self.output, self.offset = \"\", 0"],
+      [49,"        self.started = time.time()"],
+      [52,"        self.fd, slave = os.openpty()"],
+      [54,"        try:"],
+      [56,"            os.set_blocking(self.fd, False)"],
+      [58,"            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack(\"HHHH\", 30, 100, 0, 0))"],
+      [60,"            shell = os.environ.get(\"SHELL\") or \"/bin/bash\""],
+      [
+        62,
+        "            env = {**os.environ, \"TERM\": \"xte" +
+          "rm-256color\", \"COLORTERM\": \"truecolor\"}"
+      ],
+      [
+        64,
+        "            command = ([sys.executable, \"__te" +
+          "rminal__\", shell] if getattr(sys, \"frozen\", F" +
+          "alse)"
+      ],
+      [65,"                       else pylaunch.module_command(\"freehand.terminal_child\", shell))"],
+      [
+        67,
+        "            self.process = subprocess.Popen(c" +
+          "ommand, cwd=cwd, stdin=slave, stdout=slave, s" +
+          "tderr=slave,"
+      ],
+      [68,"                                            start_new_session=True, env=env)"],
+      [70,"        except BaseException:"],
+      [72,"            os.close(self.fd)"],
+      [74,"            raise"],
+      [75,"        finally:"],
+      [77,"            os.close(slave)"],
+      [
+        79,
+        "        threading.Thread(target=self._read, d" +
+          "aemon=True, name=\"freehand-terminal\").start()"
+      ]
+    ],
+    [
+      [82,"    def _read(self) -> None:"],
+      [84,"        decoder = codecs.getincrementaldecoder(\"utf-8\")(\"replace\")"],
+      [86,"        try:"],
+      [88,"            while True:"],
+      [90,"                select.select([self.fd], [], [])"],
+      [92,"                try:"],
+      [94,"                    data = os.read(self.fd, 16384)"],
+      [96,"                except BlockingIOError:"],
+      [98,"                    continue"],
+      [100,"                if not data:"],
+      [102,"                    break"],
+      [104,"                with self.lock:"],
+      [106,"                    self.output += decoder.decode(data)"],
+      [108,"                    cut = max(0, len(self.output) - 1_000_000)"],
+      [110,"                    self.output = self.output[cut:]"],
+      [112,"                    self.offset += cut"],
+      [114,"        except OSError:"],
+      [116,"            pass"],
+      [117,"        finally:"],
+      [119,"            self.process.wait()"],
+      [121,"            os.close(self.fd)"],
+      [125,"    def read(self, after: int = 0) -> dict[str, Any]:"],
+      [127,"        with self.lock:"],
+      [
+        129,
+        "            return {\"id\": self.id, \"cwd\": sel" +
+          "f.cwd, \"owner\": self.owner, \"started\": self.s" +
+          "tarted, \"name\": self.name,"
+      ],
+      [
+        130,
+        "                    \"output\": self.output[max" +
+          "(0, after - self.offset):], \"reset\": after < " +
+          "self.offset,"
+      ],
+      [
+        131,
+        "                    \"cursor\": self.offset + l" +
+          "en(self.output), \"exit\": self.process.poll()}"
+      ]
+    ]
+  ],
+  "trust-write": [
+    [
+      [1686,"def trust(cwd: Path) -> bool | None:"],
+      [
+        1687,
+        "    \"\"\"True or False once the person has said" +
+          " whether they trust this folder (`projects` i" +
+          "n config.json), else None.\"\"\""
+      ],
+      [1689,"    projects = load_settings().get(\"projects\")"],
+      [1691,"    level = projects.get(project_key(cwd)) if isinstance(projects, dict) else None"],
+      [
+        1694,
+        "    return {\"trusted\": True, \"untrusted\": Fal" +
+          "se}.get(level) if isinstance(level, str) else" +
+          " None"
+      ]
+    ],
+    [
+      [1700,"def set_trust(cwd: Path, trusted: bool) -> None:"],
+      [1702,"    with _settings_lock():"],
+      [1704,"        data = read_settings()"],
+      [
+        1706,
+        "        projects = dict(data[\"projects\"]) if " +
+          "isinstance(data.get(\"projects\"), dict) else {" +
+          "}"
+      ],
+      [1708,"        projects[project_key(cwd)] = \"trusted\" if trusted else \"untrusted\""],
+      [1710,"        data[\"projects\"] = projects"],
+      [1712,"        write_settings(data)"]
+    ]
+  ],
+  "safe-path": [
+    [
+      [32,"def check_within(root: Path, path: Path, *, allow_root: bool = False) -> Path:"],
+      [
+        33,
+        "    \"\"\"*path* when it lies under *root* throu" +
+          "gh real directories only (neither *root* nor " +
+          "any folder between them is a"
+      ],
+      [
+        34,
+        "    link). The last name itself may be anythi" +
+          "ng; it is not followed. Raises OutsideRoot ot" +
+          "herwise.\"\"\""
+      ],
+      [36,"    given = Path(os.path.abspath(root))"],
+      [38,"    try:"],
+      [40,"        relative = Path(os.path.abspath(path)).relative_to(given)"],
+      [42,"    except ValueError:"],
+      [44,"        raise OutsideRoot(f\"{path} is outside {root}\") from None"],
+      [46,"    if not relative.parts and not allow_root:"],
+      [48,"        raise OutsideRoot(f\"{path} is the root itself\")"],
+      [51,"    if any(part in (\"..\", \"\") for part in relative.parts):"],
+      [53,"        raise OutsideRoot(f\"{path} is not a plain path under {root}\")"]
+    ],
+    [
+      [57,"    root = Path(os.path.realpath(given))"],
+      [59,"    if not root.is_dir():"],
+      [61,"        raise OutsideRoot(f\"{root} is not a directory\")"],
+      [63,"    current = root"],
+      [66,"    for part in relative.parts[:-1]:"],
+      [68,"        current = current / part"],
+      [70,"        try:"],
+      [72,"            info = os.lstat(current)"],
+      [74,"        except FileNotFoundError:"],
+      [
+        76,
+        "            break                            " +
+          "        # nothing further down exists yet, so" +
+          " nothing there is a link"
+      ],
+      [78,"        if _is_link(info) or not stat.S_ISDIR(info.st_mode):"],
+      [80,"            raise OutsideRoot(f\"{current} is a link or not a directory\")"],
+      [82,"    return root.joinpath(*relative.parts)"]
+    ]
+  ],
+  "preview-origin": [
+    [
+      [43,"    def url(self, path: Path) -> str:"],
+      [46,"        with self.lock:"],
+      [48,"            if self.httpd is None:"],
+      [
+        50,
+        "                handler = type(\"DocumentHandl" +
+          "er\", (PreviewHandler,), {\"previews\": self})"
+      ],
+      [52,"                self.httpd = ThreadingHTTPServer((\"127.0.0.1\", 0), handler)"],
+      [54,"                self.httpd.daemon_threads = True"],
+      [
+        56,
+        "                threading.Thread(target=self." +
+          "httpd.serve_forever, kwargs={\"poll_interval\":" +
+          " .1}, daemon=True).start()"
+      ],
+      [58,"            root = path.parent"],
+      [
+        62,
+        "            grant = next((key for key, value in self.roots.items() if value == root), None)"
+      ],
+      [64,"            if grant is None:"],
+      [66,"                grant = secrets.token_urlsafe(24)"],
+      [68,"                if len(self.roots) >= 128:"],
+      [70,"                    self.roots.pop(next(iter(self.roots)))"],
+      [72,"                self.roots[grant] = root"],
+      [
+        74,
+        "            return f\"http://127.0.0.1:{self.h" +
+          "ttpd.server_port}/{grant}/{quote(path.name, s" +
+          "afe='')}\""
+      ]
+    ],
+    [
+      [138,"    def do_GET(self) -> None:"],
+      [140,"        if self.headers.get(\"Host\") != f\"127.0.0.1:{self.server.server_port}\":"],
+      [142,"            self.respond(403, b\"Not a local preview address.\")"],
+      [144,"            return"],
+      [146,"        try:"],
+      [148,"            parts = unquote(urlsplit(self.path).path).split(\"/\")"],
+      [150,"            grant = parts[1] if len(parts) > 2 else \"\""],
+      [152,"            relative = parts[2:]"],
+      [154,"            with self.previews.lock:"],
+      [156,"                root = self.previews.roots.get(grant)"],
+      [
+        161,
+        "            if (root is None or not relative " +
+          "or any(not p or p.startswith(\".\") or \"\\\\\" in " +
+          "p"
+      ],
+      [
+        162,
+        "                                             " +
+          "       or any(ord(c) < 32 for c in p) for p i" +
+          "n relative)):"
+      ],
+      [164,"                self.respond(404, b\"Preview file not found.\")"],
+      [166,"                return"],
+      [168,"            path = root.joinpath(*relative).resolve()"],
+      [
+        170,
+        "            if root not in path.parents or pa" +
+          "th.suffix.lower() not in TYPES or not path.is" +
+          "_file():"
+      ],
+      [172,"                self.respond(404, b\"Preview file not found.\")"],
+      [174,"                return"],
+      [177,"            with path.open(\"rb\") as stream:"],
+      [179,"                if path.stat().st_size > ASSET_MAX:"],
+      [181,"                    self.respond(413, b\"This preview asset is too large.\")"],
+      [183,"                    return"],
+      [185,"                body = stream.read(ASSET_MAX + 1)"],
+      [187,"            if len(body) > ASSET_MAX:"],
+      [189,"                self.respond(413, b\"This preview asset is too large.\")"],
+      [191,"                return"],
+      [193,"            self.respond(200, body, TYPES[path.suffix.lower()], grant)"],
+      [195,"        except (OSError, ValueError, RuntimeError):"],
+      [197,"            self.respond(404, b\"Preview file not found.\")"]
+    ]
+  ],
+  "session-model": [
+    [
+      [2360,"    def configure(self, key: str, value: Any) -> None:"],
+      [
+        2361,
+        "        \"\"\"The model or the reasoning effort " +
+          "of this session (and, like /model, of new one" +
+          "s). Chosen while the model"
+      ],
+      [
+        2362,
+        "        works, it is set when the turn is over: a turn does not change model halfway.\"\"\""
+      ],
+      [2364,"        if key == \"reasoning_effort\":"],
+      [2366,"            model = self.pending.get(\"model\") or self.agent.cfg.get(\"model\")"],
+      [2368,"            offered = session.model_efforts(self.agent.cfg, model)"],
+      [2370,"            if value not in offered:"],
+      [
+        2372,
+        "                raise ControlError(f\"{model} " +
+          "takes the effort {ui.efforts_text(offered)}.\"" +
+          " if offered"
+      ],
+      [
+        2373,
+        "                                   else f\"The" +
+          " reasoning effort of {model} cannot be set.\")"
+      ],
+      [2375,"        if key in (\"progress_updates\", \"next_question\"):"],
+      [2377,"            if type(value) is not bool:"],
+      [2379,"                raise ControlError(f\"{key} must be true or false.\")"],
+      [2381,"        elif key == \"compaction\":"],
+      [2383,"            from freehand.runtime.compaction import validate"],
+      [2385,"            try:"],
+      [2387,"                value = validate(value)"],
+      [2390,"            except ValueError as exc:"]
+    ],
+    [
+      [2392,"                raise ControlError(str(exc)) from None"],
+      [
+        2394,
+        "        elif key not in (\"model\", \"reasoning_" +
+          "effort\") or not isinstance(value, str) or not" +
+          " value:"
+      ],
+      [2396,"            raise ControlError(f\"{key} cannot be set here.\")"],
+      [2398,"        with self.lock:"],
+      [2400,"            if self.busy:"],
+      [2402,"                self.pending[key] = value"],
+      [2404,"                return"],
+      [2406,"        self.suggestions.cancel()"],
+      [2408,"        changes: dict[str, Any] = {key: value}"],
+      [2410,"        if key == \"model\":"],
+      [2412,"            gw = self.agent.cfg.get(\"gateway\")"],
+      [2414,"            route = session.gateway_route(value, gw) if gw else None"],
+      [2416,"            if route and route[\"provider\"] != self.agent.provider.name:"],
+      [
+        2418,
+        "                try:                         " +
+          "        # e.g. GPT -> Claude through one gate" +
+          "way: another transcript format"
+      ],
+      [2420,"                    self.agent.switch_api(value, **route)"],
+      [2423,"                except ValueError as exc:"],
+      [2425,"                    raise ControlError(str(exc)) from None"],
+      [2427,"                changes.update(route)"],
+      [2429,"            changes.update(session.model_changes(self.agent.cfg, value))"]
+    ],
+    [
+      [2431,"        cfg = json.loads((self.dir / \"config.json\").read_text(encoding=\"utf-8\"))"],
+      [2433,"        cfg.update(changes)"],
+      [2435,"        session._atomic_write_json(self.dir / \"config.json\", cfg)"],
+      [2437,"        self.agent.cfg.update(changes)"],
+      [2439,"        if key == \"progress_updates\":"],
+      [2441,"            self.agent.load_prompt()"],
+      [2443,"        self.mine()                                  # a switch of API is journaled"],
+      [2445,"        if key in (\"model\", \"reasoning_effort\"):"],
+      [2447,"            session.save_session_setting(self.agent.cfg, key, value)"],
+      [2448,"        else:"],
+      [2450,"            session.save_setting(key, value)"]
+    ]
+  ],
+  "client-attachments": [
+    [
+      [8261,"function attach(files, asPaths = false) {"],
+      [8264,"  const paths = [], key = draftKey(), texts = view.files, images = view.images;"],
+      [8267,"  draftFiles[key] = texts;"],
+      [8269,"  draftImages[key] = images;"],
+      [8272,"  for (const file of files) {"],
+      [8274,"    const path = pathOf(file);"],
+      [8278,"    if (path && asPaths) { paths.push(path); continue; }"],
+      [8280,"    const image = /^image\\/(png|jpeg|gif|webp)$/.test(file.type);"],
+      [8282,"    const text = !/^image\\//.test(file.type) && isText(file);"],
+      [8284,"    if (!text && !image) {"],
+      [8286,"      if (path) {"],
+      [8290,"        if (texts.some((f) => f.path === path)) continue;"],
+      [8292,"        const attached = { name: file.name, size: file.size, path };"],
+      [8294,"        texts.push(attached);"]
+    ],
+    [
+      [8345,"    const promise = text ? file.text() : readImage(file, read);"],
+      [8355,"    promise.then((data) => {"],
+      [8358,"      if (read.cancelled) return;"],
+      [8361,"      if (text && data.includes(\"\\u0000\")) throw new Error(\"Not a text file\");"],
+      [8365,"      if (text) texts.push({ name: file.name, size: file.size, text: data });"],
+      [8366,"      else images.push(data);"],
+      [8368,"      draftFiles[key] = texts;"],
+      [8370,"      draftImages[key] = images;"],
+      [8372,"      attachmentReads.splice(attachmentReads.indexOf(read), 1);"],
+      [
+        8373,
+        "    }).catch((err) => { if (!read.cancelled) " +
+          "read.error = err.message || \"Could not read t" +
+          "his file\"; })"
+      ],
+      [8374,"      .finally(() => { saveDrafts(); if (draftKey() === key) drawThumbs(); });"],
+      [8375,"  }"],
+      [
+        8379,
+        "  if (paths.length) { insertPaths(paths); toa" +
+          "st(\"Paths inserted only — file contents are n" +
+          "ot attached\"); }"
+      ],
+      [8381,"  drawThumbs();"],
+      [8382,"}"]
+    ]
+  ],
+  "client-drafts": [
+    [
+      [7222,"function saveDrafts() {"],
+      [7224,"  clearTimeout(draftTimer);"],
+      [7226,"  try {"],
+      [7228,"    const stored = JSON.parse(localStorage.getItem(\"freehand.drafts\") || \"{}\");"],
+      [
+        7233,
+        "    for (const key of draftsTouched) { if (ke" +
+          "y in drafts) stored[key] = drafts[key]; else " +
+          "delete stored[key]; }"
+      ],
+      [7235,"    draftsTouched.clear();"],
+      [7237,"    const keys = Object.keys(stored);"],
+      [
+        7239,
+        "    for (const key of keys.slice(0, Math.max(" +
+          "0, keys.length - 40))) delete stored[key];   " +
+          "// bounded"
+      ],
+      [7241,"    localStorage.setItem(\"freehand.drafts\", JSON.stringify(stored));"],
+      [7243,"    keep(\"freehand.draftImages\", draftImages);"],
+      [7245,"    keep(\"freehand.draftFiles\", draftFiles);"],
+      [7246,"  } catch { /* full or private */ }"],
+      [7247,"}"]
+    ],
+    [
+      [7308,"function bringDraft() {"],
+      [7310,"  hidePopup();"],
+      [7312,"  const key = draftKey();"],
+      [7314,"  backlog.at = -1;"],
+      [7316,"  input.value = drafts[key] || \"\";"],
+      [7318,"  view.images = draftImages[key] || [];"],
+      [7320,"  view.files = draftFiles[key] || [];"],
+      [7322,"  drawThumbs();"],
+      [7324,"  grow();"],
+      [7325,"}"]
+    ]
+  ],
+  "git-actions": [
+    [
+      [1458,"        if action == \"git\":"],
+      [1460,"            self.idle_folder(cwd)"],
+      [1462,"            root = git_root(cwd)"],
+      [1464,"            operation = data.get(\"action\")"],
+      [1466,"            paths = data.get(\"paths\") or []"],
+      [
+        1469,
+        "            require(isinstance(paths, list) a" +
+          "nd all(isinstance(p, str) for p in paths), \"I" +
+          "nvalid paths.\")"
+      ],
+      [
+        1472,
+        "            paths = [str(inside(root, p, exists=False).relative_to(root)) for p in paths]"
+      ],
+      [1474,"            ref = str(data.get(\"branch\") or \"\")"],
+      [1476,"            if operation in (\"stage\", \"unstage\", \"discard\"):"],
+      [1478,"                require(paths, \"Select at least one file.\")"],
+      [1480,"                if operation == \"stage\":"],
+      [1482,"                    out = git(root, \"add\", \"--\", *paths)"],
+      [1484,"                elif operation == \"unstage\":"],
+      [1486,"                    try:"],
+      [1488,"                        git(root, \"rev-parse\", \"--verify\", \"HEAD\")"],
+      [1490,"                        out = git(root, \"restore\", \"--staged\", \"--\", *paths)"],
+      [1492,"                    except WorkbenchError:"],
+      [1494,"                        out = git(root, \"rm\", \"--cached\", \"--\", *paths)"],
+      [1495,"                else:"],
+      [
+        1497,
+        "                    require(data.get(\"confirm" +
+          "\") is True, \"Confirm discarding these unstage" +
+          "d changes.\")"
+      ],
+      [1499,"                    out = git(root, \"restore\", \"--worktree\", \"--\", *paths)"]
+    ],
+    [
+      [
+        1501,
+        "            elif operation in (\"commit-all\", " +
+          "\"commit-push\", \"push-auto\", \"create-pr\", \"mer" +
+          "ge-back\"):"
+      ],
+      [1503,"                from freehand import gitflow"],
+      [1505,"                out = \"\""],
+      [
+        1507,
+        "                require(operation == \"commit-" +
+          "all\" or data.get(\"confirm\") is True, \"Confirm" +
+          " the push.\")"
+      ],
+      [1509,"                if operation in (\"commit-all\", \"commit-push\"):"],
+      [1511,"                    out = gitflow.commit_all(root, data.get(\"message\"))"],
+      [1513,"                if operation in (\"commit-push\", \"push-auto\"):"],
+      [1515,"                    out += gitflow.push(root, expect=data.get(\"expect\"))"],
+      [1517,"                if operation == \"create-pr\":"],
+      [
+        1519,
+        "                    if isinstance(data.get(\"m" +
+          "essage\"), str) and data[\"message\"].strip():"
+      ],
+      [1521,"                        out = gitflow.commit_all(root, data[\"message\"])"],
+      [
+        1523,
+        "                    return {**gitflow.create_" +
+          "pr(root, str(data.get(\"title\") or \"\"), str(da" +
+          "ta.get(\"body\") or \"\"),"
+      ],
+      [1524,"                                                expect=data.get(\"expect\")),"],
+      [1525,"                            \"commit\": out}"],
+      [1527,"                if operation == \"merge-back\":"],
+      [1529,"                    return gitflow.merge_back(root)"],
+      [1531,"                return {\"output\": out}"],
+      [1533,"            elif operation == \"commit\":"],
+      [1535,"                message = data.get(\"message\")"],
+      [
+        1537,
+        "                require(isinstance(message, s" +
+          "tr) and message.strip(), \"Write a commit mess" +
+          "age.\")"
+      ],
+      [1539,"                out = git(root, \"commit\", \"-m\", message[:10000], timeout=120)"]
+    ],
+    [
+      [1541,"            elif operation in (\"remote-add\", \"remote-remove\"):"],
+      [1543,"                name = data.get(\"name\", \"\")"],
+      [
+        1545,
+        "                require(isinstance(name, str)" +
+          " and re.fullmatch(r\"[A-Za-z0-9][A-Za-z0-9_.-]" +
+          "*\", name),"
+      ],
+      [1546,"                        \"Choose a valid remote name.\")"],
+      [
+        1548,
+        "                require(data.get(\"confirm\") i" +
+          "s True, \"Confirm the remote configuration cha" +
+          "nge.\")"
+      ],
+      [1550,"                if operation == \"remote-add\":"],
+      [1552,"                    url = data.get(\"url\", \"\")"],
+      [1554,"                    require(isinstance(url, str) and (url.startswith(\"https://\")"],
+      [
+        1555,
+        "                            or re.fullmatch(r" +
+          "\"[A-Za-z0-9_.-]+@[A-Za-z0-9_.-]+:[A-Za-z0-9_." +
+          "/-]+\", url)),"
+      ],
+      [1556,"                            \"Use an HTTPS or user@host:repository Git URL.\")"],
+      [1558,"                    if url.startswith(\"https://\"):"],
+      [1560,"                        endpoint(url)"],
+      [1562,"                    out = git(root, \"remote\", \"add\", name, url)"],
+      [1563,"                else:"],
+      [1565,"                    out = git(root, \"remote\", \"remove\", name)"],
+      [1567,"            elif operation == \"branch-delete\":"],
+      [1569,"                git(root, \"check-ref-format\", \"--branch\", ref)"],
+      [
+        1571,
+        "                require(data.get(\"confirm\") i" +
+          "s True and not ref.startswith(\"-\"), \"Confirm " +
+          "deleting the merged branch.\")"
+      ],
+      [1573,"                out = git(root, \"branch\", \"--delete\", \"--\", ref)"],
+      [1575,"            elif operation in (\"fetch\", \"pull\", \"push\"):"],
+      [
+        1577,
+        "                require(data.get(\"confirm\") is True, \"Confirm the remote operation.\")"
+      ],
+      [1579,"                extra = [\"--ff-only\"] if operation == \"pull\" else []"],
+      [1581,"                if operation == \"push\":"],
+      [1583,"                    from freehand import gitflow"],
+      [
+        1585,
+        "                    out = gitflow.push(root, " +
+          "upstream=data.get(\"upstream\") or None, expect" +
+          "=data.get(\"expect\"))"
+      ],
+      [1586,"                else:"],
+      [1588,"                    out = git(root, operation, *extra, timeout=120)"],
+      [1590,"            elif operation in (\"switch\", \"branch\", \"merge\", \"worktree-add\"):"],
+      [1592,"                git(root, \"check-ref-format\", \"--branch\", ref)"],
+      [1594,"                require(not ref.startswith(\"-\"), \"Invalid branch.\")"],
+      [1596,"                if operation == \"worktree-add\":"],
+      [1598,"                    parent = auth.home() / \"worktrees\""],
+      [1600,"                    parent.mkdir(parents=True, exist_ok=True)"],
+      [
+        1602,
+        "                    target = parent / (re.sub" +
+          "(r\"[^A-Za-z0-9_.-]\", \"-\", ref)[:60] + \"-\" + s" +
+          "tr(time.time_ns()))"
+      ],
+      [1604,"                    out = git(root, \"worktree\", \"add\", \"-b\", ref, str(target))"],
+      [1606,"                    self.hub.list_project(str(target), True)"],
+      [1608,"                    return {\"output\": out, \"path\": str(target)}"]
+    ]
+  ],
+  "workspace-control": [
+    [
+      [1321,"                require(len(self.terminals) < 12,"],
+      [
+        1322,
+        "                        \"Close a terminal before opening another (maximum 12).\", 409)"
+      ],
+      [1324,"                command, name = data.get(\"command\"), data.get(\"name\")"],
+      [
+        1326,
+        "                require(command is None or (i" +
+          "sinstance(command, str) and len(command) <= 4" +
+          "000),"
+      ],
+      [1327,"                        \"A script is one command line of up to 4000 characters.\")"],
+      [1329,"                term = Terminal(cwd, c.dir.name)"],
+      [1331,"                term.name = str(name)[:60] if isinstance(name, str) else \"\""],
+      [1333,"                self.terminals[term.id] = term"],
+      [1335,"                if command:"],
+      [1337,"                    term.write(command.strip() + \"\\r\")"],
+      [1339,"                return term.read()"],
+      [1341,"            term = self.terminals.get(data.get(\"id\"))"],
+      [
+        1343,
+        "            require(term and term.owner == c." +
+          "dir.name, \"No such terminal in this session.\"" +
+          ", 404)"
+      ],
+      [1345,"            if operation == \"input\":"],
+      [
+        1347,
+        "                require(isinstance(data.get(\"" +
+          "text\"), str), \"Terminal input must be text.\")"
+      ],
+      [1349,"                term.write(data[\"text\"])"],
+      [1351,"            elif operation == \"resize\":"],
+      [1353,"                term.resize(int(data.get(\"rows\", 30)), int(data.get(\"cols\", 100)))"],
+      [1355,"            elif operation == \"close\":"],
+      [1357,"                term.close()"],
+      [1359,"                self.terminals.pop(term.id)"],
+      [1360,"            else:"],
+      [1362,"                raise WorkbenchError(\"Unknown terminal operation.\")"],
+      [1364,"            return {\"ok\": True}"]
+    ],
+    [
+      [1372,"        if action == \"editor\":"],
+      [1374,"            editor = data.get(\"editor\") or \"code\""],
+      [
+        1376,
+        "            require(editor in (\"code\", \"curso" +
+          "r\", \"windsurf\", \"zed\"), \"Choose a supported e" +
+          "ditor.\")"
+      ],
+      [1378,"            target = inside(cwd, data.get(\"path\") or \".\")"],
+      [1380,"            line = int(data.get(\"line\") or 1)"],
+      [1382,"            args = [editor, str(target)]"],
+      [1384,"            if target.is_file() and editor != \"zed\":"],
+      [1386,"                args = [editor, \"--goto\", f\"{target}:{max(1, line)}\"]"],
+      [1388,"            run(cwd, args)"],
+      [1390,"            return {\"ok\": True}"]
+    ]
+  ],
+  "terminal-loop": [
+    [
+      [3264,"                prefill, self.prefill = self.prefill, \"\""],
+      [3266,"                try:"],
+      [3268,"                    self.prompt.commands = self.menu_commands()"],
+      [
+        3270,
+        "                except Exception:  # noqa: BL" +
+          "E001  (a command file that cannot be read: th" +
+          "e built-ins stay)"
+      ],
+      [3272,"                    self.prompt.commands = COMMANDS"],
+      [3274,"                try:"],
+      [
+        3277,
+        "                    text, self.first = (self." +
+          "first, None) if self.first else (self.prompt." +
+          "read(prefill), None)"
+      ],
+      [3279,"                except KeyboardInterrupt:"],
+      [3281,"                    continue"],
+      [
+        3283,
+        "                except EOFError:             " +
+          "           # (while the model works the input" +
+          " asked first, in a flash)"
+      ],
+      [3285,"                    break"],
+      [3287,"                if text == tui.REWIND:"],
+      [3289,"                    self.rewind()"],
+      [3291,"                    continue"],
+      [3293,"                if text == tui.HISTORY:"],
+      [3295,"                    self.search_history()"],
+      [3297,"                    continue"],
+      [3299,"                if text == tui.MODEL:                   # Alt-P"],
+      [3301,"                    self.prefill = self.prompt.left"],
+      [3303,"                    self.handle(\"/model\")"],
+      [3305,"                    continue"],
+      [3307,"                if not text.strip():"],
+      [3309,"                    continue"]
+    ],
+    [
+      [3311,"                try:"],
+      [3313,"                    if self.handle(text) == \"quit\":"],
+      [3315,"                        break"],
+      [3317,"                except KeyboardInterrupt:"],
+      [3319,"                    continue"],
+      [3321,"            if self.busy:"],
+      [3323,"                self.interrupt()"],
+      [3325,"                if self.worker:"],
+      [3327,"                    self.worker.join(30)"],
+      [3329,"            self.wait_stage(cut=True)"],
+      [3331,"            self.release()"],
+      [3333,"        if self.log is None:"],
+      [3335,"            self.renderer.notice(\"Session saved · freehand -c resumes it here\")"],
+      [3337,"        return 0"]
+    ]
+  ],
+  "web-entry": [
+    [
+      [1787,"def cmd_web(args: argparse.Namespace) -> int:"],
+      [
+        1788,
+        "    \"\"\"The interface in a browser window (or," +
+          " with --json, for the desktop app that starts" +
+          " this).\"\"\""
+      ],
+      [1790,"    from freehand import daemon, server"],
+      [1792,"    if args.daemon:"],
+      [1794,"        return daemon.serve(Path.cwd())"],
+      [1796,"    if args.background:"],
+      [1798,"        try:"],
+      [1800,"            print(json.dumps(daemon.ensure(Path.cwd())), flush=True)"],
+      [1803,"        except RuntimeError as exc:"],
+      [1805,"            print(str(exc), file=sys.stderr)"],
+      [1807,"            return 1"],
+      [1809,"        return 0"],
+      [1811,"    try:"],
+      [1814,"        httpd, hub = server.make_server(Path.cwd(), args.port)"],
+      [1817,"    except OSError as exc:"],
+      [
+        1819,
+        "        print(f\"Could not listen on 127.0.0.1:{args.port} ({exc}).\", file=sys.stderr)"
+      ],
+      [1821,"        return 1"]
+    ],
+    [
+      [1823,"    url = server.address(httpd, hub)"],
+      [
+        1825,
+        "    if args.json:                            " +
+          "        # one line for the program that start" +
+          "ed us"
+      ],
+      [1827,"        print(json.dumps({\"url\": url, \"version\": __version__}), flush=True)"],
+      [1828,"    else:"],
+      [1830,"        print(f\"Freehand {__version__} is at {url}\\n\""],
+      [
+        1831,
+        "              \"It answers this machine only, " +
+          "and only someone with this address. Ctrl-C st" +
+          "ops it.\", flush=True)"
+      ],
+      [1833,"        if not args.no_open:"],
+      [1835,"            import webbrowser"],
+      [1837,"            webbrowser.open(url)"],
+      [1839,"    try:"],
+      [1841,"        httpd.serve_forever()"],
+      [1843,"    except KeyboardInterrupt:"],
+      [1845,"        pass"],
+      [1846,"    finally:"],
+      [
+        1849,
+        "        for c in list(hub.controllers.values(" +
+          ")):     # stop what is running so every trans" +
+          "cript is left closed"
+      ],
+      [1851,"            c.interrupt()"],
+      [1853,"        for c in list(hub.controllers.values()):"],
+      [1855,"            if c.worker:"],
+      [1857,"                c.worker.join(15)"],
+      [1859,"        httpd.server_close()"],
+      [1861,"    return 0"]
+    ]
+  ],
+  "web-read": [
+    [
+      [1831,"                before = query.get(\"before\", \"\")"],
+      [1833,"                sent_only = query[\"history\"] == \"sent\""],
+      [
+        1835,
+        "                if (before or sent_only) and " +
+          "not re.fullmatch(r\"[0-9]{1,12}:[0-9]{1,20}\", " +
+          "before):"
+      ],
+      [1837,"                    raise ApiError(400, \"Invalid history cursor.\")"],
+      [1839,"                page = c.history_index.page(c.dir, before, sent_only=sent_only)"],
+      [1841,"                if page is None:"],
+      [
+        1843,
+        "                    raise ApiError(409, \"Conv" +
+          "ersation changed. Reopen it to see earlier me" +
+          "ssages.\", \"history_changed\")"
+      ],
+      [1845,"                if before:"],
+      [1847,"                    self.json(page)"],
+      [1849,"                    return"],
+      [1850,"            else:"],
+      [1852,"                page = {\"history\": history(c.dir)}"],
+      [1854,"            self.json({\"state\": c.state(), **page,"],
+      [
+        1855,
+        "                       \"asset_ticket\": hub.issue_ticket(f\"/api/sessions/{parts[2]}/\"),"
+      ],
+      [1856,"                       \"asset_ticket_expires_in\": TICKET_TTL_S})"]
+    ],
+    [
+      [
+        1858,
+        "        elif len(parts) == 5 and parts[:2] ==" +
+          " [\"api\", \"sessions\"] and parts[3] in (\"images" +
+          "\", \"queued-images\"):"
+      ],
+      [1860,"            if not PICTURE.fullmatch(parts[4]):"],
+      [1862,"                raise ApiError(404, \"No such image.\")"],
+      [1864,"            folder = hub.controller(parts[2]).dir"],
+      [1866,"            if parts[3] == \"queued-images\":"],
+      [1868,"                folder = folder / \".state\" / \"queue\""],
+      [1870,"            path = folder / \"images\" / parts[4]"],
+      [1872,"            if not path.is_file():"],
+      [1874,"                raise ApiError(404, \"No such image.\")"],
+      [
+        1876,
+        "            kind = {\"png\": \"image/png\", \"jpg\"" +
+          ": \"image/jpeg\", \"gif\": \"image/gif\", \"webp\": \"" +
+          "image/webp\"}"
+      ],
+      [
+        1878,
+        "            self.reply(200, path.read_bytes()" +
+          ", kind[path.suffix[1:]], {\"Cache-Control\": \"p" +
+          "rivate, max-age=86400\"})"
+      ],
+      [
+        1880,
+        "        elif len(parts) == 4 and parts[:2] ==" +
+          " [\"api\", \"sessions\"] and parts[3] == \"file\":"
+      ],
+      [
+        1882,
+        "            data, kind = hub.controller(parts[2]).image_file(query.get(\"path\", \"\"))"
+      ],
+      [1884,"            self.reply(200, data, kind, {\"Cache-Control\": \"no-store\"})"],
+      [1886,"        elif (len(parts) == 4 and parts[:2] == [\"api\", \"sessions\"]"],
+      [1887,"              and parts[3] in (\"file-info\", \"file-preview\", \"download\")):"],
+      [1889,"            path = linked_file(hub.controller(parts[2]), query.get(\"path\", \"\"))"],
+      [1891,"            if parts[3] == \"file-info\":"],
+      [1893,"                self.json(linked_file_info(path))"],
+      [1895,"            elif parts[3] == \"file-preview\":"],
+      [1897,"                info = file_preview(path)"],
+      [1899,"                if info[\"kind\"] == \"html\":"],
+      [1901,"                    info[\"preview_url\"] = hub.html_previews.url(path)"],
+      [1903,"                self.json(info)"]
+    ],
+    [
+      [
+        2009,
+        "        elif len(parts) == 4 and parts[:2] ==" +
+          " [\"api\", \"sessions\"] and parts[3] == \"events\"" +
+          ":"
+      ],
+      [2011,"            raw_after = self.headers.get(\"Last-Event-ID\") or query.get(\"after\")"],
+      [2013,"            after = int(raw_after) if raw_after and raw_after.isdigit() else None"],
+      [2015,"            self.events(hub.controller(parts[2]), after=after)"],
+      [2016,"        else:"],
+      [2018,"            raise ApiError(404, \"Not found.\")"]
+    ]
+  ],
+  "web-reconnect": [
+    [
+      [7573,"function watchServer(id, stream) {"],
+      [7576,"  const check = async () => {"],
+      [7579,"    if (view.stream !== stream || view.session !== id) return;"],
+      [7582,"    try {"],
+      [7583,"      await api(\"/api/ping\");"],
+      [7586,"      if (view.stream !== stream || view.session !== id) return;"],
+      [7588,"      view.reconnecting = false;"],
+      [7590,"      notice(\"\");"],
+      [
+        7592,
+        "      guard(openSession)(id);                " +
+          "         // back: the session again, as it no" +
+          "w is"
+      ],
+      [7593,"    } catch (err) {"]
+    ],
+    [
+      [7593,"    } catch (err) {"],
+      [7596,"      if (view.stream !== stream || view.session !== id) return;"],
+      [7598,"      notice(err.message);"],
+      [7601,"      if (err.code === \"gone\") setTimeout(check, 3000);"],
+      [7602,"    }"],
+      [7603,"  };"],
+      [7605,"  setTimeout(check, 1000);"],
+      [7606,"}"]
+    ]
+  ],
+  "web-user-shell": [
+    [
+      [1767,"    def shell(self, command: str, share: bool = True) -> dict[str, Any]:"],
+      [
+        1768,
+        "        \"\"\"`!command`: run in the person's sh" +
+          "ell, in the working directory; the model gets" +
+          " the output with the next"
+      ],
+      [
+        1769,
+        "        message unless *share* is off. The wo" +
+          "rds the model reads are the terminal interfac" +
+          "e's.\"\"\""
+      ],
+      [1771,"        command = command.strip()"],
+      [1773,"        if not command:"],
+      [1775,"            raise ControlError(\"There is no command.\")"],
+      [1777,"        box: list[Any] = []"],
+      [1779,"        cancel = threading.Event()"],
+      [1781,"        with self.lock:"],
+      [1783,"            if self.shell_proc is not None:"],
+      [
+        1785,
+        "                raise ControlError(\"A shell c" +
+          "ommand is already running. Stop it before sta" +
+          "rting another.\")"
+      ],
+      [1787,"            self.invalidate_suggestion()"],
+      [1790,"            self.shell_proc, self.shell_cancel = box, cancel"],
+      [1794,"        def started(proc: Any) -> None:"],
+      [1796,"            with self.lock:"],
+      [1798,"                box.append(proc)"],
+      [1800,"            if cancel.is_set():"],
+      [1802,"                inputs.stop_shell(proc)"],
+      [1805,"        try:"],
+      [1807,"            self.emit({\"type\": \"shell_start\", \"command\": command})"],
+      [
+        1810,
+        "            rc, output = inputs.run_shell(com" +
+          "mand, self.cwd, int(self.agent.cfg.get(\"tool_" +
+          "output_max_chars\") or 40000),"
+      ],
+      [1811,"                                          started=started)"],
+      [1812,"        finally:"],
+      [1814,"            with self.lock:"],
+      [1816,"                self.shell_proc = self.shell_cancel = None"]
+    ],
+    [
+      [1818,"        if box and box[0].returncode is not None and box[0].returncode < 0:"],
+      [1820,"            output += \"\\n[stopped]\""],
+      [1822,"        if share:"],
+      [
+        1824,
+        "            shared = f\"I ran this command mys" +
+          "elf:\\n$ {command}\\n{output.rstrip()}\\n[exit {" +
+          "rc}]\""
+      ],
+      [1826,"            with self.lock:"],
+      [1828,"                if self.busy:"],
+      [1830,"                    self.agent.queue_message(shared)"],
+      [1831,"                else:"],
+      [1833,"                    try:"],
+      [1835,"                        self.agent.add_user_context(shared)"],
+      [1837,"                    except SessionBusy:"],
+      [1840,"                        share, self.elsewhere = False, True"],
+      [1841,"                    else:"],
+      [1843,"                        self.mine()"],
+      [
+        1845,
+        "        event = {\"type\": \"shell\", \"command\": " +
+          "command, \"rc\": rc, \"output\": clip(output.rstr" +
+          "ip(\"\\n\")), \"shared\": share}"
+      ],
+      [1847,"        self.emit(event)"],
+      [1849,"        return event"]
+    ]
+  ],
+  "next-question": [
+    [
+      [835,"    def suggest(self, turn: str, *, cancel: bool = False) -> dict[str, Any]:"],
+      [837,"        with self.lock:"],
+      [839,"            if not turn or turn != self.suggestion_turn:"],
+      [841,"                return {\"turn\": turn, \"status\": \"stale\", \"text\": \"\"}"],
+      [843,"            if cancel:"],
+      [845,"                self.suggestions.cancel(turn)"],
+      [847,"                return {\"turn\": turn, \"status\": \"cancelled\", \"text\": \"\"}"]
+    ],
+    [
+      [
+        850,
+        "            if self.closed or self.busy or se" +
+          "lf.elsewhere or self.agent.cfg.get(\"next_ques" +
+          "tion\") is not True:"
+      ],
+      [852,"                return {\"turn\": turn, \"status\": \"disabled\", \"text\": \"\"}"],
+      [854,"            return self.suggestions.request(turn, self.agent.cfg, history(self.dir))"]
+    ]
+  ],
+  "trash-session": [
+    [
+      [1229,"    def remove(self, sid: str) -> None:"],
+      [
+        1230,
+        "        \"\"\"Take a session out of the list. It" +
+          "s directory is moved to trash/ under Freehand" +
+          "'s home, not deleted.\"\"\""
+      ],
+      [1232,"        c = self.controller(sid)"],
+      [1234,"        c.idle()"],
+      [1236,"        if c.locked_elsewhere():"],
+      [
+        1238,
+        "            raise ApiError(409, \"This session" +
+          " is working in another process. Stop it befor" +
+          "e deleting it.\")"
+      ],
+      [1241,"        owned = [t for t in list(self.workbench.terminals.values()) if t.owner == sid]"],
+      [1244,"        if any(t.process.poll() is None for t in owned):"],
+      [
+        1246,
+        "            raise ApiError(409, \"Close this c" +
+          "onversation's integrated terminals before del" +
+          "eting it.\")"
+      ],
+      [1249,"        for terminal in owned:"],
+      [1251,"            self.workbench.terminals.pop(terminal.id, None)"]
+    ],
+    [
+      [
+        1253,
+        "        c.emit({\"type\": \"deleted\"})          " +
+          "           # a page open on it elsewhere move" +
+          "s on, and says why"
+      ],
+      [1255,"        c.closed = True"],
+      [1257,"        c.suggestions.cancel()"],
+      [1259,"        with self.lock:"],
+      [1261,"            self.controllers.pop(sid, None)"],
+      [1263,"        trash = auth.home() / \"trash\""],
+      [1265,"        trash.mkdir(parents=True, exist_ok=True)"],
+      [1267,"        target = trash / sid"],
+      [1269,"        if target.exists():"],
+      [1271,"            target = trash / f\"{sid}-{int(time.time())}\""],
+      [1274,"        (c.dir / session.TRASHED_AT).touch()"],
+      [1276,"        shutil.move(str(c.dir), str(target))"]
+    ]
+  ],
+  "git-integrate": [
+    [
+      [
+        379,
+        "def create_pr(root: Path, title: str = \"\", bo" +
+          "dy: str = \"\", expect: Any = None) -> dict[str" +
+          ", Any]:"
+      ],
+      [
+        380,
+        "    \"\"\"A pull request of the current branch i" +
+          "nto the default one: with the GitHub CLI when" +
+          " there is one, else the"
+      ],
+      [381,"    compare page in the browser, where the person writes it.\"\"\""],
+      [383,"    s = summary(root, pr=False)"],
+      [385,"    require(s[\"branch\"] and s[\"branch\"] != s[\"default\"],"],
+      [
+        386,
+        "            f\"Create a branch for this work f" +
+          "irst: pull requests go into {s['default'] or " +
+          "'the default branch'}.\")"
+      ],
+      [388,"    if not s[\"upstream\"] or s[\"ahead\"]:"],
+      [390,"        push(root, expect=expect)"],
+      [392,"    forget_pull_request(root, s[\"branch\"])"],
+      [394,"    if s[\"gh\"]:"],
+      [396,"        args = [\"gh\", \"pr\", \"create\", \"--head\", s[\"branch\"]]"],
+      [398,"        args += [\"--base\", s[\"default\"]] if s[\"default\"] else []"],
+      [
+        400,
+        "        args += [\"--title\", title[:300], \"--b" +
+          "ody\", body[:20000]] if title.strip() else [\"-" +
+          "-fill\"]"
+      ],
+      [402,"        out = run(root, args, timeout=120)"],
+      [
+        405,
+        "        url = next((w for w in reversed(out.split()) if w.startswith(\"https://\")), \"\")"
+      ],
+      [407,"        return {\"url\": url, \"output\": out, \"created\": True}"],
+      [
+        409,
+        "    require(s[\"web\"], \"Install the GitHub CLI" +
+          " (gh), or add a GitHub remote, to open a pull" +
+          " request from here.\")"
+      ],
+      [
+        412,
+        "    base, head = quote(s[\"default\"] or \"main\"" +
+          ", safe=\"\"), quote(s[\"branch\"], safe=\"\")"
+      ],
+      [
+        414,
+        "    return {\"url\": f\"{s['web']}/compare/{base}...{head}?expand=1\", \"created\": False}"
+      ]
+    ],
+    [
+      [466,"def merge_back(worktree: Path) -> dict[str, Any]:"],
+      [
+        467,
+        "    \"\"\"Merge the branch of a linked worktree " +
+          "into the branch checked out in the repository" +
+          "'s main folder. Refused,"
+      ],
+      [
+        468,
+        "    not half done, when the main folder has c" +
+          "hanges of its own; a merge that conflicts is " +
+          "aborted.\"\"\""
+      ],
+      [470,"    root = git_root(worktree)"],
+      [472,"    main = main_worktree(root)"],
+      [474,"    require(main != root, \"This conversation is not in a linked worktree.\")"],
+      [476,"    branch = _try(root, \"branch\", \"--show-current\")"],
+      [478,"    require(branch, \"The worktree is not on a branch.\")"],
+      [480,"    require(not branch.startswith(\"-\"), \"Invalid branch name.\")"],
+      [
+        482,
+        "    require(not git(root, \"status\", \"--porcel" +
+          "ain=v1\", \"--untracked-files=no\").strip(),"
+      ],
+      [483,"            \"Commit the worktree's changes first: only commits are merged.\", 409)"],
+      [485,"    target = _try(main, \"branch\", \"--show-current\")"],
+      [487,"    require(target, \"The main folder is not on a branch.\", 409)"],
+      [
+        489,
+        "    require(target != branch, \"The main folde" +
+          "r has this branch checked out already.\", 409)"
+      ],
+      [
+        491,
+        "    require(not git(main, \"status\", \"--porcel" +
+          "ain=v1\", \"--untracked-files=no\").strip(),"
+      ],
+      [
+        492,
+        "            f\"The main folder ({main}) has un" +
+          "committed changes. Commit or stash them, then" +
+          " merge again.\", 409)"
+      ],
+      [494,"    try:"],
+      [496,"        out = git(main, \"merge\", \"--no-ff\", \"--no-edit\", branch, timeout=120)"],
+      [499,"    except WorkbenchError as exc:"],
+      [501,"        _try(main, \"merge\", \"--abort\")"],
+      [
+        503,
+        "        raise WorkbenchError(f\"The merge into" +
+          " {target} conflicts, so it was undone; nothin" +
+          "g changed in {main}. \""
+      ],
+      [
+        504,
+        "                             f\"Merge in a ter" +
+          "minal to resolve it.\\n\\n{exc}\", 409) from Non" +
+          "e"
+      ],
+      [506,"    return {\"output\": out, \"into\": target, \"main\": str(main), \"branch\": branch}"]
+    ]
+  ],
+  "snapshot-write": [
+    [
+      [
+        966,
+        "    def _apply(self, now: str, steps: list[tu" +
+          "ple[str, str, Any, str]], force: bool = False" +
+          ") -> list[tuple[str, str]]:"
+      ],
+      [971,"        conflicts = [path for path, how, _, _ in steps if how == \"conflict\"]"],
+      [973,"        if conflicts and not force:"],
+      [975,"            raise SnapshotConflict(conflicts)"],
+      [979,"        current = self._tree(now, [path for path, *_ in steps])"],
+      [
+        984,
+        "        changes = [(_status(current.get(path)" +
+          ", result), path) for path, _, result, _ in st" +
+          "eps]"
+      ],
+      [986,"        self._check_restore(changes)"]
+    ],
+    [
+      [988,"        by_source: dict[str, list[str]] = {}"],
+      [994,"        for path, _, result, source in steps:"],
+      [996,"            if result is None:"],
+      [998,"                self._remove(path)"],
+      [1000,"            elif isinstance(result, bytes):"],
+      [1002,"                self._clear_dir(path)"],
+      [1004,"                safepath.write_bytes(self.workdir, self.workdir / path, result)"],
+      [1005,"            else:"],
+      [1007,"                self._clear_dir(path)"],
+      [1009,"                by_source.setdefault(source, []).append(path)"],
+      [1012,"        for source, paths in by_source.items():"],
+      [1015,"            for i in range(0, len(paths), 200):"],
+      [
+        1018,
+        "                self._git(\"checkout\", source," +
+          " \"--\", *(f\":(literal){p}\" for p in paths[i:i " +
+          "+ 200]))"
+      ],
+      [1021,"        self.overwritten = (now, conflicts) if conflicts else None"],
+      [1023,"        return changes"]
+    ]
+  ],
+  "desktop-find": [
+    [
+      [30,"function findFreehand() {"],
+      [31,"  if (process.env.FREEHAND_BIN) return process.env.FREEHAND_BIN;"],
+      [32,"  if (!app.isPackaged) {"],
+      [
+        33,
+        "    const local = path.join(__dirname, \"..\", " +
+          "\".venv\", process.platform === \"win32\" ? \"Scri" +
+          "pts\" : \"bin\","
+      ],
+      [34,"      process.platform === \"win32\" ? \"freehand.exe\" : \"freehand\");"],
+      [
+        35,
+        "    try { fs.accessSync(local, fs.constants.X" +
+          "_OK); return local; } catch { /* use the inst" +
+          "alled CLI */ }"
+      ],
+      [36,"  }"],
+      [
+        37,
+        "  const bundled = path.join(process.resources" +
+          "Path || __dirname, \"freehand\", \"freehand\");"
+      ],
+      [
+        38,
+        "  try { fs.accessSync(bundled, fs.constants.X" +
+          "_OK); return bundled; } catch { /* developmen" +
+          "t checkout */ }"
+      ],
+      [39,"  const chosen = readState().cli;"],
+      [
+        40,
+        "  if (chosen) { try { fs.accessSync(chosen, f" +
+          "s.constants.X_OK); return chosen; } catch { /" +
+          "* moved */ } }"
+      ]
+    ],
+    [
+      [
+        41,
+        "  const dirs = [...(process.env.PATH || \"\").s" +
+          "plit(path.delimiter), path.join(os.homedir()," +
+          " \".local\", \"bin\"),"
+      ],
+      [42,"                \"/opt/homebrew/bin\", \"/usr/local/bin\"];"],
+      [43,"  for (const dir of dirs) {"],
+      [44,"    const candidate = path.join(dir, \"freehand\");"],
+      [45,"    try {"],
+      [46,"      fs.accessSync(candidate, fs.constants.X_OK);"],
+      [47,"      return candidate;"],
+      [48,"    } catch {"],
+      [50,"    }"],
+      [51,"  }"],
+      [52,"  return null;"],
+      [53,"}"]
+    ]
+  ],
+  "service-ensure": [
+    [
+      [126,"def ensure(cwd: Path) -> dict[str, Any]:"],
+      [
+        127,
+        "    \"\"\"The address of a background server of " +
+          "this build, started when there is none. {\"url" +
+          "\", \"version\", \"reused\","
+      ],
+      [
+        128,
+        "    \"stale\"}: stale when an older build is kept because something is running in it.\"\"\""
+      ],
+      [130,"    from freehand import __version__"],
+      [132,"    build = build_id()"],
+      [134,"    state = read_state()"],
+      [136,"    answer = ping(state) if state else None"],
+      [138,"    if answer is not None:"],
+      [140,"        if answer.get(\"build\") == build:"],
+      [
+        142,
+        "            return {\"url\": state[\"url\"], \"ver" +
+          "sion\": __version__, \"reused\": True, \"stale\": " +
+          "False}"
+      ],
+      [144,"        if answer.get(\"busy\"):"],
+      [
+        146,
+        "            return {\"url\": state[\"url\"], \"ver" +
+          "sion\": answer.get(\"version\"), \"reused\": True," +
+          " \"stale\": True}"
+      ],
+      [
+        149,
+        "        try:                                              # idle and out of date: replaced"
+      ],
+      [151,"            _call(state, \"/api/shutdown\", {})"],
+      [154,"        except urllib.error.HTTPError as exc:"],
+      [156,"            if exc.code != 409:"],
+      [158,"                raise"]
+    ],
+    [
+      [200,"    while time.time() < end:"],
+      [202,"        state = read_state()"],
+      [204,"        if state and state.get(\"build\") == build and ping(state) is not None:"],
+      [
+        206,
+        "            return {\"url\": state[\"url\"], \"ver" +
+          "sion\": __version__, \"reused\": False, \"stale\":" +
+          " False}"
+      ],
+      [208,"        time.sleep(0.1)"],
+      [210,"    detail = \"\""],
+      [212,"    try:"],
+      [
+        214,
+        "        tail = log_path.read_text(encoding=\"u" +
+          "tf-8\", errors=\"replace\").strip().splitlines()" +
+          "[-5:]"
+      ],
+      [216,"        if tail:"],
+      [218,"            detail = \": \" + \" | \".join(tail)"],
+      [220,"    except OSError:"],
+      [222,"        pass"],
+      [
+        224,
+        "    raise RuntimeError(f\"the background server did not start; see {log_path}{detail}\")"
+      ]
+    ]
+  ],
+  "desktop-window": [
+    [
+      [210,"function createWindow(url) {"],
+      [211,"  allowedOrigin = new URL(url).origin;"],
+      [212,"  const bounds = readState().bounds || {};"],
+      [213,"  win = new BrowserWindow({"],
+      [
+        214,
+        "    width: bounds.width || 1280, height: boun" +
+          "ds.height || 860, x: bounds.x, y: bounds.y, m" +
+          "inWidth: 420,"
+      ],
+      [217,"    minHeight: 480, show: false, title: \"Freehand\", icon: ICON,"],
+      [218,"    backgroundColor: nativeTheme?.shouldUseDarkColors ? \"#0f0f11\" : \"#ffffff\","],
+      [220,"    ...(process.platform === \"darwin\" ? { titleBarStyle: \"hiddenInset\" } : {}),"],
+      [
+        221,
+        "    webPreferences: { preload: path.join(__di" +
+          "rname, \"preload.js\"), contextIsolation: true," +
+          " nodeIntegration: false,"
+      ],
+      [222,"                      sandbox: true },"],
+      [223,"  });"],
+      [224,"  if (!app.isPackaged) {"],
+      [225,"    require(\"./development\").install(win.webContents.session,"],
+      [
+        226,
+        "      path.join(__dirname, \"..\", \"src\", \"freehand\", \"web\"), () => allowedOrigin);"
+      ],
+      [227,"  }"],
+      [
+        228,
+        "  win.on(\"close\", () => { if (!SMOKE && !win." +
+          "isFullScreen()) remember({ bounds: win.getNor" +
+          "malBounds() }); });"
+      ]
+    ],
+    [
+      [236,"  win.webContents.setWindowOpenHandler(({ url: target }) => {"],
+      [237,"    if (/^https?:\\/\\//.test(target)) shell.openExternal(target);"],
+      [238,"    return { action: \"deny\" };"],
+      [239,"  });"],
+      [240,"  win.webContents.on(\"will-navigate\", (event, target) => {"],
+      [241,"    let targetOrigin = \"\";"],
+      [242,"    try { targetOrigin = new URL(target).origin; } catch { targetOrigin = \"\"; }"],
+      [243,"    if (targetOrigin !== allowedOrigin) {"],
+      [244,"      event.preventDefault();"],
+      [245,"      if (/^https?:\\/\\//.test(target)) shell.openExternal(target);"],
+      [246,"    }"],
+      [247,"  });"]
+    ],
+    [
+      [267,"  if (!SMOKE) {"],
+      [268,"    let shown = false;"],
+      [269,"    const reveal = () => {"],
+      [270,"      if (shown || !win || win.isDestroyed()) return;"],
+      [271,"      shown = true;"],
+      [272,"      win.show();"],
+      [273,"    };"],
+      [274,"    win.once(\"ready-to-show\", reveal);"],
+      [276,"    win.webContents.once(\"did-finish-load\", reveal);"],
+      [277,"    win.webContents.once(\"did-fail-load\", reveal);"],
+      [278,"  }"],
+      [279,"  win.webContents.on(\"did-finish-load\", showServiceUpdate);"],
+      [280,"  win.loadURL(url);"],
+      [281,"  win.webContents.on(\"did-navigate-in-page\", (_event, target, isMainFrame) => {"],
+      [282,"    if (isMainFrame) {"],
+      [283,"      const url = new URL(target);"],
+      [284,"      if (url.origin === allowedOrigin) remember({ session: url.hash });"],
+      [285,"    }"],
+      [286,"  });"],
+      [287,"  win.on(\"closed\", () => { win = null; notices.close(); });"],
+      [288,"}"]
+    ]
+  ],
+  "desktop-preload": [
+    [
+      [6,"contextBridge.exposeInMainWorld(\"freehandDesktop\", {"],
+      [7,"  platform: process.platform,"],
+      [8,"  pickFolder: () => ipcRenderer.invoke(\"pick-folder\"),"],
+      [9,"  setShortcuts: (keys) => ipcRenderer.invoke(\"set-shortcuts\", keys),"],
+      [10,"  saveAs: (name) => ipcRenderer.invoke(\"save-as\", String(name)),"],
+      [11,"  restartService: () => ipcRenderer.invoke(\"restart-service\"),"],
+      [12,"  checkUpdates: () => ipcRenderer.invoke(\"check-updates\"),"],
+      [13,"  saveUIState: (changes) => ipcRenderer.invoke(\"save-ui-state\", changes),"],
+      [14,"  ackUIState: (changes) => ipcRenderer.invoke(\"ack-ui-state\", changes),"],
+      [15,"  lastFolder: () => ipcRenderer.invoke(\"last-folder\"),"],
+      [
+        16,
+        "  rememberFolder: (folder) => ipcRenderer.sen" +
+          "d(\"folder\", folder === null ? null : String(f" +
+          "older)),"
+      ],
+      [17,"  attention: () => ipcRenderer.send(\"attention\"),"],
+      [18,"  focus: () => ipcRenderer.send(\"focus\"),"]
+    ],
+    [
+      [
+        19,
+        "  notify: (title, body, id, look) => ipcRende" +
+          "rer.send(\"notify\", String(title || \"\"), Strin" +
+          "g(body || \"\"),"
+      ],
+      [
+        20,
+        "    String(id || \"\"), { ok: Boolean(look?.ok)" +
+          ", dark: Boolean(look?.dark), lang: String(loo" +
+          "k?.lang || \"\") }),"
+      ],
+      [
+        22,
+        "  pathFor: (file) => { try { return webUtils." +
+          "getPathForFile(file) || \"\"; } catch { return " +
+          "\"\"; } },"
+      ],
+      [23,"  thumbnailFor: async (file) => {"],
+      [24,"    try {"],
+      [25,"      const path = webUtils.getPathForFile(file);"],
+      [26,"      return path ? await ipcRenderer.invoke(\"file-thumbnail\", path) : \"\";"],
+      [27,"    } catch { return \"\"; }"],
+      [28,"  },"],
+      [
+        29,
+        "  onCommand: (listener) => ipcRenderer.on(\"co" +
+          "mmand\", (event, name, value) => listener(name" +
+          ", value)),"
+      ],
+      [30,"});"]
+    ]
+  ],
+  "desktop-updates": [
+    [
+      [132,"  async function check() {"],
+      [133,"    if (ready) return install();"],
+      [134,"    const release = latestRelease(await releases(channel), currentVersion, channel);"],
+      [135,"    if (!release) return { message: `You're up to date on the ${channel} channel.` };"],
+      [
+        136,
+        "    if ((platform === \"darwin\" && !macSigned)" +
+          " || (platform === \"linux\" && ![\"AppImage\", \"d" +
+          "eb\"].includes(packageType))"
+      ],
+      [
+        137,
+        "      || !installerNames(release.tag_name.slice(1), platform, arch, packageType).length) {"
+      ],
+      [138,"      return manual(release, platform === \"darwin\""],
+      [
+        139,
+        "        ? \"This Mac build cannot install upda" +
+          "tes in place: a Developer ID signature is req" +
+          "uired.\""
+      ],
+      [140,"        : \"This package cannot install updates in place.\");"],
+      [141,"    }"],
+      [142,"    try {"],
+      [143,"      failed = false;"],
+      [144,"      const engine = updater();"],
+      [
+        146,
+        "      engine.setFeedURL({ provider: \"generic\"" +
+          ", url: `${RELEASES}/download/${release.tag_na" +
+          "me}/`,"
+      ],
+      [147,"        channel: \"latest\", useMultipleRangeRequest: false });"],
+      [148,"      const found = await engine.checkForUpdates();"],
+      [
+        149,
+        "      if (!found || found.updateInfo.version " +
+          "!== release.tag_name.slice(1)) throw new Erro" +
+          "r(\"Missing update metadata\");"
+      ],
+      [150,"      if (platform === \"darwin\" && found.updateInfo.freehandMacSigned !== true) {"],
+      [
+        151,
+        "        return manual(release, \"This release " +
+          "is not marked Developer ID signed; automatic " +
+          "installation is disabled.\");"
+      ],
+      [152,"      }"],
+      [153,"      const version = release.tag_name.slice(1);"],
+      [154,"      const expected = platform === \"darwin\""],
+      [155,"        ? `Freehand-${version}${arch === \"arm64\" ? \"-arm64\" : \"\"}-mac.zip`"],
+      [156,"        : installerNames(version, platform, arch, packageType)[0];"],
+      [
+        158,
+        "      if (!found.updateInfo.files?.some((file" +
+          ") => file.url === expected && typeof file.sha" +
+          "512 === \"string\")) {"
+      ],
+      [159,"        throw new Error(\"Missing update for this architecture and package\");"],
+      [160,"      }"],
+      [161,"      if (found.isUpdateAvailable === false) {"],
+      [
+        162,
+        "        return manual(release, \"This update c" +
+          "annot be installed automatically on this syst" +
+          "em.\");"
+      ],
+      [163,"      }"]
+    ],
+    [
+      [
+        164,
+        "      const answer = await showDialog({ type:" +
+          " \"info\", message: `Freehand ${found.updateInf" +
+          "o.version} is available`,"
+      ],
+      [
+        165,
+        "        detail: \"Download the update? You wil" +
+          "l be asked again before restarting to install" +
+          ".\","
+      ],
+      [166,"        buttons: [\"Download\", \"Later\"], cancelId: 1 });"],
+      [167,"      if (answer.response !== 0) return { message: \"Update postponed.\" };"],
+      [168,"      await engine.downloadUpdate();"],
+      [169,"      if (failed) throw new Error(\"Update download failed\");"],
+      [170,"      ready = release;"],
+      [171,"      prepared = false;"],
+      [172,"    } catch {"],
+      [
+        173,
+        "      return manual(release, \"Automatic updat" +
+          "e failed. Check your connection or use the of" +
+          "ficial installer.\");"
+      ],
+      [174,"    }"],
+      [175,"    return install();"],
+      [176,"  }"]
+    ],
+    [
+      [99,"  async function install() {"],
+      [100,"    const release = ready;"],
+      [101,"    let stopped = false;"],
+      [
+        102,
+        "    const answer = await showDialog({ type: \"" +
+          "info\", message: `Freehand ${ready.tag_name.sl" +
+          "ice(1)} is ready`,"
+      ],
+      [
+        103,
+        "      detail: \"Installation waits until tasks and integrated terminals are finished.\","
+      ],
+      [104,"      buttons: [\"Restart and install\", \"Later\"], cancelId: 1 });"],
+      [
+        105,
+        "    if (answer.response !== 0) return { messa" +
+          "ge: \"Update downloaded. Check for updates aga" +
+          "in when ready to install.\" };"
+      ],
+      [106,"    try {"],
+      [107,"      const health = await callService(\"/api/ping\");"],
+      [108,"      if (health.busy !== false) {"],
+      [
+        109,
+        "        return { message: \"Finish running tas" +
+          "ks and close integrated terminals before inst" +
+          "alling.\" };"
+      ],
+      [110,"      }"],
+      [111,"      if (platform === \"darwin\" && !prepared) {"],
+      [112,"        await prepareInstall();"],
+      [113,"        prepared = true;"],
+      [114,"      }"],
+      [115,"      if (failed || !ready) throw new Error(\"Update is no longer ready\");"],
+      [116,"      await saveDrafts();"],
+      [117,"      await callService(\"/api/shutdown\", {});"],
+      [118,"      stopped = true;"],
+      [119,"      updater().quitAndInstall(false, true);"],
+      [120,"      if (failed) throw new Error(\"Installer refused the update\");"],
+      [121,"      return { message: \"Restarting to install the update.\" };"],
+      [122,"    } catch {"],
+      [123,"      if (stopped) {"],
+      [
+        124,
+        "        try { await recoverService(); } catch" +
+          " { /* the existing Service Health panel offer" +
+          "s recovery */ }"
+      ],
+      [125,"      }"],
+      [126,"      if (!ready) return manual(release,"],
+      [
+        127,
+        "        \"Update verification or installation " +
+          "failed. No automatic update was installed.\");"
+      ],
+      [
+        128,
+        "      return { message: \"Installation could n" +
+          "ot start. Your update is kept; check Service " +
+          "Health and try again.\" };"
+      ],
+      [129,"    }"],
+      [130,"  }"]
+    ]
+  ],
+  "mcp-handshake": [
+    [
+      [421,"    def __enter__(self) -> \"Client\":"],
+      [423,"        try:"],
+      [
+        425,
+        "            hello = self.request(\"initialize\"" +
+          ", {\"protocolVersion\": PROTOCOL, \"capabilities" +
+          "\": {},"
+      ],
+      [
+        426,
+        "                                             " +
+          "   \"clientInfo\": {\"name\": \"freehand\", \"versio" +
+          "n\": __version__}})"
+      ],
+      [428,"            if isinstance(self.transport, Http):"],
+      [
+        430,
+        "                self.transport.version = str(hello.get(\"protocolVersion\") or PROTOCOL)"
+      ],
+      [
+        432,
+        "            self.transport.send({\"jsonrpc\": \"" +
+          "2.0\", \"method\": \"notifications/initialized\"})"
+      ],
+      [434,"        except BaseException:"],
+      [436,"            self.transport.close()"],
+      [438,"            raise"],
+      [440,"        return self"]
+    ]
+  ],
+  "mcp-stdio": [
+    [
+      [148,"    def _read(self) -> None:"],
+      [149,"        assert self.proc.stdout is not None"],
+      [152,"        for raw in self.proc.stdout:"],
+      [154,"            line = raw.decode(\"utf-8\", \"replace\").strip()"],
+      [156,"            if not line:"],
+      [158,"                continue"],
+      [160,"            try:"],
+      [162,"                message = json.loads(line)"],
+      [164,"                if isinstance(message, dict):"],
+      [166,"                    self.inbox.put(message)"],
+      [167,"                else:"],
+      [169,"                    self.errors.append(line)"],
+      [
+        171,
+        "            except ValueError:               " +
+          "        # a server that prints something else" +
+          " on stdout: not a message"
+      ],
+      [173,"                self.errors.append(line)"],
+      [175,"        self._broken = True"],
+      [177,"        self.inbox.put(None)"]
+    ],
+    [
+      [219,"    def receive(self, timeout: float) -> dict[str, Any]:"],
+      [221,"        try:"],
+      [223,"            message = self.inbox.get(timeout=timeout)"],
+      [225,"        except queue.Empty:"],
+      [
+        227,
+        "            raise McpError(f\"no answer from t" +
+          "he server in {timeout:g} seconds\" + self.said" +
+          "()) from None"
+      ],
+      [229,"        if message is None:"],
+      [231,"            self.inbox.put(None)"],
+      [233,"            try:"],
+      [235,"                self.proc.wait(min(timeout, 0.1))"],
+      [237,"            except subprocess.TimeoutExpired:"],
+      [
+        239,
+        "                raise McpError(\"the server cl" +
+          "osed its output before replying\" + self.said(" +
+          ")) from None"
+      ],
+      [
+        241,
+        "            raise McpError(f\"the server stopp" +
+          "ed (exit status {self.proc.returncode})\" + se" +
+          "lf.said())"
+      ],
+      [243,"        return message"]
+    ]
+  ],
+  "mcp-http": [
+    [
+      [287,"    def send(self, message: dict[str, Any]) -> None:"],
+      [
+        289,
+        "        headers = {\"Content-Type\": \"applicati" +
+          "on/json\", \"Accept\": \"application/json, text/e" +
+          "vent-stream\","
+      ],
+      [290,"                   \"User-Agent\": f\"freehand/{__version__}\", **self.headers}"],
+      [292,"        if self.session:"],
+      [294,"            headers[\"Mcp-Session-Id\"] = self.session"],
+      [296,"        if self.version:"],
+      [298,"            headers[\"MCP-Protocol-Version\"] = self.version"],
+      [
+        300,
+        "        req = urllib.request.Request(self.url" +
+          ", data=json.dumps(message).encode(\"utf-8\"), h" +
+          "eaders=headers, method=\"POST\")"
+      ],
+      [302,"        try:"],
+      [305,"            with _OPENER.open(req, timeout=self.timeout) as resp:"],
+      [307,"                self.session = resp.headers.get(\"Mcp-Session-Id\") or self.session"],
+      [
+        309,
+        "                kind = (resp.headers.get(\"Content-Type\") or \"\").split(\";\")[0].strip()"
+      ],
+      [311,"                if kind == \"text/event-stream\":"],
+      [313,"                    data: list[str] = []"],
+      [315,"                    wanted = message.get(\"id\") if \"method\" in message else None"]
+    ],
+    [
+      [318,"                    for raw in resp:"],
+      [320,"                        line = raw.decode(\"utf-8\", \"replace\").rstrip(\"\\r\\n\")"],
+      [322,"                        if line.startswith(\"data:\"):"],
+      [324,"                            data.append(line[5:].lstrip())"],
+      [326,"                        elif not line and data:"],
+      [328,"                            self._take(\"\\n\".join(data))"],
+      [330,"                            data = []"],
+      [
+        334,
+        "                            if wanted is not " +
+          "None and any(m.get(\"id\") == wanted and \"metho" +
+          "d\" not in m"
+      ],
+      [
+        335,
+        "                                             " +
+          "            and (\"result\" in m or \"error\" in " +
+          "m) for m in self.inbox):"
+      ],
+      [337,"                                break"],
+      [339,"                    if data:"],
+      [341,"                        self._take(\"\\n\".join(data))"],
+      [342,"                else:"],
+      [344,"                    body = resp.read()"],
+      [346,"                    if body.strip():"],
+      [348,"                        self._take(body.decode(\"utf-8\", \"replace\"))"],
+      [351,"        except urllib.error.HTTPError as exc:"],
+      [353,"            if exc.code in (301, 302, 303, 307, 308):"],
+      [355,"                where = exc.headers.get(\"Location\") or \"another address\""],
+      [
+        357,
+        "                raise McpError(f\"the server r" +
+          "edirected (HTTP {exc.code}) to {where}; redir" +
+          "ects are not followed, \""
+      ],
+      [
+        358,
+        "                               \"because the c" +
+          "onfigured headers are for this address only. " +
+          "Check the complete \""
+      ],
+      [
+        359,
+        "                               \"endpoint with" +
+          " the service provider before changing the ser" +
+          "ver's url\") from None"
+      ],
+      [361,"            detail = exc.read().decode(\"utf-8\", \"replace\")[:500].strip()"],
+      [
+        363,
+        "            raise McpError(f\"the server answe" +
+          "red HTTP {exc.code}\" + (f\": {detail}\" if deta" +
+          "il else \"\")) from None"
+      ],
+      [366,"        except (urllib.error.URLError, TimeoutError, OSError) as exc:"],
+      [
+        368,
+        "            raise McpError(f\"could not reach " +
+          "{self.url} ({getattr(exc, 'reason', exc)})\") " +
+          "from None"
+      ]
+    ]
+  ],
+  "mcp-persistent": [
+    [
+      [838,"    def _ensure(self) -> None:"],
+      [840,"        if self.sock.exists():"],
+      [842,"            sock_id = _socket_id(self.sock)"],
+      [844,"            try:"],
+      [846,"                _sock_call(self.sock, {\"op\": \"ping\"}, timeout=2.0)"],
+      [848,"                return"],
+      [850,"            except (OSError, McpError, ValueError):"],
+      [852,"                _unlink_socket(self.sock, sock_id)"]
+    ],
+    [
+      [
+        855,
+        "        command = ([sys.executable, \"mcp\", \"_" +
+          "daemon\", self.name] if getattr(sys, \"frozen\"," +
+          " False)"
+      ],
+      [
+        856,
+        "                   else pylaunch.module_comma" +
+          "nd(\"freehand\", \"mcp\", \"_daemon\", self.name))"
+      ],
+      [858,"        subprocess.Popen(command, env=pylaunch.child_env(),"],
+      [
+        859,
+        "                         stdin=subprocess.DEV" +
+          "NULL, stdout=subprocess.DEVNULL, stderr=subpr" +
+          "ocess.DEVNULL,"
+      ],
+      [860,"                         start_new_session=True)"],
+      [862,"        deadline = time.time() + min(15.0, self.timeout)"],
+      [864,"        while time.time() < deadline:"],
+      [866,"            if self.sock.exists():"],
+      [868,"                try:"],
+      [870,"                    _sock_call(self.sock, {\"op\": \"ping\"}, timeout=2.0)"],
+      [872,"                    return"],
+      [874,"                except (OSError, McpError, ValueError):"],
+      [876,"                    pass"],
+      [878,"            time.sleep(0.05)"],
+      [880,"        raise McpError(\"the persistent server did not start in time\")"]
+    ]
+  ],
+  "acp-open": [
+    [
+      [606,"    def open(self, params: dict[str, Any], *, load: bool) -> dict[str, Any]:"],
+      [
+        608,
+        "        if len(self.sessions) >= 64 and (not " +
+          "load or params.get(\"sessionId\") not in self.s" +
+          "essions):"
+      ],
+      [
+        610,
+        "            raise RpcError(-32001, \"Too many " +
+          "open sessions; start another ACP connection.\"" +
+          ")"
+      ],
+      [612,"        cwd = Path(string(params, \"cwd\"))"],
+      [614,"        if not cwd.is_absolute() or not cwd.is_dir():"],
+      [616,"            raise RpcError(-32602, \"cwd must be an existing absolute directory.\")"],
+      [618,"        cwd = cwd.resolve()"],
+      [620,"        specs = acp_mcp.validate(params.get(\"mcpServers\"), cwd)"],
+      [622,"        if load:"],
+      [624,"            sid = string(params, \"sessionId\")"],
+      [626,"            if not re.fullmatch(r\"[A-Za-z0-9][A-Za-z0-9_.-]*\", sid):"],
+      [628,"                raise RpcError(-32602, \"Invalid sessionId.\")"],
+      [630,"            directory = session.sessions_dir() / sid"],
+      [632,"            if directory.is_symlink() or not (directory / \"config.json\").is_file():"],
+      [634,"                raise RpcError(-32602, \"Session not found.\")"],
+      [
+        636,
+        "            config = json.loads((directory / " +
+          "\"config.json\").read_text(encoding=\"utf-8\"))"
+      ],
+      [638,"            if Path(config[\"workdir\"]).resolve() != cwd:"],
+      [
+        640,
+        "                raise RpcError(-32602, \"cwd does not match the saved session directory.\")"
+      ]
+    ],
+    [
+      [
+        681,
+        "                                   + (mcp.not" +
+          "e(names, session.own_command() + \" mcp\") if n" +
+          "ames else \"No MCP servers.\")"
+      ],
+      [682,"                                   + \"\\n</context>\")"],
+      [684,"            conv = Conversation(ctl, broker, self.write)"],
+      [686,"            if load:"],
+      [688,"                conv.replay()"],
+      [690,"            self.sessions[directory.name] = conv"],
+      [692,"        except Exception:"],
+      [694,"            if \"ctl\" in locals():"],
+      [696,"                ctl.closed = True"],
+      [698,"                ctl.suggestions.cancel()"],
+      [700,"            broker.close()"],
+      [702,"            raise"],
+      [704,"        return {} if load else {\"sessionId\": directory.name}"]
+    ]
+  ],
+  "acp-turn": [
+    [
+      [
+        279,
+        "    def prompt(self, rid: Any, blocks: Any, finish: Callable[[Any, dict], None]) -> None:"
+      ],
+      [282,"        text, images = content(blocks)"],
+      [284,"        with self.lock:"],
+      [286,"            if self.active:"],
+      [
+        288,
+        "                raise RpcError(-32000, \"A prompt is already running in this session.\")"
+      ],
+      [290,"            if session.credentials_problem(self.ctl.agent.cfg):"],
+      [
+        292,
+        "                raise RpcError(-32000, \"Authe" +
+          "ntication required. Run `freehand login` in a" +
+          " terminal first.\")"
+      ],
+      [
+        297,
+        "            self.active, self.cancelled, self" +
+          ".status, self.not_sent = True, False, \"error\"" +
+          ", False"
+      ],
+      [299,"        try:"],
+      [301,"            self.ctl.send(text, images)"],
+      [303,"        except Exception:"],
+      [305,"            self.active = False"],
+      [307,"            raise"]
+    ],
+    [
+      [310,"        def wait() -> None:"],
+      [312,"            self.ctl.worker.join()"],
+      [314,"            while True:"],
+      [316,"                self.cancel_done.wait()"],
+      [318,"                with self.lock:"],
+      [320,"                    if not self.cancel_done.is_set():"],
+      [322,"                        continue"],
+      [324,"                    if self.tool:"],
+      [326,"                        self.tool_update(self.output, \"failed\")"],
+      [328,"                        self.tool = None"],
+      [
+        330,
+        "                    reasons = {\"replied\": \"en" +
+          "d_turn\", \"done\": \"end_turn\", \"stopped_refusal" +
+          "\": \"refusal\","
+      ],
+      [
+        331,
+        "                               \"stopped_max_t" +
+          "urns\": \"max_turn_requests\", \"context_full\": \"" +
+          "max_tokens\"}"
+      ],
+      [333,"                    if self.not_sent:"],
+      [
+        336,
+        "                        reply = {\"error\": {\"c" +
+          "ode\": -32000, \"message\": \"Session is running " +
+          "in another Freehand \""
+      ],
+      [
+        337,
+        "                                             " +
+          "                         \"process; the prompt" +
+          " was not sent.\"}}"
+      ],
+      [339,"                    elif self.cancelled or self.status == \"interrupted\":"],
+      [341,"                        reply = {\"result\": {\"stopReason\": \"cancelled\"}}"],
+      [343,"                    elif self.status in reasons:"],
+      [345,"                        reply = {\"result\": {\"stopReason\": reasons[self.status]}}"],
+      [346,"                    else:"],
+      [348,"                        reply = {\"error\": {\"code\": -32603,"],
+      [
+        349,
+        "                                           \"m" +
+          "essage\": \"The Freehand turn failed or reached" +
+          " a usage limit.\"}}"
+      ],
+      [351,"                    self.active = False"],
+      [353,"                    finish(rid, reply)"],
+      [355,"                    return"],
+      [
+        358,
+        "        self.finished = threading.Thread(targ" +
+          "et=wait, name=\"freehand-acp-prompt\", daemon=T" +
+          "rue)"
+      ],
+      [360,"        self.finished.start()"]
+    ],
+    [
+      [363,"    def cancel(self) -> None:"],
+      [365,"        with self.lock:"],
+      [367,"            if not self.active:"],
+      [369,"                return"],
+      [371,"            self.cancelled = True"],
+      [373,"            self.cancel_done.clear()"],
+      [375,"        try:"],
+      [377,"            self.ctl.interrupt()"],
+      [379,"            self.broker.cancel()"],
+      [380,"        finally:"],
+      [382,"            self.cancel_done.set()"]
+    ]
+  ],
+  "acp-mcp-bind": [
+    [
+      [172,"def binding(directory: Path, *, reconnect: bool = False) -> dict[str, Any] | None:"],
+      [174,"    try:"],
+      [176,"        info = metadata(directory)"],
+      [178,"        historic = info.get(\"acp_mcp_names\", [])"],
+      [180,"        try:"],
+      [182,"            data = json.loads((directory / MARKER).read_text(encoding=\"utf-8\"))"],
+      [184,"        except FileNotFoundError:"],
+      [186,"            if \"acp_mcp_names\" not in info:"],
+      [188,"                return None"],
+      [190,"            if not reconnect:"],
+      [192,"                raise ValueError"],
+      [194,"            data = {\"names\": [], \"removed\": historic, \"socket\": \"\"}"],
+      [
+        196,
+        "        if not isinstance(data, dict) or not " +
+          "isinstance(data[\"names\"], list) or not isinst" +
+          "ance(data[\"socket\"], str):"
+      ]
+    ],
+    [
+      [
+        196,
+        "        if not isinstance(data, dict) or not " +
+          "isinstance(data[\"names\"], list) or not isinst" +
+          "ance(data[\"socket\"], str):"
+      ],
+      [198,"            raise ValueError"],
+      [200,"        names = data[\"names\"] + data.get(\"removed\", []) + historic"],
+      [
+        203,
+        "        if any(not isinstance(n, str) or not " +
+          "re.fullmatch(r\"[A-Za-z0-9][A-Za-z0-9_.-]{0,12" +
+          "7}\", n) for n in names):"
+      ],
+      [205,"            raise ValueError"],
+      [207,"        data[\"removed\"] = sorted(set(names) - set(data[\"names\"]))"],
+      [209,"        return data"],
+      [211,"    except (OSError, ValueError, KeyError, TypeError):"],
+      [
+        213,
+        "        raise mcp.McpError(\"The session MCP b" +
+          "inding is unreadable; reconnect the ACP clien" +
+          "t.\") from None"
+      ]
+    ]
+  ],
+  "fake-service": [
+    [
+      [73,"    def __init__(self, script):"],
+      [74,"        self.script = list(script)"],
+      [75,"        self.requests: list[dict] = []"],
+      [76,"        self.paths: list[str] = []"],
+      [77,"        self.headers: list[dict] = []"],
+      [78,"        srv = self"],
+      [80,"        class Handler(BaseHTTPRequestHandler):"],
+      [81,"            def log_message(self, *a):"],
+      [82,"                pass"],
+      [84,"            def do_POST(self):"],
+      [85,"                n = int(self.headers.get(\"Content-Length\") or 0)"],
+      [86,"                body = json.loads(self.rfile.read(n))"],
+      [87,"                srv.requests.append(body)"],
+      [88,"                srv.paths.append(self.path)"],
+      [89,"                srv.headers.append(dict(self.headers))"],
+      [90,"                k = len(srv.requests) - 1"],
+      [91,"                if k >= len(srv.script):"],
+      [92,"                    output = [say(\"script exhausted\")]"],
+      [93,"                else:"],
+      [
+        94,
+        "                    output = srv.script[k](bo" +
+          "dy) if callable(srv.script[k]) else srv.scrip" +
+          "t[k]"
+      ],
+      [
+        95,
+        "                output = [{\"type\": \"reasoning" +
+          "\", \"id\": f\"rs{k}\", \"summary\": [], \"encrypted_" +
+          "content\": f\"enc{k}\"}] + list(output)"
+      ]
+    ],
+    [
+      [
+        96,
+        "                resp = {\"id\": f\"resp{k}\", \"st" +
+          "atus\": \"completed\", \"model\": \"fake\", \"output\"" +
+          ": output,"
+      ],
+      [
+        97,
+        "                        \"usage\": {\"input_toke" +
+          "ns\": 1000 + k, \"input_tokens_details\": {\"cach" +
+          "ed_tokens\": 900},"
+      ],
+      [
+        98,
+        "                                  \"output_tok" +
+          "ens\": 50, \"output_tokens_details\": {\"reasonin" +
+          "g_tokens\": 20}}}"
+      ],
+      [99,"                if body.get(\"stream\"):"],
+      [100,"                    send_sse(self, stream_events(resp))"],
+      [101,"                else:"],
+      [102,"                    send_json(self, 200, resp)"],
+      [104,"        self.httpd = ThreadingHTTPServer((\"127.0.0.1\", 0), Handler)"],
+      [105,"        self.url = f\"http://127.0.0.1:{self.httpd.server_address[1]}\""],
+      [
+        106,
+        "        threading.Thread(target=self.httpd.se" +
+          "rve_forever, kwargs={\"poll_interval\": SERVER_" +
+          "POLL_INTERVAL},"
+      ],
+      [107,"                         daemon=True).start()"]
+    ]
+  ],
+  "browser-test": [
+    [
+      [
+        126,
+        "    def call(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:"
+      ],
+      [127,"        self.seq += 1"],
+      [128,"        wanted = self.seq"],
+      [
+        129,
+        "        self.ws.send_json({\"id\": wanted, \"method\": method, \"params\": params or {}})"
+      ],
+      [130,"        while True:"],
+      [131,"            msg = self.ws.recv_json()"],
+      [132,"            if not isinstance(msg, dict):"],
+      [133,"                continue"],
+      [134,"            if \"id\" not in msg:"],
+      [135,"                self._handle_event(msg)"],
+      [136,"                continue"],
+      [137,"            if msg.get(\"id\") == wanted:"],
+      [138,"                if msg.get(\"error\"):"],
+      [139,"                    raise RuntimeError(f\"CDP {method} failed: {msg['error']}\")"],
+      [140,"                return dict(msg.get(\"result\") or {})"]
+    ],
+    [
+      [158,"    def wait_for(self, expr: str, timeout: float = 15.0) -> Any:"],
+      [159,"        deadline = time.time() + timeout"],
+      [160,"        while time.time() < deadline:"],
+      [161,"            try:"],
+      [162,"                val = self.eval(expr)"],
+      [163,"            except RuntimeError as exc:"],
+      [164,"                msg = str(exc)"],
+      [
+        165,
+        "                if any(s in msg for s in (\"In" +
+          "spected target navigated\", \"Execution context" +
+          " was destroyed\","
+      ],
+      [166,"                                          \"Cannot find context\")):"],
+      [167,"                    time.sleep(0.08)"],
+      [168,"                    continue"],
+      [169,"                raise"],
+      [170,"            if val:"],
+      [171,"                return val"],
+      [172,"            time.sleep(0.08)"],
+      [
+        173,
+        "        page = self.eval(\"[document.getElemen" +
+          "tById('notice')?.textContent || '', document." +
+          "activeElement?.id || '']\")"
+      ],
+      [
+        174,
+        "        raise AssertionError(f\"timed out wait" +
+          "ing for: {expr} (notice, focus: {page}; JS er" +
+          "rors: {self.exceptions})\")"
+      ]
+    ]
+  ],
+  "ci-shards": [
+    [
+      [80,"def run_parallel(shards, command):"],
+      [81,"    if shards < 1 or not command:"],
+      [82,"        raise ValueError('parallel requires shards >= 1 and a command')"],
+      [84,"    def run_one(index):"],
+      [85,"        cmd = [arg.replace('{shard}', str(index)) for arg in command]"],
+      [86,"        for arg in cmd:"],
+      [87,"            if arg.startswith('--junitxml='):"],
+      [88,"                Path(arg.split('=', 1)[1]).parent.mkdir(parents=True, exist_ok=True)"],
+      [89,"        cmd.append(f'--shard={index}/{shards}')"],
+      [
+        90,
+        "        proc = subprocess.run(cmd, stdout=sub" +
+          "process.PIPE, stderr=subprocess.STDOUT, text=" +
+          "True)"
+      ],
+      [91,"        return index, proc.returncode, proc.stdout"]
+    ],
+    [
+      [93,"    with ThreadPoolExecutor(max_workers=shards) as pool:"],
+      [
+        94,
+        "        results = sorted(pool.map(run_one, range(1, shards + 1)), key=lambda item: item[0])"
+      ],
+      [95,"    failed = False"],
+      [96,"    for index, code, output in results:"],
+      [97,"        print(f'=== Shard {index}/{shards} (exit {code}) ===')"],
+      [98,"        if output:"],
+      [99,"            print(output, end='' if output.endswith('\\n') else '\\n')"],
+      [100,"        failed = failed or code != 0"],
+      [101,"    return int(failed)"]
+    ]
+  ],
+  "release-package": [
+    [
+      [5,"on:"],
+      [6,"  push:"],
+      [7,"    tags: [\"v*\"]"],
+      [9,"permissions:"],
+      [10,"  contents: read"],
+      [12,"jobs:"],
+      [13,"  checks:"],
+      [14,"    uses: ./.github/workflows/ci.yml"],
+      [16,"  pypi:"],
+      [17,"    needs: checks"],
+      [18,"    runs-on: ubuntu-latest"],
+      [19,"    environment: pypi"],
+      [20,"    permissions:"],
+      [21,"      id-token: write"],
+      [22,"      contents: read"]
+    ],
+    [
+      [23,"    steps:"],
+      [24,"      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5"],
+      [25,"      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6"],
+      [26,"      - name: Tag matches the package version"],
+      [27,"        run: |"],
+      [
+        28,
+        "          version=$(uv run --locked --no-dev " +
+          "python -c \"from freehand import __version__; " +
+          "print(__version__)\")"
+      ],
+      [29,"          test \"v$version\" = \"$GITHUB_REF_NAME\" || {"],
+      [30,"            echo \"tag $GITHUB_REF_NAME does not match version $version\"; exit 1;"],
+      [31,"          }"],
+      [32,"      - run: uv build"],
+      [33,"      - run: uv publish"]
+    ]
+  ],
+  "cli-update": [
+    [
+      [2251,"def update_command(prefix: Path, package_file: Path) -> list[str] | None:"],
+      [
+        2252,
+        "    \"\"\"How to upgrade this installation, judg" +
+          "ed by what installed it; None for a source ch" +
+          "eckout.\"\"\""
+      ],
+      [2254,"    if \"site-packages\" not in package_file.resolve().parts:"],
+      [2256,"        return None"],
+      [2258,"    if (prefix / \"uv-receipt.toml\").exists():"],
+      [2260,"        return [\"uv\", \"tool\", \"upgrade\", DIST]"],
+      [2262,"    if (prefix / \"pipx_metadata.json\").exists():"],
+      [2264,"        return [\"pipx\", \"upgrade\", DIST]"],
+      [
+        2267,
+        "    return [sys.executable, \"-m\", \"pip\", \"ins" +
+          "tall\", \"--upgrade\", \"--force-reinstall\", SOUR" +
+          "CE]"
+      ]
+    ],
+    [
+      [2272,"def cmd_update(args: argparse.Namespace) -> int:"],
+      [2274,"    import freehand"],
+      [2276,"    cmd = update_command(Path(sys.prefix), Path(freehand.__file__))"],
+      [2278,"    if cmd is None:"],
+      [
+        2280,
+        "        print(f\"Freehand {__version__} runs f" +
+          "rom a source checkout at {Path(freehand.__fil" +
+          "e__).resolve().parents[2]}; \""
+      ],
+      [2281,"              \"update it with git pull.\")"],
+      [2283,"        return 0"],
+      [2285,"    if not shutil.which(cmd[0]) and not Path(cmd[0]).is_absolute():"],
+      [
+        2287,
+        "        print(f\"Freehand was installed with {" +
+          "cmd[0]}, which is not on PATH. Run: {' '.join" +
+          "(cmd)}\", file=sys.stderr)"
+      ],
+      [2289,"        return 1"],
+      [2291,"    print(f\"Freehand {__version__}: {' '.join(cmd)}\")"],
+      [2293,"    return subprocess.call(cmd)"]
+    ]
+  ],
+  "acp-wire": [
+    [
+      [467,"    def receive(self, raw: bytes) -> None:"],
+      [469,"        try:"],
+      [471,"            msg = json.loads(raw.decode(\"utf-8\"))"],
+      [473,"        except (ValueError, UnicodeDecodeError):"],
+      [
+        475,
+        "            self.write({\"jsonrpc\": \"2.0\", \"id" +
+          "\": None, \"error\": {\"code\": -32700, \"message\":" +
+          " \"Parse error\"}})"
+      ],
+      [477,"            return"],
+      [
+        479,
+        "        if (not isinstance(msg, dict) or msg." +
+          "get(\"jsonrpc\") != \"2.0\" or not isinstance(msg" +
+          ".get(\"method\"), str)"
+      ],
+      [
+        480,
+        "                or (\"id\" in msg and type(msg[\"id\"]) not in (int, str, type(None)))):"
+      ],
+      [
+        482,
+        "            self.write({\"jsonrpc\": \"2.0\", \"id" +
+          "\": None, \"error\": {\"code\": -32600, \"message\":" +
+          " \"Invalid request\"}})"
+      ],
+      [484,"            return"],
+      [487,"        method, rid = msg[\"method\"], msg.get(\"id\")"],
+      [489,"        notification = \"id\" not in msg"],
+      [491,"        if notification and method != \"session/cancel\":"],
+      [493,"            return"],
+      [495,"        if not notification:"],
+      [497,"            with self.lock:"],
+      [499,"                if rid in self.pending:"],
+      [502,"                    self.write({\"jsonrpc\": \"2.0\", \"id\": None,"],
+      [
+        503,
+        "                                \"error\": {\"co" +
+          "de\": -32600, \"message\": \"Duplicate outstandin" +
+          "g request id\"}})"
+      ],
+      [505,"                    return"],
+      [507,"                self.pending.add(rid)"]
+    ],
+    [
+      [509,"        try:"],
+      [511,"            params = msg.get(\"params\", {})"],
+      [513,"            if not isinstance(params, dict):"],
+      [515,"                raise RpcError(-32602, \"params must be an object.\")"],
+      [517,"            result = self.dispatch(method, params, rid)"],
+      [519,"            if method == \"session/prompt\":"],
+      [521,"                return"],
+      [523,"            reply = {\"result\": result}"],
+      [526,"        except RpcError as exc:"],
+      [528,"            reply = {\"error\": {\"code\": exc.code, \"message\": exc.message}}"],
+      [530,"        except ValueError:"],
+      [
+        532,
+        "            reply = {\"error\": {\"code\": -32602" +
+          ", \"message\": \"Invalid session or MCP configur" +
+          "ation.\"}}"
+      ],
+      [534,"        except control.ControlError:"],
+      [
+        536,
+        "            reply = {\"error\": {\"code\": -32000" +
+          ", \"message\": \"Session is busy or unavailable." +
+          "\"}}"
+      ],
+      [538,"        except Exception:"],
+      [
+        541,
+        "            reply = {\"error\": {\"code\": -32603" +
+          ", \"message\": \"Freehand could not complete the" +
+          " request.\"}}"
+      ],
+      [543,"        if not notification:"],
+      [545,"            self.finish(rid, reply)"]
+    ]
+  ],
+  "desktop-release": [
+    [
+      [32,"async function merge(input, output, { version, channel, macSigned }) {"],
+      [33,"  settings(version, channel, macSigned);"],
+      [
+        34,
+        "  if (fs.existsSync(output)) throw new Error(\"Output directory must not already exist\");"
+      ],
+      [35,"  const { mac, linux } = assets(version);"],
+      [36,"  const sources = ["],
+      [37,"    [\"Freehand-macos-15-intel\", \"latest-mac.yml\", [mac[0], mac[2]]],"],
+      [38,"    [\"Freehand-macos-15\", \"latest-mac.yml\", [mac[1], mac[3]]],"],
+      [39,"    [\"Freehand-ubuntu-24.04\", \"latest-linux.yml\", linux],"],
+      [40,"  ];"],
+      [41,"  const entries = new Map(), copies = new Map(), metadata = new Map();"],
+      [42,"  for (const [directory, manifest, expected] of sources) {"],
+      [43,"    const root = path.join(input, directory);"],
+      [44,"    const info = yaml.load(fs.readFileSync(path.join(root, manifest), \"utf8\"));"],
+      [
+        45,
+        "    if (info.version !== version || !Array.is" +
+          "Array(info.files) || info.files.length !== ex" +
+          "pected.length) {"
+      ],
+      [46,"      throw new Error(`Incomplete or wrong-version manifest: ${directory}`);"],
+      [47,"    }"],
+      [48,"    for (const file of info.files) {"],
+      [
+        49,
+        "      if (!expected.includes(file.url) || ent" +
+          "ries.has(file.url)) throw new Error(\"Unexpect" +
+          "ed or duplicate asset\");"
+      ],
+      [50,"      const source = path.join(root, file.url);"],
+      [
+        51,
+        "      if (!fs.lstatSync(source).isFile()) thr" +
+          "ow new Error(\"Asset must be a regular file\");"
+      ],
+      [52,"      const size = fs.statSync(source).size;"],
+      [53,"      if ((file.size !== undefined && file.size !== size)"],
+      [
+        54,
+        "        || file.sha512 !== await hashFile(sou" +
+          "rce, \"sha512\", \"base64\")) throw new Error(`In" +
+          "valid asset: ${file.url}`);"
+      ],
+      [55,"      entries.set(file.url, { ...file, size });"],
+      [56,"      copies.set(file.url, source);"],
+      [57,"      if (manifest === \"latest-mac.yml\") {"],
+      [58,"        const blockmap = `${source}.blockmap`;"],
+      [
+        59,
+        "        if (!fs.lstatSync(blockmap).isFile() " +
+          "|| !fs.statSync(blockmap).size) throw new Err" +
+          "or(\"Missing blockmap\");"
+      ],
+      [60,"        copies.set(`${file.url}.blockmap`, blockmap);"],
+      [61,"      }"],
+      [62,"    }"],
+      [63,"    if (metadata.has(manifest)) {"],
+      [64,"      const previous = metadata.get(manifest);"],
+      [65,"      for (const key of [\"minimumSystemVersion\", \"stagingPercentage\"]) {"],
+      [66,"        if (previous[key] !== info[key]) throw new Error(`Conflicting ${key}`);"],
+      [67,"      }"],
+      [68,"    } else metadata.set(manifest, info);"],
+      [69,"  }"]
+    ],
+    [
+      [70,"  fs.mkdirSync(output, { recursive: true });"],
+      [71,"  for (const [name, source] of copies) fs.copyFileSync(source, path.join(output, name));"],
+      [
+        72,
+        "  for (const [manifest, names] of [[\"latest-m" +
+          "ac.yml\", mac], [\"latest-linux.yml\", linux]]) " +
+          "{"
+      ],
+      [73,"    const original = metadata.get(manifest);"],
+      [
+        74,
+        "    const info = { version, files: names.map((name) => entries.get(name)), path: names[0],"
+      ],
+      [75,"      sha512: entries.get(names[0]).sha512, freehandUpdateChannel: channel,"],
+      [76,"      ...(manifest === \"latest-mac.yml\" ? { freehandMacSigned: macSigned } : {}) };"],
+      [
+        77,
+        "    for (const key of [\"releaseDate\", \"releas" +
+          "eName\", \"releaseNotes\", \"minimumSystemVersion" +
+          "\", \"stagingPercentage\"]) {"
+      ],
+      [78,"      if (original[key] !== undefined) info[key] = original[key];"],
+      [79,"    }"],
+      [80,"    fs.writeFileSync(path.join(output, manifest), yaml.dump(info, { lineWidth: 110 }));"],
+      [81,"  }"],
+      [82,"  const checksums = [];"],
+      [83,"  for (const name of fs.readdirSync(output).sort()) {"],
+      [
+        84,
+        "    checksums.push(`${await hashFile(path.joi" +
+          "n(output, name), \"sha256\", \"hex\")}  ${name}`)" +
+          ";"
+      ],
+      [85,"  }"],
+      [
+        86,
+        "  fs.writeFileSync(path.join(output, \"SHA256S" +
+          "UMS-desktop.txt\"), checksums.join(\"\\n\") + \"\\n" +
+          "\");"
+      ],
+      [87,"}"]
+    ],
+    [
+      [109,"  const { mac, linux } = assets(version);"],
+      [110,"  const expected = [...mac, ...linux, ...mac.map((name) => `${name}.blockmap`),"],
+      [111,"    \"latest-mac.yml\", \"latest-linux.yml\", \"SHA256SUMS-desktop.txt\"].sort();"],
+      [112,"  if (JSON.stringify(fs.readdirSync(directory).sort()) !== JSON.stringify(expected)) {"],
+      [
+        113,
+        "    throw new Error(\"Release directory must contain exactly the merged desktop assets\");"
+      ],
+      [114,"  }"],
+      [115,"  for (const manifest of [\"latest-mac.yml\", \"latest-linux.yml\"]) {"],
+      [116,"    const info = yaml.load(fs.readFileSync(path.join(directory, manifest), \"utf8\"));"],
+      [117,"    if (info.version !== version || info.freehandUpdateChannel !== channel"],
+      [118,"      || (manifest === \"latest-mac.yml\" && info.freehandMacSigned !== macSigned)) {"],
+      [119,"      throw new Error(\"Release metadata does not match publishing settings\");"],
+      [120,"    }"],
+      [121,"  }"],
+      [122,"  const files = expected.map((name) => path.join(directory, name));"],
+      [
+        123,
+        "  const notes = [`Desktop ${channel} build. V" +
+          "erify installation and upgrades on each targe" +
+          "t before publishing.`];"
+      ],
+      [124,"  if (!macSigned) {"],
+      [
+        125,
+        "    notes.push(\"macOS previews are ad-hoc sig" +
+          "ned, not notarized. Install manually; no in-p" +
+          "lace Mac updates.\");"
+      ],
+      [126,"  }"],
+      [
+        127,
+        "  notes.push(\"Users of 0.1.0/0.1.1 must insta" +
+          "ll a release containing the new updater manua" +
+          "lly once.\");"
+      ],
+      [
+        128,
+        "  gh([\"release\", \"create\", tag, ...files, \"--" +
+          "repo\", REPO, \"--draft\", \"--target\", commit,"
+      ],
+      [129,"    \"--title\", `Freehand ${version}`, \"--notes\","],
+      [130,"    notes.join(\"\\n\\n\"),"],
+      [131,"    ...(channel === \"preview\" ? [\"--prerelease\"] : [])]);"]
+    ]
   ]
 }
 
@@ -3847,4 +10941,39 @@ const rebuildFiles = {
     "        print(json.dumps(workspace_example(Path(folder)), ensure_ascii=False, indent=2))",
     ""
   ]
+}
+
+const workflowTestLines = {
+  "launch": 121,
+  "script": 82,
+  "tool": 48,
+  "shell": 420,
+  "stop": 1245,
+  "trust": 393,
+  "record": 437,
+  "history-edit": 291,
+  "context-limit": 206,
+  "attachments": 33,
+  "usage": 189,
+  "responses": 48,
+  "chat": 32,
+  "messages": 134,
+  "connections": 140,
+  "signin": 119,
+  "copilot": 519,
+  "terminal": 708,
+  "web-open": 97,
+  "web-stream": 1218,
+  "files": 39,
+  "git": 160,
+  "undo": 90,
+  "pty": 351,
+  "drafts": 265,
+  "desktop": 23,
+  "update": 32,
+  "mcp": 181,
+  "acp": 129,
+  "regression": 240,
+  "harbor-release": 550,
+  "contribute": 44
 }

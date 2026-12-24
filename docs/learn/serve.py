@@ -18,6 +18,7 @@ ASSETS = {
     "course.js", "lab.js", "architecture.js", "curriculum.js", "engineering.js", "workshop.js", "references.js",
     "capabilities.js",
     "deep.css", "deep-content.js", "build-content.js", "deep-data.js", "deep.js",
+    "core-readings.js", "core-surfaces.js", "core-integrations.js", "flow-content.js", "flows.js",
 }
 WORKERS = threading.BoundedSemaphore(2)
 

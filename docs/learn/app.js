@@ -11,9 +11,9 @@ const state = {
   done: [], notes: {}, answers: {}, draft: {}, last: 1, list: false,
   engineering: { done: [], notes: {}, answers: {}, last: null },
 }
-const navigation = { home: ['map', '学习路线'], deep: ['code', '源码精读'], build: ['terminal', '动手复刻'],
+const navigation = { home: ['map', '学习路线'], flows: ['code', '核心流程'], build: ['terminal', '动手复刻'],
   lab: ['lab', '实验室'], architecture: ['list', '源码索引'] }
-const secondaryPages = ['foundation', 'branches', 'source', 'terms', 'features', 'modules']
+const secondaryPages = ['foundation', 'branches', 'source', 'terms', 'features', 'modules', 'deep']
 
 function warn() {
   $('#warning').textContent = '浏览器存储不可用，学习记录仅在当前页面有效。离开前可导出记录。'
@@ -264,6 +264,9 @@ function termPage(index) {
 }
 
 const searchItems = [
+  ...coreFlows.map(flow => ['核心流程', flow.title, 'flows/' + flow.id,
+    [flow.input, ...flow.steps.flat(), ...flow.branches.flat(), ...flow.test,
+      ...flow.steps.map(([id]) => readingFor(id).symbol)].join(' ')]),
   ...readings.map(item => ['方法精读', item.symbol + ' · ' + item.title, 'deep/' + item.id,
     [item.file, item.input, item.output, ...item.blocks.flat()].join(' ')]),
   ...buildSteps.map(step => ['复刻练习', step.title, 'build/' + step.id,
@@ -330,7 +333,14 @@ let currentId = 0
 const wide = matchMedia('(min-width: 961px)')
 function setContents() {
   const toc = $('.reading-menu')
-  if (toc) toc.open = wide.matches
+  if (toc) {
+    toc.open = wide.matches
+    const nav = toc.querySelector('nav')
+    const current = nav.querySelector('[aria-current]')
+    if (toc.open && current) {
+      nav.scrollTop += current.getBoundingClientRect().top - nav.getBoundingClientRect().top - nav.clientHeight / 3
+    }
+  }
   const menu = $('.contents')
   if (!menu) return
   menu.open = wide.matches
@@ -341,7 +351,7 @@ function setContents() {
 }
 
 function render() {
-  const [name, param, back] = location.hash.slice(1).split('/')
+  const [name, param, back, fromFlow] = location.hash.slice(1).split('/')
   const previous = route
   currentId = Number(param)
   const selectedModule = modules.find(m => m.id === param)
@@ -356,8 +366,8 @@ function render() {
     limit = 2
   }
   $('nav').innerHTML = Object.entries(navigation).map(([key, [glyph, label]]) => {
-    const parent = { lesson: 'home', module: 'home', modules: 'home', foundation: 'home', branches: 'home',
-      source: 'architecture', terms: 'architecture', features: 'architecture' }
+    const parent = { lesson: 'home', module: 'home', modules: 'home', foundation: 'home',
+      branches: 'home', deep: 'flows', source: 'architecture', terms: 'architecture', features: 'architecture' }
     const active = key === (parent[route] || route)
     return `<a href="#${key}" ${active ? 'aria-current="page"' : ''}>${icon(glyph)}${label}</a>`
   }).join('')
@@ -365,7 +375,7 @@ function render() {
     home: engineerHome, modules: engineerCatalog, foundation, lesson: () => reader(currentId),
     module: () => modulePage(selectedModule),
     lab: () => pickLab(param, back), branches: branchesPage, terms: () => termPage(param),
-    deep: () => readingPage(param, back), build: () => rebuildPage(param),
+    flows: () => workflowPage(param), deep: () => readingPage(param, back, fromFlow), build: () => rebuildPage(param),
     features: () => capabilityPage(param),
     source: () => sourceMap(Object.hasOwn(sources, param) ? param : 'start'),
     architecture: () => architecturePage(param),

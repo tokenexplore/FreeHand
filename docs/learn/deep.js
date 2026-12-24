@@ -22,7 +22,7 @@ function methodLinks(module) {
 
 function readingDirectory(item) {
   return `<aside class="reading-outline">
-    <a class="crumb" href="#home">${icon('back', 16)} 学习路线</a>
+    <a class="crumb" href="#flows">${icon('back', 16)} 核心流程总览</a>
     <details class="reading-menu">
       <summary>方法索引 ${icon('list', 16)}</summary>
       <nav aria-label="源码方法">
@@ -71,20 +71,24 @@ function readingBlock(item, blockNo) {
     </div>`
 }
 
-function readingPage(id, block) {
+function readingPage(id, block, flowId) {
   const item = readingFor(id)
-  const stage = buildSteps.find(step => step.sources.includes(item.id))
+  const flows = coreFlows.filter(flow => workflowIncludes(flow, item.id))
+  const openedFrom = flows.find(flow => flow.id === flowId)
+  const stage = buildSteps.find(step => step.id === openedFrom?.build) ||
+    buildSteps.find(step => step.sources.includes(item.id)) || buildSteps.find(step => step.id === flows[0]?.build)
   const m = modules.find(mod => mod.id === item.module)
   const wanted = Number(block) - 1
   const blockNo = Number.isInteger(wanted) && wanted >= 0 && wanted < item.blocks.length ? wanted : 0
   const count = readings.reduce((sum, doc) => sum + doc.blocks.length, 0)
   return `<div class="engineering reading-layout">
     ${readingDirectory(item)}
-    <article class="panel reading-article" data-reading="${item.id}">
+    <article class="panel reading-article" data-reading="${item.id}" data-reading-flow="${openedFrom?.id || ''}">
       <div class="reading-meta"><a href="#module/${item.module}">${esc(m.title)} ${icon('right', 15)}</a>
         <small>${readings.length} 个方法与入口 · ${count} 个代码块</small></div>
       <h1>${item.title}</h1><p class="reading-symbol"><code>${esc(item.symbol)}</code>
         ${external(studyURL(item.file, item.line), '查看完整定义')}</p>
+      ${readingWorkflow(item, openedFrom)}
       <dl class="reading-contract">
         <div><dt>输入</dt><dd>${rich(item.input)}</dd></div>
         <div><dt>输出与副作用</dt><dd>${rich(item.output)}</dd></div>
@@ -99,20 +103,22 @@ function readingPage(id, block) {
         节选省略空行和整行注释，保留原行号和相对缩进。</p>
       <div class="refs">
         ${stage ? `<a href="#build/${stage.id}">复刻并验收 · ${stage.title} ${icon('go', 16)}</a>` : ''}
-        ${readings.filter(r => r.id !== item.id && r.module === item.module).map(r => readingLink(r.id)).join('')}
+        ${flows.filter(flow => flow !== openedFrom).map(flow => workflowLink(flow)).join('')}
       </div>
     </article>
   </div>`
 }
 
 function updateReadingBlock(button) {
-  const item = readingFor(button.closest('[data-reading]').dataset.reading)
+  const { reading, readingFlow } = button.closest('[data-reading]').dataset
+  const item = readingFor(reading)
   const index = Number(button.dataset.readingBlock)
   if (!item.blocks[index]) return
   main.querySelectorAll('.reading-tabs button').forEach(tab =>
     tab.setAttribute('aria-pressed', Number(tab.dataset.readingBlock) === index))
   $('.reading-block').innerHTML = readingBlock(item, index)
-  history.replaceState(null, '', `#deep/${item.id}/${index + 1}`)
+  const suffix = readingFlow ? '/' + readingFlow : ''
+  history.replaceState(null, '', `#deep/${item.id}/${index + 1}${suffix}`)
   $(`.reading-tabs [data-reading-block="${index}"]`).focus({ preventScroll: true })
 }
 
@@ -187,6 +193,10 @@ function rebuildPage(id) {
         <h3>${name}</h3><p>${rich(explanation)}</p></li>`).join('')}</ol>
       ${codeBlock(step.interface, '接口与约定')}
       <h2>查看真实工程对应的代码</h2><div class="refs">${step.sources.map(id => readingLink(id)).join('')}</div>
+      <h2>沿完整流程核对实现</h2>
+      <div class="refs">
+        ${coreFlows.filter(flow => flow.build === step.id).map(flow => workflowLink(flow)).join('')}
+      </div>
       <h2>验收标准</h2>
       <ul class="build-expect">${step.expected.map(expect => `<li>${expect}</li>`).join('')}</ul>
       ${codeBlock('python3 checks.py ' + step.id, '在你的练习目录运行')}
