@@ -4,6 +4,8 @@
 [study 快照 54f5506](https://github.com/tokenexplore/FreeHand/tree/54f5506) 为参考。
 基础课仍保留早期进度和上游源码摘录。
 
+在新的编码会话继续维护时，参见 [学习站交接文档](HANDOFF.md)。
+
 ## 启动
 
 从仓库根目录用 Python 3.10+ 启动学习站。
