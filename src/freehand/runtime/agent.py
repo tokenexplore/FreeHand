@@ -52,7 +52,7 @@ from typing import Any, Callable, Iterator
 
 # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
 try:
-    # 依赖在本区域集中引入；运行时模块优先使用标准库，便于复制到任务容器执行。
+    # fcntl 是 Python 的标准库内置模块，不属于任何第三方包，无需额外安装；依赖在本区域集中引入；运行时模块优先使用标准库，便于复制到任务容器执行。
     import fcntl
 # 捕获 ImportError，在此执行对应的处理策略。
 except ImportError:
@@ -441,7 +441,7 @@ def read_json(path: Path, default: Any) -> Any:
 def write_json(path: Path, data: Any) -> bytes:
     # raw：尚未解析或规范化的原始输入；此处设为 把文本编码为字节：json.dumps(data, indent=1, ensure_ascii=False) + '\n'（文本 'utf-8'）。
     raw = (json.dumps(data, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
-    # tmp：临时；此处设为 调用 path.with_suffix（由 path.suffix + '.tmp' 计算得到的值） 得到的结果。
+    # tmp：临时文件先写：为了让单个 JSON 文件的更新尽量完整
     tmp = path.with_suffix(path.suffix + ".tmp")
     # tmp.write_bytes：将原始字节保存到磁盘。
     tmp.write_bytes(raw)
@@ -525,20 +525,20 @@ def invalid_arguments(name: str | None, args: Any) -> str | None:
 IMAGE_TOKENS_EST = 1500                # a rough per-image figure for the display's estimate (not billed, not sent)
 
 
-# text_size：文本大小；封装Agent 核心循环中的这一处理环节。
-# 参数 value：当前待处理的值。
+# text_size(value) 会递归遍历传入的整份数据（通常是编辑前或编辑后的历史），返回两个数：
+# 1. 去掉图片数据后，JSON 序列化结果的字符数 
+# 2. 图片数量内部的 strip() 遇到类型为 "input_image"、"image" 或 "image_url" 的字典时，会把它替换成只保留 type 的小字典，并把图片计数一。其他内容（包括普通文本和文本里的图片说明）都会保留。
+# 所以它不会挑出“当轮文本”来返回；它是在估算历史文本大小时排除庞大的图片数据，再单独统计图片数量。
 def text_size(value: Any) -> tuple[int, int]:
     """(JSON characters without image data, number of images) of transcript items. An image is hundreds of KB of
     base64 but only a thousand or two tokens, so a context estimate scaled by bytes must leave images out."""
     # images：随消息携带的图片；此处设为 0。
     images = 0
 
-    # strip：剔除；封装Agent 核心循环中的这一处理环节。
-    # 参数 v：遍历时对应的值。
+    # 例如：{"type": "image_url", "image_url": "http://abc.img"} 会被替换成：{"type": "image_url"} 同时图片计数加一。链接因此不计入文本字符数，后续估算会按“剩余文本大小 + 图片数量”来算。
     def strip(v: Any) -> Any:
         # 声明 images 使用外层已有绑定，赋值将更新共享状态。
         nonlocal images
-        # 分支条件：调用 isinstance（v, dict） 得到的结果。
         if isinstance(v, dict):
             # 分支条件：从 v 读取键 文本 'type'，缺失时得到 None 属于 包含 3 项的元组。
             if v.get("type") in ("input_image", "image", "image_url"):
@@ -558,29 +558,29 @@ def text_size(value: Any) -> tuple[int, int]:
         # 将 v 返回给调用方；本函数到此结束。
         return v
 
-    # 将 包含 2 项的元组 返回给调用方；本函数到此结束。
+    # 将 包含 2 项的元组 返回给调用方；本函数到此结束。json.dumps(对象)：把 Python 对象编码成 JSON 字符串
     return len(json.dumps(strip(value), ensure_ascii=False)), images
 
 
 # estimate_tokens：估算token；封装Agent 核心循环中的这一处理环节。
-# 参数 t0：计时起点。
-# 参数 before：变更前的状态。
-# 参数 after：变更后的状态。
+# 短时间内可能会叠加，但不会一直累积。如果下一次模型请求还没发生，历史又被编辑了一次，t0 会采用上一次的 context_est，所以前一次估算的误差可能带到这次估算里。代码注释也提到了“两次编辑发生在下一次请求之前”的情况。
+# 下一次模型请求返回后，程序会用返回的上下文用量（若可用）或请求输入量更新 last_context_tokens，并把 context_est 清空。后续估算就从这个新基准开始。因此这是临时的近似误差，主要影响编辑后显示的上下文估算；它不是计费数字，也不会无限累积。
 def estimate_tokens(t0: int, before: list[Any], after: list[Any]) -> tuple[int | None, int, int]:
     """The context after an edit, from the context before it (*t0* tokens): text scaled by its size, images counted.
     Returns (estimate, images before, images after)."""
-    # b：第二个操作数或当前对象；此处设为 调用 text_size（before） 得到的结果。
-    # bi：bi；此处设为 调用 text_size（before） 得到的结果。
-    # a：第一个操作数或当前对象；此处设为 调用 text_size（after） 得到的结果。
-    # ai：ai；此处设为 调用 text_size（after） 得到的结果。
+    # b：变更前剔除图片后的字节数
+    # bi：变更前图片数
+    # a：变更后剔除图片后的字节数
+    # ai：变更后图片数
     (b, bi), (a, ai) = text_size(before), text_size(after)
-    # 分支条件：t0 不成立 或 b 不成立。
     if not t0 or not b:
-        # 将 包含 3 项的元组 返回给调用方；本函数到此结束。
+        # bi和ai是会话前后图片数量，None是估算的token数量
         return None, bi, ai
-    # text：当前文本；此处设为 调用 max（由 t0 - bi * IMAGE_TOKENS_EST 计算得到的值, 0） 得到的结果。
+    # t0 是编辑前整份上下文的 token 数估计，其中包括图片的估算成本。a 和 b 则不是 token 数，而是编辑后、编辑前历史的文本字符数（text_size() 已经把图片数据剔除）。
     text = max(t0 - bi * IMAGE_TOKENS_EST, 0)
-    # 将 包含 3 项的元组 返回给调用方；本函数到此结束。
+    # 所以不能直接用 a 当作后续 token 数：它的单位是字符，不是 token。这里用 a / b 粗略估算文本长度变化比例
+    # 过程是：1. 从编辑前总 token 数 t0 中减去旧图片的估算成本，得到编辑前文本 token 数 text。2. 用 a / b 按文本字符数的变化比例，估算编辑后的文本 token 数。3. 再加上新历史中图片数量 ai 对应的估算成本。
+    # 例如文本字符数减半，就把文本 token 估算值也约减半。这里是给界面和上下文管理用的粗略估算；真实请求用量之后可以校准它。
     return round(text * a / b + ai * IMAGE_TOKENS_EST), bi, ai
 
 
@@ -697,9 +697,9 @@ def _edit_tokens(value: Any, out: list[tuple[str, str]]) -> None:
         out.append(("o", json.dumps(value)))
 
 
-# viewed_images：viewed图片；封装Agent 核心循环中的这一处理环节。
-# 参数 before：变更前的状态。
-# 参数 after：变更后的状态。
+# 用来判断：这次历史编辑是不是主要新增了图片，让模型在下一次请求中看到它们。
+# 它会比较编辑前后的内容。若旧内容仍完整保留，只新增了图片（旁边可以有短文字说明），就返回这些新图片的大小等信息；调用处把结果写进日志和界面事件，方便显示“模型看到了图片”。
+# 如果没有新增图片，或同时删改、重排了其他历史内容，它就返回 None，不把这次编辑描述成“看图”。而在“两轮之间”编辑时，调用方也跳过这个判断，因为图片要等下一轮请求才会发给模型。
 def viewed_images(before: list[Any], after: list[Any]) -> list[dict[str, int]] | None:
     """When an edit only puts images into the transcript, the way the prompt tells the model to view one, the new
     images' sizes; None when it changed anything else. Short labels beside the images, a user message holding them,
@@ -943,7 +943,7 @@ def _connection_problem(exc: BaseException | None) -> str:
 LOCAL_REFUSED_TRIES = 3          # attempts at an address on this machine that refuses, before the turn says so
 
 
-# refused_here：拒绝当前位置；封装Agent 核心循环中的这一处理环节。
+# 判断：连接是否被拒绝，并且 api_base 是否指向本机地址（如 localhost 或 127.x.x.x）。用来识别“配置了本地模型服务，但那个地址上没有服务在监听”的情况。识别到后会限制重试，避免按普通网络故障一直等、一直重试
 # 参数 exc：捕获的异常，供此分支诊断和分类。
 # 参数 api_base：模型服务地址。
 def refused_here(exc: BaseException, api_base: Any) -> bool:
@@ -1062,7 +1062,7 @@ def connection_failure(exc: BaseException) -> bool:
 
 
 # network_error：network错误；封装Agent 核心循环中的这一处理环节。
-# 参数 exc：捕获的异常，供此分支诊断和分类。
+# 来判断请求失败是不是网络类问题，例如连接失败、超时、URL 错误或 SSL 错误；是的话，_send_request() 会按可重试错误处理。
 def network_error(exc: BaseException) -> bool:
     # 将 调用 connection_failure（exc） 得到的结果 或 调用 isinstance（exc, 包含 4 项的元组） 得到的结果 返回给调用方；本函数到此结束。
     return connection_failure(exc) or isinstance(exc, (
@@ -1332,11 +1332,11 @@ class Agent:
                 pass
 
     # ---- control from another thread (interactive UI) ------------------------------------------------------------ #
-    # reset_cancel：清除上一次取消状态，使新的用户提交能够开始。
+    # self.reset_cancel() 是把取消信号清掉，让这次新提交可以正常开始
+    # 是“停止当前这轮操作”的信号，用户按 Esc 取消时，界面线程设置这个标识，并尝试打断正在等待的模型响应或终止正在运行的命令。执行中的代码会在 _check_cancel() 等位置检查标识；发现已取消，就抛出 Cancelled，让这一轮结束。因为标识会一直保留，所以新一轮开始时通常先由 reset_cancel() 清掉，避免旧的取消信号影响新提交。
     def reset_cancel(self) -> None:
-        # 进入受管理区域：self._cancel_lock；退出时由上下文管理器收尾。
         with self._cancel_lock:
-            # self._cancel.clear：清空已有状态，为下一阶段准备。
+            # self._cancel 是 Python 的 threading.Event，可以把它想成一个带“是/否”状态的小信号灯。- set()：亮灯，表示“已请求取消”。- is_set()：查看灯亮没亮。- clear()：熄灯，表示“没有取消请求”。threading.Event 的 set()、clear()、is_set() 等操作是线程安全的；重复调用 clear() 也没问题，效果仍然是“取消信号未设置”。在这段代码里，reset_cancel() 和 cancel() 都使用 self._cancel_lock，所以它们不会同时修改取消状态。threading.Event 自己就是线程安全的。它内部用同步机制保护状态，所以不同线程同时调用 set()、clear() 或 is_set()，不会把事件状态弄坏；重复调用 clear() 也安全。
             self._cancel.clear()
 
     # _set_abort：登记当前网络中断函数，并处理登记前用户就已取消的竞争情况。
@@ -1362,7 +1362,7 @@ class Agent:
     # cancel：从界面线程取消执行；同时终止命令和网络等待，避免只设置标记却一直阻塞。
     def cancel(self) -> None:
         """Stop the running turn: cut the model response, kill the running command; submit() raises Cancelled."""
-        # 进入受管理区域：self._cancel_lock；退出时由上下文管理器收尾。
+        # cancel() 不只设置事件，还会在同一个锁内读取当前登记的子进程、网络响应和中断回调；这些对象可能正由另一段代码登记或更新。锁让“发出取消信号”和“登记/读取正在运行的对象”彼此协调，避免取消请求刚好落在交接过程中而漏掉中断对象。
         with self._cancel_lock:
             # self._cancel.set：发出信号或设置状态，通知其他等待方。
             self._cancel.set()
@@ -1410,7 +1410,7 @@ class Agent:
     # 检测【取消】标识，如果取消则抛出异常
     # _check_cancel：检查取消；封装Agent 核心循环中的这一处理环节。
     def _check_cancel(self) -> None:
-        # 分支条件：调用 self._cancel.is_set 得到的结果。
+
         if self._cancel.is_set():
             # 抛出 调用 Cancelled 得到的结果，让上层按错误路径处理。
             raise Cancelled()
@@ -1493,7 +1493,7 @@ class Agent:
         """Take queued messages with their image parts, in delivery order."""
         # 进入受管理区域：self._inbox_lock；退出时由上下文管理器收尾。
         with self._inbox_lock:
-            # taken：已占用项；此处设为 self._inbox 中 :limit 对应的部分。
+            # limit 是 None 时，等同于 self._inbox[:]，也就是复制出队列中全部消息作为 taken
             taken = self._inbox[:limit]
             # 删除 self._inbox[:limit]，避免后续继续使用这些旧状态。
             del self._inbox[:limit]
@@ -1675,7 +1675,7 @@ class Agent:
             # self.save_meta：保存计数和状态，供恢复会话读取。
             self.save_meta()
 
-    # append_note：追加说明；封装Agent 核心循环中的这一处理环节。
+    # append_note：追加说明；生产者模式
     # 参数 text：当前文本。
     def append_note(self, text: str) -> None:
         """A harness note to the model: a developer message, on Claude a mid-conversation system message where the
@@ -1683,7 +1683,7 @@ class Agent:
         # self.provider.add_note：执行加入说明，传入 self, text。
         self.provider.add_note(self, text)
 
-    # flush_notes：提交积累数据说明；封装Agent 核心循环中的这一处理环节。
+    # flush_notes：会把暂存的框架说明一次性加入会话历史，供下一次模型请求看到，然后清空暂存队列（注意这里添加到会话，并不会统计进入当turn的token统计内，等发送到模型得到返回后使用返回值进行修正，所以这部分不用计算）
     def flush_notes(self) -> None:
         # 分支条件：self.notes。
         if self.notes:
@@ -1752,7 +1752,7 @@ class Agent:
         return ("the model's safety classifier declined this turn" + (f" ({category})" if category else "")
                 + "; nothing from that response was kept or run")
 
-    # save_transcript：保存下一次请求的工作历史，同时维护编辑检测信息和最后可用备份。
+    # 保存下一次请求的工作历史，同时维护编辑检测信息和最后可用备份。
     # 参数 good：good。
     def save_transcript(self, good: bool = True) -> None:
         # 分支条件：调用 hasattr（self, 文本 'provider'） 得到的结果。
@@ -1761,31 +1761,32 @@ class Agent:
             self.items = _images.capture(self)
         # 更新 self.meta['transcript_edit_pending']，写入 self.edited_pending。
         self.meta["transcript_edit_pending"] = self.edited_pending
-        # raw：尚未解析或规范化的原始输入；此处设为 调用 write_json（由 self.h / 'transcript.json' 计算得到的值, 按字段组织的字典） 得到的结果。
+        # self.items 写入会话历史文件
         raw = write_json(self.h / "transcript.json", {"items": self.items})
-        # self.saved_bytes：最近保存的历史文件字节数，供编辑与展示统计使用；此处设为 计算长度（raw）。
+        # 会话历史字节
         self.saved_bytes = len(raw)
-        # self.transcript_sha：最近保存的历史文件哈希，用于识别磁盘上的外部编辑；此处设为 调用 sha（raw） 得到的结果。
+        # 
         self.transcript_sha = sha(raw)
-        # self.saved_len：最近保存的历史条目数，编辑合并时用来找出新增尾部；此处设为 计算长度（self.items）。
+        # 历史条目数
         self.saved_len = len(self.items)
-        # 更新 self.meta['transcript_sha']，写入 self.transcript_sha。
+        # 更新共享 self.meta['transcript_sha']
         self.meta["transcript_sha"] = self.transcript_sha
-        # An edited transcript becomes "last good" only once the API has accepted it; a crashed turn never does.
-        # 分支条件：good 且 self.edited_pending 不成立。
+        # 当前轮保存正常，而且历史里没有尚未被模型 API 接受的编辑，才把它记为“last good”。
+        # 如果用户编辑过历史，但模型 API 还没接受这份新历史，程序不会马上覆盖备份。这样后面若 API 拒绝这份编辑，仍能恢复到之前确认可用的版本。用户编辑后的 transcript.json 即使是合法 JSON，也可能不符合 API 要求，例如工具调用和结果不匹配。API 拒绝这份历史时，代码会从 transcript.last_good.json 恢复旧历史、记录“编辑被拒”的说明，然后再试。启动时若历史文件无法解析，它也会用这份备份恢复。
         if good and not self.edited_pending:
-            # shutil.copyfile：执行copyfile，传入 由 self.h / 'transcript.json' 计算得到的值, 由 self.state_dir / 'transcr…。
+            # 更新最后一份已确认可用的会话历史备份
             shutil.copyfile(self.h / "transcript.json", self.state_dir / "transcript.last_good.json")
 
     # 加载编辑的会话历史
     # load_transcript_if_edited：用哈希发现历史编辑并接纳；保留保存后新产生的尾部，避免丢失本轮工具结果。
-    # 参数 when：发生时机。
+    # 这里的 saved_len 是上次写入 transcript.json 时，历史里有多少条目。
+    # 它把内存历史分成两段：- self.items[:self.saved_len]：已经保存到文件里的部分。- self.items[self.saved_len:]，也就是 tail：文件保存后，本轮刚产生、还没写进文件的部分。如果用户在本轮运行期间编辑了 transcript.json，代码会用文件里的 items 替换已保存部分，再把 tail 接回去：self.items = items + tail
+    # 直接加载文件会丢掉 tail，也就是可能丢掉当前轮已经产生的模型回复或工具结果。这个合并逻辑是为了保留它们。若是在两轮之间编辑，通常没有保存的本轮尾部，tail 就是空的。
     def load_transcript_if_edited(self, when: str = "before the call") -> None:
         """Adopt an edited transcript.json. Items appended since the file was written (this turn's model output and tool
         results, when the edit happened mid-turn through bash) are kept after the edited items."""
-        # p：当前路径或处理对象；此处设为 由 self.h / 'transcript.json' 计算得到的值。
+        # 当前会话历史路径
         p = self.h / "transcript.json"
-        # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
         try:
             # raw：尚未解析或规范化的原始输入；此处设为 读取原始字节：p。
             raw = p.read_bytes()
@@ -1793,13 +1794,12 @@ class Agent:
         except FileNotFoundError:
             # 将 空值 返回给调用方；本函数到此结束。
             return
-        # 分支条件：调用 sha（raw） 得到的结果 等于 self.transcript_sha。
+        # 会话历史和当前会话记录的一致
         if sha(raw) == self.transcript_sha:
             # 将 空值 返回给调用方；本函数到此结束。
             return
         # tail：保留的尾部；此处设为 self.items 中 self.saved_len: 对应的部分。
         tail = self.items[self.saved_len:]
-        # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
         try:
             # data：本次读写的数据；此处设为 解析 JSON 文本：json（把字节解码为文本：raw（文本 'utf-8'））。
             data = json.loads(raw.decode("utf-8"))
@@ -1811,23 +1811,23 @@ class Agent:
                 # 抛出 调用 ValueError（文本 'expected {"items": [ {...}, ... ]}'） 得到的结果，让上层按错误路径处理。
                 raise ValueError("expected {\"items\": [ {...}, ... ]}")
         # 捕获 Exception，在此执行对应的处理策略。
-        # 异常变量 exc：保留本次失败原因，供此处理分支使用。
         except Exception as exc:  # noqa: BLE001
-            # self.notes.append：追加到集合，留给后续步骤处理。
+            # - 会话内容仍是内存中的旧 self.items，因为新文件解析失败，无法加载。
             self.notes.append(f"[harness] transcript.json was edited but could not be loaded ({exc}); the previous transcript is used.")
-            # self.transcript_sha：最近保存的历史文件哈希，用于识别磁盘上的外部编辑；此处设为 调用 sha（raw） 得到的结果。
+            # 被设成坏文件当前的哈希，只是记下“磁盘上现在这份文件的版本”，这样下次检查到同一份坏文件时，哈希相同，就不会重复尝试解析、反复追加同一条提示。如果文件后来被修好、内容哈希变了，程序仍会再次尝试加载。
+            # 所以它没有把坏文件当成新的会话历史，也没有更新 meta.json；只是更新了检测文件变化用的基准。严格说，这个变量此时不再表示“当前已加载历史的哈希”，而表示“最近处理过的磁盘历史版本”。
             self.transcript_sha = sha(raw)
-            # 将 空值 返回给调用方；本函数到此结束。
             return
         # before：变更前的状态；此处设为 self.saved_len。
         before = self.saved_len
         # old：旧值或旧状态；此处设为 self.items 中 :before 对应的部分。
         old = self.items[:before]
-        # self.trace.edit：执行编辑，传入 self.meta 中 文本 'turn' 对应的部分, when, old, items。
+        # 在记录一次会话历史编辑事件，供后续排查和追踪
         self.trace.edit(self.meta["turn"], when, old, items)
-        # self.items：当前服务商原生格式的模型历史，下一次请求以它为基础；此处设为 由 items + tail 计算得到的值。
+        # 更新当前内存中的会话历史：tail 合并确实是在处理一个边缘并发场景，属于一种兜底策略。它选择“采用文件里改过的历史，同时保留正在进行的这一轮已经产生的内容”。
+        # 因为这个项目把 transcript.json 设计成可编辑的会话上下文文件，不是只能由程序内部维护的历史数据库。提示词明确告诉模型：可以编辑它来删减、缩短或重排上下文，改动会用于下一次请求。
         self.items = items + tail
-        # self.transcript_sha：最近保存的历史文件哈希，用于识别磁盘上的外部编辑；此处设为 调用 sha（raw） 得到的结果。
+        # self.transcript_sha：最近保存的历史文件哈希，用于识别磁盘上的外部编辑
         self.transcript_sha = sha(raw)
         # self.edited_pending：历史编辑是否还没有经过模型 API 接受确认；此处设为 真值 True。
         self.edited_pending = True
@@ -1843,8 +1843,8 @@ class Agent:
         t0 = self.context_est or int(self.meta.get("last_context_tokens") or 0)
         # t1：计时终点；此处设为 调用 estimate_tokens（t0, old） 得到的结果。
         # i0：i0；此处设为 调用 estimate_tokens（t0, old） 得到的结果。
-        # i1：i1；此处设为 调用 estimate_tokens（t0, old） 得到的结果。
-        t1, i0, i1 = estimate_tokens(t0, old, items)
+        # i1：i1；此处设为 调用 estimate_tokens（t0, old） 得到的结果。token估算和图片数量
+        t1, i0, i1 = estimate_tokens(t0, old, items) 
         # self.context_est：编辑历史后的临时上下文估算，等待真实请求用量校准；此处设为 t1。
         self.context_est = t1
         # the model viewing images (adding them, as the prompt says to) rather than editing what it has seen
@@ -1859,39 +1859,39 @@ class Agent:
                      bytes_after=len(raw), tokens_before=t0 or None, tokens_after_est=t1, images_before=i0,
                      images_after=i1, viewed=viewed)
 
-    # sync：在关键边界同步外部历史编辑和本地状态，使后续请求使用一致输入。
+    # sync() 用来检查同一个会话是否被另一个 Freehand 进程更新，例如终端和浏览器同时打开同一会话时，确保当前进程接下来使用的历史记录是最新的。它会：1. 读取 meta.json 里的 transcript_sha，并与当前进程记住的哈希比较。2. 如果哈希不同，再检查磁盘上的 transcript.json 是否确实对应 meta.json 中的哈希。这样可以避免读到文件写入一半等不一致状态。3. 确认后调用 load_state() 重新加载会话状态，并清空 context_est，让后续请求重新估算上下文大小。4. 有状态更新时返回 True；没发现更新或文件校验失败时返回 False。它在开始新一轮处理前、会话锁内调用。用户直接编辑 transcript.json 的情况，则由旁边的 load_transcript_if_edited() 处理
     def sync(self) -> bool:
         """Between turns: take up what another Freehand process did with this session since this one last saved it
         (the terminal and the browser both open on it). That process saved its transcript and, with it, its hash in
         meta.json; a person's edit of transcript.json leaves meta.json as it was, and is taken up as an edit."""
-        # disk：disk；此处设为 调用 read_json（由 self.state_dir / 'meta.json' 计算得到的值, 空值 None） 得到的结果。
+        # disk：disk；此处设为 调用 read_json（由 self.state_dir / 'meta.json' 计算得到的值, 空值 None） 得到的结果。None 是默认值参数。
         disk = read_json(self.state_dir / "meta.json", None)
         # theirs：另一方内容；此处设为 按 调用 isinstance（disk, dict） 得到的结果 选择两个候选值之一。
         theirs = disk.get("transcript_sha") if isinstance(disk, dict) else None
-        # 分支条件：theirs 不成立 或 theirs 等于 self.transcript_sha。
+        # 磁盘 meta.json 的哈希和当前进程内存里记住的哈希。这两个不同通常表示另一个 Freehand 进程保存过会话；它接着会核对 transcript.json 是否匹配磁盘 meta.json 的记录。
         if not theirs or theirs == self.transcript_sha:
             # 将 假值 False 返回给调用方；本函数到此结束。
             return False
-        # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
+        # transcript.json 和 meta.json 是同一会话的多个 Freehand 进程共用这两个文件，为避免乱套，写入前会先拿同一个会话锁；同一时刻只有一个进程能进入这段会话操作。另一个进程等锁释放后，调用 sync() 检查文件版本并重新加载，再继续操作。当前代码用锁避免两个进程同时写，但允许它们轮流操作同一会话，所以才需要 sync()
+        # 存的东西不同：- transcript.json：会话内容，主要是模型对话历史（items）。恢复会话或发起下一次请求时会用到它；- meta.json：会话状态和统计信息，也记录 transcript_sha，即最近保存的 transcript.json 内容的哈希。之所以比较两者，是为了确认对话历史文件和元数据是同一次保存留下的一致状态。另一个 Freehand 进程保存会话时，会更新对话历史及其哈希。当前进程读到新的哈希后，再自己计算 transcript.json 的哈希；两者相同，才重新加载状态。如果只看 meta.json，可能会遇到历史文件还没写完、缺失或内容不匹配的情况。这个校验能避免在这种状态下加载它。
         try:
-            # 分支条件：调用 sha（读取原始字节：self.h / 'transcript.json'） 得到的结果 不等于 theirs。
+            # 这行是在校验磁盘上的 transcript.json 是否与 meta.json 记录的哈希一致：如果两者不同，就返回 False，不重新加载状态。也就是说，虽然 meta.json 看起来有更新，但对应的历史文件内容对不上，当前进程暂时不采纳这次更新。若文件不存在，也会被下面的 except FileNotFoundError 捕获并返回 False。
             if sha((self.h / "transcript.json").read_bytes()) != theirs:
                 # 将 假值 False 返回给调用方；本函数到此结束。
                 return False
-        # 捕获 FileNotFoundError，在此执行对应的处理策略。
         except FileNotFoundError:
             # 将 假值 False 返回给调用方；本函数到此结束。
             return False
-        # self.load_state：执行加载状态，传入 。
+        # self.load_state：让当前进程加载磁盘上的新状态 。sync() 会检查同一会话的历史是否被另一个 Freehand 进程保存更新；确认 meta.json 记录的哈希和 transcript.json 内容一致后，就重新加载会话状态。如果没发现这种更新，或者两边哈希对不上，它就不加载，返回 False。调用处紧接着会运行 load_transcript_if_edited()，单独检查 transcript.json 有没有变化
         self.load_state()
-        # self.context_est：编辑历史后的临时上下文估算，等待真实请求用量校准；此处设为 空值 None。
+        # 加载新的上下文后要重置，以便重新调用模型时估算
         self.context_est = None
         # 将 真值 True 返回给调用方；本函数到此结束。
         return True
 
     # save_meta：保存meta；封装Agent 核心循环中的这一处理环节。
     def save_meta(self) -> None:
-        # 更新 self.meta['elapsed_s']，写入 调用 round（由 now() - self.meta['t0'] 计算得到的值, 1） 得到的结果。
+        # 更新 self.meta['elapsed_s']
         self.meta["elapsed_s"] = round(now() - self.meta["t0"], 1)
         # write_json：执行写入JSON，传入 由 self.state_dir / 'meta.json' 计算得到的值, self.meta。
         write_json(self.state_dir / "meta.json", self.meta)
@@ -1899,7 +1899,7 @@ class Agent:
     # load_state：恢复已保存历史与元数据，再与当前运行环境建立一致状态。
     def load_state(self) -> bool:
         """Resume after a restart. Returns True when a previous state existed."""
-        # meta：会话统计与状态元数据；此处设为 调用 read_json（由 self.state_dir / 'meta.json' 计算得到的值, 空值 None） 得到的结果。
+        # meta：会话统计与状态元数据
         meta = read_json(self.state_dir / "meta.json", None)
         # 分支条件：meta 不成立。
         if not meta:
@@ -1907,7 +1907,7 @@ class Agent:
             return False
         # self.meta.update：合并新字段或新成员。
         self.meta.update(meta)
-        # self.edited_pending：历史编辑是否还没有经过模型 API 接受确认；此处设为 转换成真假值（从 self.meta 读取键 文本 'transcript_edit_pending'，缺失…）。
+        # self.edited_pending：历史编辑是否还没有经过模型 API 接受确认；此处设为 转换成真假值
         self.edited_pending = bool(self.meta.get("transcript_edit_pending"))
         # p：当前路径或处理对象；此处设为 由 self.h / 'transcript.json' 计算得到的值。
         p = self.h / "transcript.json"
@@ -1917,9 +1917,9 @@ class Agent:
             raw = p.read_bytes()
             # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
             try:
-                # self.items：当前服务商原生格式的模型历史，下一次请求以它为基础；此处设为 解析 JSON 文本：json（把字节解码为文本：raw（'utf-8'）） 中 文本 'items' 对应的部分。
+                # self.items：当前服务商原生格式的模型历史，下一次请求以它为基础
                 self.items = json.loads(raw.decode("utf-8"))["items"]
-                # self.transcript_sha：最近保存的历史文件哈希，用于识别磁盘上的外部编辑；此处设为 调用 sha（raw） 得到的结果。
+                # self.transcript_sha：最近保存的历史文件哈希，用于识别磁盘上的外部编辑
                 self.transcript_sha = sha(raw)
             # 捕获 Exception，在此执行对应的处理策略。
             except Exception:  # noqa: BLE001
@@ -1931,7 +1931,7 @@ class Agent:
                 self.transcript_sha = ""
             # self.saved_len：最近保存的历史条目数，编辑合并时用来找出新增尾部；此处设为 计算长度（self.items）。
             self.saved_len = len(self.items)
-        # 将 真值 True 返回给调用方；本函数到此结束。
+        # 将 真值 True 返回给调用方
         return True
 
     # ---- model ------------------------------------------------------------------------------------------------------ #
@@ -1985,29 +1985,29 @@ class Agent:
     def _backoff(self, wait: float, reason: str, attempt: int, status: int | None = None, detail: str = "",
                  *, layer: str = "stream", max_retries: int | None = None) -> bool:
         # An explicitly configured legacy budget remains an additional cap on waits, not a request deadline.
-        # budget：本次操作预算；此处设为 从 self.cfg 读取键 文本 'retry_budget_s'，缺失时得到 None。
+        # 配置的等待处理时间
         budget = self.cfg.get("retry_budget_s")
-        # 分支条件：budget 不是同一对象 空值 None 且 由 self._retry_waited + wait 计算得到的值 大于 转换成浮点数（budget）。
+        # 超过了处理等待时间
         if budget is not None and self._retry_waited + wait > float(budget):
             # 将 假值 False 返回给调用方；本函数到此结束。
             return False
-        # self.log：执行日志，传入 按变量插值得到的文本。
+        # 
         self.log(f"model call failed ({reason}); retrying in {wait:g}s ({layer} retry {attempt + 1})")
         # self.observe：向界面观察器发送事件。
         self.observe("retry", reason=reason, status=status, wait_s=wait, attempt=attempt + 1,
                      detail=detail[:2000], layer=layer, max_retries=max_retries,
                      retry_at=time.time() + wait, waiting_for_network=layer == "connection")
-        # self._sleep：执行sleep，传入 wait。
+        # 等待
         self._sleep(wait)
-        # 更新 self._retry_waited：self._retry_waited += wait；在原有值上应用本次变化。
+        # 更新本轮 self._retry_waited，下一次模型调用会重置为 0。
         self._retry_waited += wait
-        # 分支条件：status 等于 429 或 （status 不是同一对象 None 且 status 不小于 500）。
+        # 原因是 HTTP 429（限流）或 5xx（服务端错误），就累计等待次数和总等待秒数。
+        # 会话累计统计：记录整个会话里因 429 或 5xx 等待了几次、总共等了多久，保存到 meta.json。
+        # 这两个字段只有累加和保存，没有被其他逻辑读取；所以目前它们不控制重试，也看不出有界面在展示。现在更像是留在会话元数据里的统计记录
         if status == 429 or (status is not None and status >= 500):
-            # 更新 self.meta['throttle_waits']：self.meta['throttle_waits'] += 1；在原有值上应用本次变化。
             self.meta["throttle_waits"] += 1
             # 更新 self.meta['throttle_wait_s']：self.meta['throttle_wait_s'] += wait；在原有值上应用本次变化。
             self.meta["throttle_wait_s"] += wait
-        # 将 真值 True 返回给调用方；本函数到此结束。
         return True
 
     # fallback_http：服务端不支持 WebSocket 时记住回退状态，避免每轮重复失败握手。
@@ -2026,10 +2026,10 @@ class Agent:
     # 参数 token：当前认证令牌或协议标记。
     # 参数 kind：条目或事件类型。
     def _send_once(self, token: str | None, kind: str) -> dict[str, Any]:
-        # t1：计时终点；此处设为 调用 now 得到的结果。
+        # 
         t1 = now()
-        # self._req：当前请求在调用跟踪中的编号；此处设为 空值 None。
-        # self._summary：当前正在流式拼接的推理摘要；此处设为 文本 ''。
+        # 
+        # 
         self._req, self._summary = None, ""
         # self._pending_summaries：尚待处理的推理摘要文本；此处设为 空列表。
         self._pending_summaries = []
@@ -2037,9 +2037,9 @@ class Agent:
         self._response_started = False
         # self._last_transport：上次transport；此处设为 文本 'http'。
         self._last_transport = "http"
-        # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
+
         try:
-            # out：逐步构建的输出；此处设为 调用 self.provider.send（self._summary_request 或 self, token） 得到的结果。
+            # 向模型发起请求
             out = self.provider.send(self._summary_request or self, token, kind)
         # 捕获 BaseException，在此执行对应的处理策略。
         # 异常变量 exc：保留本次失败原因，供此处理分支使用。
@@ -2048,17 +2048,17 @@ class Agent:
             self._outcome(False, latency_s=round(now() - t1, 3), error_type=type(exc).__name__,
                           status=getattr(exc, "status", None), code=getattr(exc, "code", None),
                           error=str(getattr(exc, "body", None) or exc))
-            # 继续向上抛出当前异常，保留原始错误上下文。
             raise
-        # 更新 out['_latency_s']，写入 由 now() - t1 计算得到的值。
+        # 调用模型成功响应
+        # 响应延时
         out["_latency_s"] = now() - t1
         # self._outcome：执行outcome，传入 真值 True。
         # 推导式变量 k：从 ('incomplete_details', 'refusal', 'stop_reason') 逐项取得；仅在本推导式中使用。
         self._outcome(True, latency_s=round(out["_latency_s"], 3), status=out.get("status"),
                       output=out.get("output"), usage=out.get("usage"),
                       **{k: out[k] for k in ("incomplete_details", "refusal", "stop_reason") if out.get(k)})
-        # 遍历 self._pending_summaries；逐项处理以保留条目之间的对应关系。
-        # 循环变量 summary：摘要或简要状态。
+        # 流式响应中收到 reasoning summary 时，代码会先把它们暂存在 self._pending_summaries。这段是在请求成功后，把暂存的内容逐条记入 journal，再清空暂存列表，避免它们残留到下一次请求或被重复记录。
+        # 这些是日志事件，不是追加到 self.items 的对话消息
         for summary in self._pending_summaries:
             # self.journal：追加事件日志，供历史回放与诊断使用。
             self.journal("reasoning", text=summary)
@@ -2067,20 +2067,20 @@ class Agent:
         # 将 out 返回给调用方；本函数到此结束。
         return out
 
-    # _send_request：发送请求；封装Agent 核心循环中的这一处理环节。
+    # 向模型发起请求
     # 参数 token：当前认证令牌或协议标记。
-    # 参数 kind：条目或事件类型。
+    # 参数 kind：类型。
     def _send_request(self, token: str | None, kind: str) -> dict[str, Any]:
-        # limit：本次操作上限；此处设为 调用 self._retry_limit（文本 'request_max_retries'） 得到的结果。
+        # 最大请求次数
         limit = self._retry_limit("request_max_retries")
         # 遍历 生成整数遍历范围（由 limit + 1 计算得到的值）；逐项处理以保留条目之间的对应关系。
-        # 循环变量 attempt：尝试。
+        # 尝试=初次+重试
         for attempt in range(limit + 1):
-            # self._check_cancel：在继续昂贵操作前响应用户取消。
+
             self._check_cancel()
-            # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
+
             try:
-                # 将 调用 self._send_once（token, kind） 得到的结果 返回给调用方；本函数到此结束。
+                # 发送一次请求得到的结果 返回给调用方
                 return self._send_once(token, kind)
             # 捕获 _providers.HTTPStatusError，在此执行对应的处理策略。
             # 异常变量 exc：保留本次失败原因，供此处理分支使用。
@@ -2088,12 +2088,12 @@ class Agent:
                 # err：错误信息；此处设为 调用 ModelError（exc.status, exc.body） 得到的结果。
                 err = ModelError(exc.status, exc.body)
                 # Some servers (Apple's `fm serve`) report an overflow as a 5xx; resending cannot make it fit.
-                # 分支条件：exc.status 小于 500 或 err.code 属于 NON_RETRYABLE_CODES 或 调用 _compaction.overflow（err） 得到的结果 或
-                # attempt …。
+                # 如果是 4xx、错误码属于不可重试类型、请求超出上下文窗口，或重试次数已用完，就不再重试，直接抛出错误。
+                # 不可重试直接异常直接抛出
                 if exc.status < 500 or err.code in NON_RETRYABLE_CODES or _compaction.overflow(err) or attempt == limit:
                     # 继续向上抛出当前异常，保留原始错误上下文。
                     raise
-                # wait：等待；此处设为 按 exc.retry_after 不是同一对象 空值 None 选择两个候选值之一。
+                # wait：等待重试时间间隔
                 wait = exc.retry_after if exc.retry_after is not None else retry_delay(attempt)
                 # 分支条件：调用 self._backoff（wait, 按变量插值得到的文本） 得到的结果 不成立。
                 if not self._backoff(wait, f"HTTP {exc.status}", attempt, exc.status, error_detail(exc.body),
@@ -2101,33 +2101,33 @@ class Agent:
                     # 抛出 调用 self._gave_up（err） 得到的结果，让上层按错误路径处理。
                     raise self._gave_up(err) from None
             # 捕获 NETWORK_ERRORS，在此执行对应的处理策略。
-            # 异常变量 exc：保留本次失败原因，供此处理分支使用。
+            # 网络错误
             except NETWORK_ERRORS as exc:
-                # self._check_cancel：在继续昂贵操作前响应用户取消。
+
                 self._check_cancel()
-                # 分支条件：调用 network_error（exc） 得到的结果 不成立。
+                # 断请求失败是不是网络类问题，例如连接失败、超时、URL 错误或 SSL 错误；是的话，_send_request() 会按可重试错误处理。否则直接抛出异常
                 if not network_error(exc):
-                    # 继续向上抛出当前异常，保留原始错误上下文。
                     raise
-                # cause：异常原因；此处设为 调用 getattr（exc, 文本 'reason'） 得到的结果。
+                # 可重试异常
+                # cause：异常原因
                 cause = getattr(exc, "reason", exc)
-                # 分支条件：调用 isinstance（cause, ssl.SSLCertVerificationError） 得到的结果。
+                # ssl认证错误
                 if isinstance(cause, ssl.SSLCertVerificationError):
                     # 抛出 调用 ModelError（0, 调用 _connection_problem（exc） 得到的结果） 得到的结果，让上层按错误路径处理。
                     raise ModelError(0, _connection_problem(exc)) from None
-                # 分支条件：self._response_started。
+                # 请求还没开始返回内容时，网络失败可以在 _send_request() 里直接重试。若响应已经开始流式返回，之后又断网，应用可能已经收到部分内容；这时把它当成普通连接失败重试，可能重复请求或造成部分响应处理混乱。
                 if self._response_started:
-                    # 抛出 调用 StreamInterrupted（调用 _connection_problem（exc） 得到的结果） 得到的结果，让上层按错误路径处理。
+                    # 所以这里把它标成 StreamInterrupted，交给外层 call_model() 的专门恢复逻辑处理。它表示“响应流中途断了”，不代表整个流程一定不再重试。（当前方法仅处理网络原因重试）
                     raise StreamInterrupted(_connection_problem(exc)) from None
-                # local：本地；此处设为 调用 refused_here（exc, 从 self.cfg 读取键 文本 'api_base'，缺失时得到 None） 得到的结果。
+                # 判断：连接是否被拒绝，并且 api_base 是否指向本机地址（如 localhost 或 127.x.x.x）
+                # 用来识别“配置了本地模型服务，但那个地址上没有服务在监听”的情况。识别到后会限制重试，避免按普通网络故障一直等、一直重试
                 local = refused_here(exc, self.cfg.get("api_base"))
-                # 分支条件：local 且 attempt 不小于 由 LOCAL_REFUSED_TRIES - 1 计算得到的值。
+                # 表示如果是本机服务拒绝连接，最多尝试 LOCAL_REFUSED_TRIES 次（这里是 3 次），就提前停止；即使通用的 request_max_retries 设得更多，也不会继续重试。（一般本机不会有网络问题，所以出错无需过多的重试）
                 if local and attempt >= LOCAL_REFUSED_TRIES - 1:
                     # 抛出 调用 self._gave_up（exc） 得到的结果，让上层按错误路径处理。
                     raise self._gave_up(exc, local=True) from None
-                # 分支条件：attempt 等于 limit。
+                # 重试最多次数，由上游调用处继续处理
                 if attempt == limit:
-                    # 继续向上抛出当前异常，保留原始错误上下文。
                     raise
                 # 分支条件：调用 self._backoff（调用 retry_delay（attempt） 得到的结果, 调用 _connection_p…） 得到的结果 不成立。
                 if not self._backoff(retry_delay(attempt), _connection_problem(exc), attempt,
@@ -2143,11 +2143,11 @@ class Agent:
     def _gave_up(self, last: Exception | None, local: bool = False) -> ModelError:
         # waited：waited；此处设为 按变量插值得到的文本。
         waited = f"after retrying for {self._retry_waited:.0f}s"
-        # 分支条件：调用 isinstance（last, ModelError） 得到的结果。
+        # 模型错误
         if isinstance(last, ModelError):
             # err：错误信息；此处设为 调用 ModelError（last.status, last.body） 得到的结果。
             err = ModelError(last.status, last.body)
-        # 分支条件：local。
+        # 本机模型错误
         elif local:
             # 依赖在本区域集中引入；运行时模块优先使用标准库，便于复制到任务容器执行。
             from urllib.parse import urlparse
@@ -2158,14 +2158,14 @@ class Agent:
                                 "That address is on this machine: start the server there (a gateway such as LiteLLM, "
                                 "or Ollama), or point api_base at the right port. Not retried for longer, because "
                                 "waiting does not start a server")
-        else:
+        else:# 其他错误
             # 更新 err，采用 调用 ModelError（0, 调用 _connection_problem（last） 得到的结果） 得到的结果。
             err = ModelError(0, _connection_problem(last))
-        # 更新 err.retried_s，写入 self._retry_waited。
+
         err.retried_s = self._retry_waited
         # self.log：执行日志，传入 按变量插值得到的文本。
         self.log(f"model call failed {waited}: {err}")
-        # 将 err 返回给调用方；本函数到此结束。
+
         return err
 
     # failure_text：失败文本；封装Agent 核心循环中的这一处理环节。
@@ -2254,13 +2254,13 @@ class Agent:
         unreadable = retries = connection_retries = 0
         # limit：本次操作上限；此处设为 调用 self._retry_limit（文本 'stream_max_retries'） 得到的结果。
         limit = self._retry_limit("stream_max_retries")
-        # self._retry_waited：重试waited；此处设为 0.0。
+        # 设置包含重试的等待时间
         self._retry_waited = 0.0
         # last：最后一项或上次状态；此处设为 空值 None。
         last: Exception | None = None
-        # 循环条件：真值 True；退出由条件变化、break 或返回控制。
+        # 
         while True:
-            # self._check_cancel：在继续昂贵操作前响应用户取消。
+            # 再次检查是否取消
             self._check_cancel()
             # retry_after：重试之后；此处设为 空值 None。
             # status：操作状态；此处设为 空值 None。
@@ -2294,14 +2294,14 @@ class Agent:
             force_refresh = False
             # 更新 self.meta['auth']，写入 kind。
             self.meta["auth"] = kind
-            # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
+
             try:
-                # 将 调用 self._send_request（token, kind） 得到的结果 返回给调用方；本函数到此结束。
+                # 发送请求得到的结果 返回给调用方；本函数到此结束。
                 return self._send_request(token, kind)
             # 捕获 json.JSONDecodeError，在此执行对应的处理策略。
             # 异常变量 exc：保留本次失败原因，供此处理分支使用。
             except json.JSONDecodeError as exc:
-                # self._check_cancel：在继续昂贵操作前响应用户取消。
+
                 self._check_cancel()
                 # 更新 unreadable：unreadable += 1；在原有值上应用本次变化。
                 unreadable += 1
@@ -2316,7 +2316,7 @@ class Agent:
             # 捕获 _providers.HTTPStatusError，在此执行对应的处理策略。
             # 异常变量 exc：保留本次失败原因，供此处理分支使用。
             except _providers.HTTPStatusError as exc:
-                # self._check_cancel：在继续昂贵操作前响应用户取消。
+
                 self._check_cancel()
                 # 更新 last，采用 调用 ModelError（exc.status, exc.body） 得到的结果。
                 last = ModelError(exc.status, exc.body)
@@ -2324,7 +2324,7 @@ class Agent:
                 if exc.status == 401 and kind in ("chatgpt", "google") and not refreshed:
                     # 更新 refreshed, force_refresh，采用 真值 True。
                     refreshed = force_refresh = True
-                    # 跳过本轮余下步骤，回到当前循环顶部处理下一次。
+
                     continue
                 # 分支条件：last.code 属于 NON_RETRYABLE_CODES。
                 if last.code in NON_RETRYABLE_CODES:
@@ -2408,13 +2408,13 @@ class Agent:
                     continue
             # 捕获 Exception，在此执行对应的处理策略。
             except Exception:
-                # self._check_cancel：在继续昂贵操作前响应用户取消。
+
                 self._check_cancel()
                 # 继续向上抛出当前异常，保留原始错误上下文。
                 raise
-            # self._check_cancel：在继续昂贵操作前响应用户取消。
+
             self._check_cancel()
-            # 分支条件：retries 不小于 limit。
+            # 达到或者超过重试次数
             if retries >= limit:
                 # 分支条件：调用 getattr（self, '_last_transport'） 得到的结果 等于 文本 'websocket' 且 调用 getattr（self, '_ws_off'） 得到的结果
                 # 不成立。
@@ -2454,7 +2454,7 @@ class Agent:
         # self._req：当前请求在调用跟踪中的编号；此处设为 调用 self.trace.request（body, key） 得到的结果。
         self._req = self.trace.request(body, key, self.meta["turn"], cache_points)
 
-    # _outcome：outcome；封装Agent 核心循环中的这一处理环节。
+    # _outcome() 把一次模型请求的结果写入调用跟踪（trace）：成功时记录延迟、状态、用量和输出；失败时记录异常类型、状态码和错误信息。如果当前没有对应的请求编号 self._req，它就什么也不做。它负责记录诊断信息，不负责重试，也不修改对话历史
     # 参数 ok：是否成功。
     # 参数 fields：附加字段字典。
     def _outcome(self, ok: bool, **fields: Any) -> None:
@@ -3081,7 +3081,7 @@ class Agent:
         """Advisory lock per session directory so two processes (e.g. CLI and Web) cannot corrupt one session."""
         # 分支条件：fcntl 是同一对象 空值 None。
         if fcntl is None:
-            # 逐项产出 空值，由调用方按需消费。
+            # 逐项产出 空值，由调用方按需消费。只要函数体里出现 yield，这个函数就变成生成器函数（generator function），调用它不会立即执行函数体，而是返回一个生成器对象；yield 会暂停函数执行，把一个值交给调用方；调用方下次再迭代时才从暂停处继续。这里的 yield 后面没有表达式，等价于 yield None，即产出空值
             yield
             # 将 空值 返回给调用方；本函数到此结束。
             return
@@ -3092,18 +3092,18 @@ class Agent:
         with open(self.state_dir / "session.lock", "a+") as f:
             # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
             try:
-                # fcntl.flock：执行flock，传入 f, 由 fcntl.LOCK_EX | fcntl.LOCK_NB 计算得到的值。
+                # fcntl.flock：执行flock，传入 f, 由 fcntl.LOCK_EX | fcntl.LOCK_NB 计算得到的值。LOCK_NB（非阻塞），加上它之后，如果无法立即获得锁，函数不会挂起等待，而是直接报错。
                 fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
             # 捕获 BlockingIOError，在此执行对应的处理策略。
             except BlockingIOError:
-                # 抛出 调用 SessionBusy（按变量插值得到的文本） 得到的结果，让上层按错误路径处理。
+                # 抛出 调用 SessionBusy（按变量插值得到的文本） 得到的结果，让上层按错误路径处理。from None 的作用是：抑制异常的链式上下文（chained exception context），让最终抛出的 SessionBusy 看起来像是一个"干净"的、与原始异常无关的错误。
                 raise SessionBusy(f"session {self.h.name} is already running in another Freehand process") from None
             # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
             try:
                 # 逐项产出 空值，由调用方按需消费。
                 yield
             finally:
-                # fcntl.flock：执行flock，传入 f, fcntl.LOCK_UN。
+                # fcntl.flock：执行flock，传入 f, fcntl.LOCK_UN。fcntl.LOCK_UN 是 flock 的解锁常量，用于主动释放之前通过 LOCK_EX 或 LOCK_SH 获取的锁
                 fcntl.flock(f, fcntl.LOCK_UN)
 
     # ---- loop ----------------------------------------------------------------------------------------------------------- #
@@ -3239,29 +3239,28 @@ class Agent:
         """Interactive: add the person's message (and any images) and run one turn. Returns (status, summary or reply
         text). A turn the person stops is tidied here (*on_cancel*, by default interrupted()) before Cancelled or
         KeyboardInterrupt goes on to the caller."""
-        # 进入受管理区域：调用 self._session_lock 得到的结果；退出时由上下文管理器收尾。
+        # 这里的 session lock 主要是会话文件的互斥锁：防止另一个 Freehand 进程同时修改同一会话的历史和状态。它不会锁住键盘，也不会暂停当前进程里的界面线程。
         with self._session_lock():
-            # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
+            # 大致是这样工作的：1. submit() 拿到会话锁，开始处理这一轮。2. 界面仍能接收按键。用户按 Esc 时，界面调用 agent.cancel()；它不需要拿 session lock，而是通过线程安全的取消事件通知正在运行的submit()。3. submit() 检查到取消事件后结束这一轮，随后释放会话锁。因此，锁防的是另一个进程同时操作会话文件；取消事件处理的是当前进程中，用户要求停止正在运行的操作。
             try:
-                # self.sync：执行sync，传入 。
+                # sync() 会检查同一会话的历史是否被另一个 Freehand 进程保存更新；确认 meta.json 记录的哈希和 transcript.json 内容一致后，就重新加载会话状态。
                 self.sync()                 # first, so that a stop before the turn began tidies the session as it is
-                # 分支条件：clear_cancel。
                 if clear_cancel:
                     # self.reset_cancel：执行重置取消，传入 。
                     self.reset_cancel()
-                # self._check_cancel：在继续昂贵操作前响应用户取消。
+                # clear() 清掉旧的取消信号后，用户仍可能马上再次按 Esc，把信号重新设为“已取消”。 _check_cancel() 会再调用 is_set()，确认这次提交开始前有没有新的取消请求。如果有，就抛出 Cancelled，停止这次操作。若取消发生在这次检查之后，执行过程也会在后续检查点或中断回调里响应它
                 self._check_cancel()
-                # self.load_transcript_if_edited：接纳磁盘历史的有效编辑，保持下一次请求与文件一致。
+                # self.load_transcript_if_edited：加载编辑的会话历史，保持下一次请求与文件一致。
                 self.load_transcript_if_edited(when="between turns")    # e.g. edited by the person with /context
                 # self.flush_notes：将排队说明合并到历史。
                 self.flush_notes()
-                # self.items.append：追加到集合，留给后续步骤处理。
+                # 添加本轮输入文本和本次的图片（之前统计的都是历史的信息，用来更新状态、前台估算显示等）
                 self.items.append(self.provider.user([{"type": "input_text", "text": text}, *(images or [])]))
                 # self.journal：追加事件日志，供历史回放与诊断使用。
                 self.journal("user", text=text, images=len(images or []))
                 # 更新 self.meta['status']，写入 文本 'running'。
                 self.meta["status"] = "running"
-                # self.save_transcript：把下一次模型要使用的历史持久化。
+                # 保存下一次请求的工作历史，同时维护编辑检测信息和最后可用备份。
                 self.save_transcript()
                 # status：操作状态；此处设为 调用 self.run_turn 得到的结果。
                 # summary：摘要或简要状态；此处设为 调用 self.run_turn 得到的结果。
@@ -3274,17 +3273,17 @@ class Agent:
                 (on_cancel or self.interrupted)()
                 # 继续向上抛出当前异常，保留原始错误上下文。
                 raise
-            # 更新 self.meta['status']，写入 按 status 属于 包含 2 项的元组 选择两个候选值之一。
+            # 更新 self.meta['status']
             self.meta["status"] = "idle" if status in ("replied", "done") else status
             # 更新 self.meta['finish_summary']，写入 按 status 属于 包含 2 项的元组 选择两个候选值之一。
             self.meta["finish_summary"] = None if status in ("replied", "done") else summary
-            # 分支条件：status 等于 文本 'error'。
+            # 
             if status == "error":
                 # self.journal：追加事件日志，供历史回放与诊断使用。
                 self.journal("turn_end", status=status, summary=summary)
             # self.save_meta：保存计数和状态，供恢复会话读取。
             self.save_meta()
-            # 将 包含 2 项的元组 返回给调用方；本函数到此结束。
+            # 
             return status, summary
 
     # interrupted：记录当前提交被中断，并整理恢复所需状态。
@@ -3330,15 +3329,15 @@ class Agent:
         # empty_replies：连续空回复次数，防止无进展请求无限继续；此处设为 0。
         empty_replies = 0
 
-        # progress：可选进度提醒器；此处设为 按 从 self.cfg 读取键 'progress_updates'，缺失时得到 None… 选择两个候选值之一。
+        # 按配置决定是否创建进度提醒计时器：启用时，progress 会跟踪模型多久没给用户可见的文字进度；关闭时设为 None，后续就跳过提醒逻辑。
+        # 循环中如果模型连续多次只调用工具、没说可见进度，或沉默达到一定时间，progress.note() 会生成一条提醒，加入下一次请求，让模型简短告知用户进展。提醒次数有限；模型给出可见文字回复后，计时会重置。
+        # 它是为了避免长任务期间模型一直调用工具、用户很久看不到进展。沉默达到一定次数或时长后，Freehand 会提醒模型给用户一句简短状态更新；最多提醒几次。
         progress = _progress.Reminder() if self.cfg.get("progress_updates") is True else None
 
         # 是否达到了阈值并进行了上下文压缩
         # overflow_compacted：本次循环是否已因窗口溢出尝试压缩，避免重复压缩重试；此处设为 假值 False。
         overflow_compacted = False
 
-        # while 循环 直到退出
-        # 循环条件：真值 True；退出由条件变化、break 或返回控制。
         while True:
 
             # m：当前元数据或正则匹配结果；此处设为 self.meta。
@@ -3362,17 +3361,17 @@ class Agent:
             self._check_cancel()
 
             # 加载会话历史
-            # self.load_transcript_if_edited：接纳磁盘历史的有效编辑，保持下一次请求与文件一致。
+            # run_turn() 每次循环开头还会检查：工具执行期间可能有人改了历史，下一次模型请求前需要接纳新编辑。工具执行后也有一次 when="mid-turn" 检查，用来合并编辑内容和本轮刚产生的模型回复、工具结果。
             self.load_transcript_if_edited()
 
-            # Older histories and offline edits may still refer to local files. Freeze them before the first send.
-            # frozen：本地图片冻结后的历史，避免同路径文件变化影响会话；此处设为 调用 _images.capture（self） 得到的结果。
+            # _images.capture(self) 会检查 self.items 里的用户图片，把本地图片文件固定成会话内的图片快照，避免原文件之后被改动或删掉，导致旧历史里的图片含义变了。
+            # 就是给本地图片存了一个会话内快照。历史里保存哈希引用，图片字节保存在 image-blobs/<哈希>；以后原文件变了，旧会话仍能取到当时那张图。
             frozen = _images.capture(self)
 
-
-            # 分支条件：frozen 不是同一对象 self.items。
+            # 这段是在判断 capture() 有没有把历史里的本地图片路径换成快照引用
+            # frozen is not self.items：capture() 返回了一个新列表，说明至少有一处图片内容被替换了
             if frozen is not self.items:
-                # self.items：当前服务商原生格式的模型历史，下一次请求以它为基础；此处设为 frozen。
+                # 然后用新列表更新 self.items，并调用 save_transcript()，把快照引用写进 transcript.json
                 self.items = frozen
                 # self.save_transcript：把下一次模型要使用的历史持久化。
                 self.save_transcript()
@@ -3380,25 +3379,24 @@ class Agent:
             self.flush_notes()
 
 
-            # 遍历 调用 self.take_pending 得到的结果；逐项处理以保留条目之间的对应关系。
-            # 循环变量 text：当前文本。
-            # 循环变量 images：随消息携带的图片。
+            # 这里处理的是本轮运行期间后来排队的输入，不是 submit() 刚加入的那条用户消息
+            # submit() 已经把当前输入直接加进 self.items，然后才调用 run_turn()。但模型正在处理、或工具正在运行时，用户还可以继续发消息；这些消息先放在单独的 self._inbox 队列里。take_pending() 把队列里的消息和图片一起取出来，这段循环再把它们追加到 self.items，让接下来的模型请求能看到。
+            # transcript 里确实可能同时有 base64 和哈希引用。目前代码采用的是按来源处理：内联 base64 已经自带图片内容，可以独立保留；本地路径依赖外部文件，所以要冻结成会话快照。这样能保证两种输入都可用，但没有把所有图片统一成一种存储形式。
+            # 统一存成哈希引用也可以，优点是 transcript 更小、格式更一致；代价是每次遇到内联图片都要解码并写入 blob，读取时再展开，而且还要兼容不同服务商历史里的图片结构。代码看起来只给本地路径做了快照，这更像是范围较窄的实现选择，不是“所有图片都必须按两种形式存”的要求。
+            # 
             for text, images in self.take_pending():
                 # self.items.append：追加到集合，留给后续步骤处理。
                 self.items.append(self.provider.user([{"type": "input_text", "text": text}, *images]))
                 # self.journal：追加事件日志，供历史回放与诊断使用。
                 self.journal("user", text=text, queued=True, images=len(images))
-                # self.observe：向界面观察器发送事件。
                 self.observe("delivered", text=text, images=images)
 
             # 轮次+1
-            # 更新 m['turn']：m['turn'] += 1；在原有值上应用本次变化。
             m["turn"] += 1
 
             # 未压缩过则执行一遍 compact_context
-            # 分支条件：overflow_compacted 不成立。
             if not overflow_compacted:
-                # self.compact_context：执行压缩上下文，传入 。
+                # compact_context() 在对话历史太长时做压缩：让模型把较早的对话总结成一段，再保留最近的对话，用“总结 + 最近内容”替换原历史，并把原历史归档。如果没达到压缩条件，或总结失败、压缩后没有变短，就不替换历史。
                 self.compact_context()
 
             # 检车一次是否超过最大使用阈值（可能压缩也耗费token)

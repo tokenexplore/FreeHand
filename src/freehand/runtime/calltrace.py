@@ -187,7 +187,7 @@ class Trace:
         # 将 self.n 返回给调用方；本函数到此结束。
         return self.n
 
-    # response：记录一次请求的结束状态及用量，区分成功和失败尝试。
+    # 处理模型响应结果
     # 参数 n：数量或长度。
     # 参数 ok：是否成功。
     # 参数 fields：附加字段字典。
@@ -197,7 +197,7 @@ class Trace:
             # 更新 fields['output']，写入 遍历并筛选后生成 self.put(it)。
             # 推导式变量 it：从 fields['output'] 逐项取得；仅在本推导式中使用。
             fields["output"] = [self.put(it) for it in fields["output"]]
-        # self._write：执行写入，传入 按字段组织的字典。
+        # self._write：执行写入，传入 按字段组织的字典。在这个项目里，now() 内部就是 return time.time()，所以当前两者没有区别：都返回 Unix 时间戳，单位是秒
         self._write({"n": n, "kind": "response", "ts": round(time.time(), 3), "ok": ok, **fields})
 
     # note：说明；封装请求级跟踪中的这一处理环节。

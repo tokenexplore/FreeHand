@@ -109,7 +109,7 @@ class StreamStalled(TimeoutError):
 
 
 # iter_sse：逐行拼装 SSE 事件；空行表示一个事件结束，网络分片不等于事件边界。
-# 参数 lines：文本行集合。
+# 把网络收到的字节行解析成 (event, data) 事件对：读取 event: 和 data: 字段，遇到空行就认为一个 SSE 事件结束并产出；以 : 开头的注释/心跳行会跳过。它只负责拆分 SSE 格式，不判断模型响应成功还是失败；后续由 read_stream() 处理这些事件。
 def iter_sse(lines: Any) -> Iterator[tuple[str | None, str]]:
     """(event, data) pairs from a server-sent-events byte stream."""
     # event：当前事件；此处设为 空值 None。
@@ -225,17 +225,17 @@ def check_json_reply(data: Any, complete: Callable[[dict[str, Any]], bool]) -> d
     200 body, or a connection cut short leaves a body that parses but is not a finished response: an "error" body is
     a StreamFailure, anything *complete* does not accept a StreamInterrupted, so the call is retried rather than a
     partial reply kept in the transcript."""
-    # 分支条件：调用 isinstance（data, dict） 得到的结果 不成立。
+
     if not isinstance(data, dict):
         # 抛出 调用 StreamInterrupted（按变量插值得到的文本） 得到的结果，让上层按错误路径处理。
         raise StreamInterrupted(f"the API returned {type(data).__name__} instead of a response object")
-    # 分支条件：从 data 读取键 文本 'error'，缺失时得到 None。
+    # 错误响应处理
     if data.get("error"):
         # err：错误信息；此处设为 按 调用 isinstance（data 中 'error' 对应的部分, dict） 得到… 选择两个候选值之一。
         err = data["error"] if isinstance(data["error"], dict) else {"message": str(data["error"])}
         # 抛出 调用 StreamFailure（从 err 读取键 'code'，缺失时得到 None 或 从 err 读取键 'type'，…） 得到的结果，让上层按错误路径处理。
         raise StreamFailure(err.get("code") or err.get("type"), json.dumps({"error": err}))
-    # 分支条件：调用 complete（data） 得到的结果 不成立。
+    # 未完成
     if not complete(data):
         # 抛出 调用 StreamInterrupted（由 'the API returned an unfinished response: ' +…） 得到的结果，让上层按错误路径处理。
         raise StreamInterrupted("the API returned an unfinished response: " + json.dumps(data)[:500])
@@ -294,9 +294,9 @@ def _retry_after(headers: Any) -> float | None:
 # response_timeout：响应超时；封装模型协议适配中的这一处理环节。
 # 参数 agent：当前 Agent 实例。
 def response_timeout(agent: Any) -> float:
-    # value：当前待处理的值；此处设为 从 agent.cfg 读取键 文本 'stream_idle_timeout_ms'，缺失时得到 None。
+    # 流式超时时间配置
     value = agent.cfg.get("stream_idle_timeout_ms")
-    # 将 调用 max（0.001, 由 float(300000 if value is None else val…） 得到的结果 返回给调用方；本函数到此结束。
+    # 默认5分钟，不低于1毫秒
     return max(0.001, float(300000 if value is None else value) / 1000)
 
 
@@ -589,34 +589,34 @@ class Responses:
         # 将 body 返回给调用方；本函数到此结束。
         return body
 
-    # send：按当前协议发送模型请求，并归一化响应与用量。
+    # send：模型send实现，调用点：agent.py#_send_once，也是http send的实现，内部分支websocket实现
     # 参数 agent：当前 Agent 实例。
     # 参数 token：当前认证令牌或协议标记。
     # 参数 kind：条目或事件类型。
     def send(self, agent: Any, token: str | None, kind: str) -> dict[str, Any]:
-        # cfg：运行配置；此处设为 agent.cfg。
         cfg = agent.cfg
-        # body：请求、响应或文档正文；此处设为 调用 self.body（agent, kind 等于 文本 'chatgpt'） 得到的结果。
+        # body：请求，调用 self.body（agent, kind 等于 文本 'chatgpt'）
         body = self.body(agent, kind == "chatgpt")
         # headers：HTTP 请求或响应头；此处设为 按字段组织的字典。
         headers = {"Content-Type": "application/json"}
-        # 分支条件：token。
+        # 设置token
         if token:
             # 更新 headers['Authorization']，写入 按变量插值得到的文本。
             headers["Authorization"] = f"Bearer {token}"
-        # 分支条件：从 cfg 读取键 文本 'prompt_cache_key'，缺失时用 真值 True。
+        # prompt_cache_key 控制是否把当前会话的固定 ID 发给服务商，帮助它识别同一会话的请求并复用提示词缓存。
+        # 在 Responses.send() 里，启用时会把 session_id 放进请求体的 prompt_cache_key 字段；还会在请求头加一个 session_id。默认启用，配置为 false 时这两项都不加。它只是给服务商一个缓存关联键，不会在本地缓存提示词或改变对话内容
         if cfg.get("prompt_cache_key", True):
-            # Session affinity. Without this header the ChatGPT sign-in route sent each call to a different cache:
-            # 0 of 4 calls hit it on a 8K-token prefix; with it, 98% of the prefix was cached (2026-10-11).
-            # 更新 headers['session_id']，写入 转换成文本（调用 uuid.UUID（agent.meta 中 'session_id' 对应的部分） 得…）。
+            # 同一个会话内是固定的。新会话创建时生成一次 UUID，并保存到 meta.json；恢复会话时再从 meta.json 读回来
+            # uuid.UUID(agent.meta["session_id"]) 只是把保存的 ID 转成标准 UUID 格式，并没有重新生成。不同会话会有不同 ID
+            # 
             headers["session_id"] = str(uuid.UUID(agent.meta["session_id"]))
-        # url：目标 URL；此处设为 由 str(cfg['api_base']).rstrip('/') + '/responses' 计算得到的值。
+        # url：目标 URL
         url = str(cfg["api_base"]).rstrip("/") + "/responses"
         # agent.sending：执行sending，传入 body, 文本 'input'。
         agent.sending(body, "input")
-        # 分支条件：调用 self.steerable（agent） 得到的结果。
+        # 分支条件：决定用不用 WebSocket 发送这次 Responses 请求
         if self.steerable(agent):
-            # ws：ws；此处设为 调用 _wsclient 得到的结果。
+            # ws客户端
             ws = _wsclient()
             # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
             try:
@@ -636,20 +636,20 @@ class Responses:
             except (ws.Closed, OSError, TimeoutError) as exc:
                 # agent._check_cancel：在继续昂贵操作前响应用户取消。
                 agent._check_cancel()
-                # Corporate proxies or firewalls often block WebSocket upgrades or direct TCP; fall back to HTTP SSE.
                 # agent.fallback_http：执行备用HTTP，传入 按变量插值得到的文本。
                 agent.fallback_http(f"WebSocket connection failed ({exc}).")
-        # 更新 agent._last_transport，写入 文本 'http'。
+
+        # 最近协议是http
         agent._last_transport = "http"
-        # 更新 agent._response_started，写入 假值 False。
+        # 更新 agent._response_started，写入 假值 False。_post内会写成True
         agent._response_started = False
         # out：逐步构建的输出；此处设为 调用 _post（agent, url） 得到的结果。
         # 回调参数 resp：服务端响应对象；调用匿名函数时才传入。
         out = _post(agent, url, headers, body, lambda resp: read_stream(resp, agent._on_stream))
-        # read_stream returns only a completed or incomplete response; a service that ignored "stream" (or a JSON
-        # route) answers with one object, which must be one too.
         # 将 调用 check_json_reply（out, 延后调用的匿名函数） 得到的结果 返回给调用方；本函数到此结束。
-        # 回调参数 d：当前目录或记录；调用匿名函数时才传入。
+        # 验非流式返回的结构与完成状态，避免把服务端错误包装成成功响应。
+        # incomplete 描述的是模型响应的结束状态：响应没正常完成，比如达到输出上限；它不说明数据是通过流式还是非流式传输
+        # 这个对象可能来自非流式 JSON，也可能是流式读取后整理出来的结果；只要状态是 incomplete 且结构有效，就会交给上层处理。
         return check_json_reply(out, lambda d: d.get("status") in ("completed", "incomplete")
                                 and isinstance(d.get("output", []), list))
 
@@ -697,7 +697,7 @@ class Responses:
         # 进入受管理区域：调用 _SocketTracker（agent） 得到的结果；退出时由上下文管理器收尾。
         # 区域变量 tracker：跟踪活动套接字或请求的对象，供取消操作使用。
         with _SocketTracker(agent) as tracker:
-            # 更新 agent._last_transport，写入 文本 'websocket'。
+            # 更新 agent._last_transport
             agent._last_transport = "websocket"
             # ws：ws；此处设为 调用 ws_mod.WebSocket（按 调用 url.startswith（'http'） 得到的结果 选择两个候选值之一, he…） 得到的结果。
             ws = ws_mod.WebSocket("ws" + url[len("http"):] if url.startswith("http") else url, headers,
@@ -913,17 +913,17 @@ class Responses:
         return result
 
 
-# _wsclient：wsclient；封装模型协议适配中的这一处理环节。
+# 它还把导入延迟到真的要用 WebSocket 时才做。这个写法确实有点绕；而且 except ImportError 范围较宽，若 wsclient 自己内部导入依赖失败，也可能误走第二种导入。这里是兼容两种部署方式的折中。
 def _wsclient() -> Any:
-    # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
     try:
-        # 依赖在本区域集中引入；运行时模块优先使用标准库，便于复制到任务容器执行。
+        # 先相对导入，失败后再普通导入
+        # 这是为了兼容两种运行方式：
+        # - FreeHand 正常作为包运行时，用 from . import wsclient。
+        # - runtime 文件被单独放进 benchmark 容器运行时，没有包上下文，相对导入会失败，就用 import wsclient 从同目录加载。
         from . import wsclient
-    # 捕获 ImportError，在此执行对应的处理策略。
     except ImportError:                  # the runtime run as a script: its own directory holds the siblings
-        # 依赖在本区域集中引入；运行时模块优先使用标准库，便于复制到任务容器执行。
         import wsclient  # type: ignore[no-redef]
-    # 将 wsclient 返回给调用方；本函数到此结束。
+
     return wsclient
 
 
@@ -1027,10 +1027,10 @@ class _SocketTracker:
 _KEEPALIVE_DATA = re.compile(rb'data:\s*\{\s*"type"\s*:\s*"(?:ping|keepalive)"')
 
 
-# _StallWatch：集中管理StallWatch相关状态与操作。
+# _StallWatch：_StallWatch 是流式响应的“有效内容停滞监视器”：它只在收到真正的响应数据时重置计时，SSE ping/keepalive 不算；如果超过设定时间都没有新内容，就让 _SocketTracker 关闭连接，并报告 StreamStalled。
+# 它补充了普通 socket 空闲超时：服务端即使一直发心跳、却不给实际响应内容，也不会让请求无限挂着
 class _StallWatch:
     """The idle limit of a stream, counted in reply data rather than in bytes.
-
     The socket timeout is reset by anything that arrives, and a service (or a proxy in front of it) that has stopped
     producing a reply can go on sending keep-alives for hours: SSE comments, ping events, WebSocket pings. The call
     then neither fails nor is retried, and the session waits until the person stops it. data() is called for what
@@ -1150,10 +1150,11 @@ class _StallWatch:
 
 
 # _abortable_opener：可中断opener；封装模型协议适配中的这一处理环节。
-# 参数 tracker：跟踪活动套接字或请求的对象，供取消操作使用。
+# 参数 tracker：跟踪活动套接字或请求的对象，供取消操作使用。让 _SocketTracker 拿到这次 HTTP/HTTPS 请求创建的底层 socket
+# 自定义了 urllib 的 HTTP/HTTPS handler 和连接类，在连接建立时把 socket 注册到 tracker。这样用户取消请求，或流式响应长时间没产生有效内容时，tracker 就能关闭 socket，把正在阻塞的连接或读取打断。
+# 它也顺手处理了不同 Python 版本下 HTTPS handler 的兼容问题。核心作用是让网络请求可以被主动中断
 def _abortable_opener(tracker: _SocketTracker) -> urllib.request.OpenerDirector:
     # wrap_create：包装创建；封装模型协议适配中的这一处理环节。
-    # 参数 orig：orig。
     def wrap_create(orig: Any) -> Any:
         # create：创建；封装模型协议适配中的这一处理环节。
         # 参数 args：解析后的参数。
@@ -1170,7 +1171,6 @@ def _abortable_opener(tracker: _SocketTracker) -> urllib.request.OpenerDirector:
         def connect(self) -> None:
             # self._create_connection：创建连接；此处设为 调用 wrap_create（self._create_connection） 得到的结果。
             self._create_connection = wrap_create(self._create_connection)
-            # super().connect：执行连接，传入 。
             super().connect()
 
     # _HTTPSConn：集中管理HTTPSConn相关状态与操作。
@@ -1295,36 +1295,36 @@ def _hook_httpx_sockets(client: Any, tracker: _SocketTracker) -> None:
 # 参数 read_stream：读取流式数据。
 def _post(agent: Any, url: str, headers: dict[str, str], body: dict[str, Any], read_stream: Any) -> dict[str, Any]:
     """POST a JSON body; read a stream when one was asked for (the ChatGPT route sends no Content-Type), else JSON."""
-    # req：当前请求；此处设为 调用 urllib.request.Request（url） 得到的结果。
+    # 构造post请求
     req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST", headers=headers)
-    # 分支条件：调用 req.has_header（文本 'User-agent'） 得到的结果 不成立。
+    # 设置user-agent
     if not req.has_header("User-agent"):
         # req.add_header：执行加入header，传入 文本 'User-Agent', agent.user_agent。
         req.add_header("User-Agent", agent.user_agent)
-    # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
+
     try:
-        # 进入受管理区域：调用 _SocketTracker（agent） 得到的结果；退出时由上下文管理器收尾。
+
         # 区域变量 tracker：跟踪活动套接字或请求的对象，供取消操作使用。
         with _SocketTracker(agent) as tracker:
-            # 进入受管理区域：调用 _abortable_opener(tracker).open（req） 得到的结果；退出时由上下文管理器收尾。
             # 区域变量 resp：服务端响应对象。
+            # 这里的 timeout 主要是连接或等待下一批网络数据时的空闲超时，不是整次模型请求从开始到结束的总时限。流只要持续有数据到达，即使整次响应超过 5 分钟，也不会仅因为总时长超限而超时；如果等待数据超过这个时长，才会触发超时。连接阶段也会受这个 timeout 约束
             with _abortable_opener(tracker).open(req, timeout=response_timeout(agent)) as resp:
-                # 更新 agent._response_started，写入 真值 True。
                 agent._response_started = True
-                # 更新 agent._resp，写入 resp。
+                # 原始响应
                 agent._resp = resp
-                # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
                 try:
                     # ctype：ctype；此处设为 从 resp.headers 读取键 文本 'Content-Type'，缺失时得到 None 或 文本 ''。
                     ctype = resp.headers.get("Content-Type") or ""
-                    # 分支条件：文本 'event-stream' 属于 ctype 或 （从 body 读取键 'stream'，缺失时得到 None 且 'json' 不属于 ctype）。
+                    # 判断响应要不要按 SSE 流来读
+                    # - ctype 含 event-stream：服务端明确说返回的是事件流，按流读取。
+                    # - 或者请求本来要求流式（body["stream"] 为真），而响应类型又不是 JSON：即使服务端没正确标注 event-stream，也按流读取
                     if "event-stream" in ctype or (body.get("stream") and "json" not in ctype):
-                        # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
+
                         try:
-                            # 进入受管理区域：调用 _StallWatch（tracker, 调用 stall_timeout（agent） 得到的结果） 得到的结果；退出时由上下文管理器收尾。
+
                             # 区域变量 watch：监视器。
                             with _StallWatch(tracker, stall_timeout(agent)) as watch:
-                                # 将 调用 read_stream（调用 watch.lines（resp） 得到的结果） 得到的结果 返回给调用方；本函数到此结束。
+                                # 调用 read_stream
                                 return read_stream(watch.lines(resp))
                         # 捕获 StreamFailure，在此执行对应的处理策略。
                         # 异常变量 exc：保留本次失败原因，供此处理分支使用。
@@ -1335,7 +1335,7 @@ def _post(agent: Any, url: str, headers: dict[str, str], body: dict[str, Any], r
                                 exc.retry_after = _retry_after(resp.headers)
                             # 继续向上抛出当前异常，保留原始错误上下文。
                             raise
-                    # 将 解析 JSON 文本：json（把字节解码为文本：resp.read()（文本 'utf-8'）） 返回给调用方；本函数到此结束。
+                    # - 否则按普通 JSON 响应处理
                     return json.loads(resp.read().decode("utf-8"))
                 finally:
                     # 更新 agent._resp，写入 空值 None。
@@ -1566,42 +1566,42 @@ def _mistral_id(raw: Any, mapping: dict[str, str]) -> str:
     return cand
 
 
-# _merge_stream_list：把按索引到达的增量字段合并为完整条目，保留分片工具参数。
-# 参数 acc：acc。
-# 参数 incoming：incoming。
+# 把分多次到达的结构化列表片段拼成完整列表。它
+# 用 index 和 type 判断片段是否属于已有条目；属于就把 text、summary、data、signature 等字符串字段接起来，并更新其他字段；不属于就新增条目。
+# 这里主要用于合并流式返回的 reasoning_details。
+# 比如服务商把同一条 reasoning detail 分两段发来：
+# acc = []
+# _merge_stream_list(acc, [{"index": 0, "type": "reasoning.text", "text": "先看"}])
+# _merge_stream_list(acc, [{"index": 0, "type": "reasoning.text", "text": "一下"}])
+# 合并后 acc 是：[{"index": 0, "type": "reasoning.text", "text": "先看一下"}]
+# 第二段的 index 和 type 都对得上，所以把 text 接到已有条目后面。若来了新 index 或不同 type，就会作为新条目追加。
+# 还有这样进行响应的感觉很奇怪，那有可能text和reason混合分段来的吗？有可能。流里可以交替发普通 content、reasoning_content 和 reasoning_details 的片段。
+# 代码分别累积它们：普通文本拼进 content，推理文本拼进 reasoning_content，结构化细节交给 _merge_stream_list()。所以每个字段内部的片段顺序会保留，但不同字段之间“谁先谁后”的交错顺序不会保留；最终消息里它们是分开的字段。
 def _merge_stream_list(acc: list[dict[str, Any]], incoming: Any) -> None:
     """Accumulate streamed indexed dicts (such as OpenRouter `reasoning_details`)."""
-    # 分支条件：调用 isinstance（incoming, list） 得到的结果 不成立。
     if not isinstance(incoming, list):
-        # 将 空值 返回给调用方；本函数到此结束。
         return
+    
     # 遍历 incoming；逐项处理以保留条目之间的对应关系。
-    # 循环变量 item：当前条目。
     for item in incoming:
-        # 分支条件：调用 isinstance（item, dict） 得到的结果 不成立。
         if not isinstance(item, dict):
-            # 跳过本轮余下步骤，回到当前循环顶部处理下一次。
             continue
-        # idx：当前索引；此处设为 从 item 读取键 文本 'index'，缺失时得到 None。
+
+        # 正常协议里同一个 index 应该一直代表同一种 type，这样后续片段才能并到同一项
         idx = item.get("index")
-        # 分支条件：调用 isinstance（idx, int） 得到的结果 且 0 不大于 idx，且 小于 计算长度（acc） 且 从 acc[idx] 读取键 'type'，缺失时得到 None 等于 从 it…。
         if isinstance(idx, int) and 0 <= idx < len(acc) and acc[idx].get("type") == item.get("type"):
             # cur：cur；此处设为 acc 中 idx 对应的部分。
             cur = acc[idx]
             # 遍历 调用 item.items 得到的结果；逐项处理以保留条目之间的对应关系。
-            # 循环变量 k：遍历时的键或位置。
-            # 循环变量 v：遍历时对应的值。
+
             for k, v in item.items():
                 # 分支条件：k 属于 包含 4 项的元组 且 调用 isinstance（v, str） 得到的结果。
                 if k in ("text", "summary", "data", "signature") and isinstance(v, str):
-                    # 更新 cur[k]，写入 由 str(cur.get(k) or '') + v 计算得到的值。
+                    # 同类属性拼接
                     cur[k] = str(cur.get(k) or "") + v
-                # 分支条件：v 不是同一对象 空值 None。
                 elif v is not None:
-                    # 更新 cur[k]，写入 v。
                     cur[k] = v
-        else:
-            # acc.append：追加到集合，留给后续步骤处理。
+        else: # 不过这段代码遇到同 index、不同 type 时不会 continue 丢掉片段，而是把它当成新条目追加，避免把不同类型的数据硬合并。这样确实可能出现重复 index；代码没有专门报错或修复，基本依赖服务商按协议稳定地返回 index/type。
             acc.append(dict(item))
 
 
@@ -2093,8 +2093,8 @@ class Chat:
         return out
 
     # read_stream：读取完整 SSE 生命周期；HTTP 200 后的错误事件与缺失结束事件仍按失败处理。
-    # 参数 lines：文本行集合。
-    # 参数 agent：当前 Agent 实例。
+    # 它会持续读取并处理流里的事件，把文本、推理内容和工具调用分片逐步拼起来，通常读到 [DONE] 就结束。
+    # 如果流断开时既没有 [DONE]，也没读到 finish_reason，它会抛出 StreamInterrupted。读完后才组装最终响应对象返回
     def read_stream(self, lines: Any, agent: Any) -> dict[str, Any]:
         # content：消息或文件内容；此处设为 文本 ''。
         # reasoning：推理；此处设为 文本 ''。
@@ -2112,6 +2112,8 @@ class Chat:
         # started_reasoning：开始时间推理；此处设为 假值 False。
         started_reasoning = False
         # refused：拒绝；此处设为 假值 False。
+        # 记录流中是否出现过拒绝信号：只要某个内容片段带了 delta["refusal"]，就保持为 True。
+        # 读完整条流后，它会把这个标记放进最终响应的 refusal 字段；如果结束原因是 content_filter，也会设置这个字段。之后 Agent 据此识别模型拒绝，而不是把它当普通回答处理。
         refused = False
         # 遍历 调用 iter_sse（lines） 得到的结果；逐项处理以保留条目之间的对应关系。
         # 循环变量 _event：当前事件。
@@ -2119,11 +2121,9 @@ class Chat:
         for _event, data in iter_sse(lines):
             # 分支条件：移除首尾指定字符：data 等于 文本 '[DONE]'。
             if data.strip() == "[DONE]":
-                # 更新 done，采用 真值 True。
                 done = True
-                # 结束当前循环，转到循环后面的处理。
                 break
-            # 把可能失败的操作放在 try 中，后面的 except 按异常类型选择恢复或报错路径。
+
             try:
                 # chunk：本次读到的数据片段；此处设为 解析 JSON 文本：json（data）。
                 chunk = json.loads(data)
@@ -2135,112 +2135,111 @@ class Chat:
             if chunk.get("error"):
                 # err：错误信息；此处设为 按 调用 isinstance（chunk 中 'error' 对应的部分, dict） 得… 选择两个候选值之一。
                 err = chunk["error"] if isinstance(chunk["error"], dict) else {"message": str(chunk["error"])}
-                # 抛出 调用 StreamFailure（从 err 读取键 'code'，缺失时得到 None 或 从 err 读取键 'type'，…） 得到的结果，让上层按错误路径处理。
                 raise StreamFailure(err.get("code") or err.get("type"), json.dumps({"error": err}))
-            # 更新 model，采用 从 chunk 读取键 文本 'model'，缺失时得到 None 或 model。
+
             model = chunk.get("model") or model
-            # 分支条件：从 chunk 读取键 文本 'usage'，缺失时得到 None。
             if chunk.get("usage"):
-                # 更新 usage，采用 chunk 中 文本 'usage' 对应的部分。
                 usage = chunk["usage"]
-            # 遍历 从 chunk 读取键 文本 'choices'，缺失时得到 None 或 空列表；逐项处理以保留条目之间的对应关系。
+
             # 循环变量 choice：选项。
             for choice in chunk.get("choices") or []:
                 # delta：delta；此处设为 从 choice 读取键 文本 'delta'，缺失时得到 None 或 空字典。
                 delta = choice.get("delta") or {}
                 # 更新 refused，采用 refused 或 转换成真假值（从 delta 读取键 'refusal'，缺失时得到 None）。
                 refused = refused or bool(delta.get("refusal"))
-                # 分支条件：从 delta 读取键 文本 'reasoning_details'，缺失时得到 None。
+                # 处理推理信息：reasoning_details reasoning_content reasoning 三种可能
+                # 最终文本放进 assistant 消息的 reasoning_content，结构化列表则单独放进 reasoning_details。不同服务商可能只提供其中一类。
+                # 结构化的推理细节列表，不是单纯文本；代码会按索引把分片合并起来，保留额外字段
+                # reasoning_details 没有_on_stream呢？因为 reasoning_details 是结构化数据（例如带索引的细节或服务商附加字段），不是适合界面逐字显示的文本片段。Chat.read_stream() 先把它拼完整，最后放进 assistant 消息的 reasoning_details 字段；后续请求可能需要它来保持服务商要求的推理上下文。
                 if delta.get("reasoning_details"):
                     # _merge_stream_list：执行合并流式数据列表，传入 reasoning_details, delta 中 文本 'reasoning_details' 对应的部分。
                     _merge_stream_list(reasoning_details, delta["reasoning_details"])
-                # 分支条件：从 delta 读取键 文本 'reasoning_content'，缺失时得到 None 或 从 delta 读取键 文本 'reasoning'，缺失时得到 None。
+                
                 if delta.get("reasoning_content") or delta.get("reasoning"):
-                    # piece：片段；此处设为 从 delta 读取键 文本 'reasoning_content'，缺失时得到 None 或 从 delta 读取键 文本 'reasoning'，缺失…。
+                    # 适配不同服务商的推理字段
                     piece = delta.get("reasoning_content") or delta.get("reasoning")
                     # 分支条件：调用 isinstance（piece, str） 得到的结果。
                     if isinstance(piece, str):
                         # 分支条件：started_reasoning 不成立。
                         if not started_reasoning:
-                            # 更新 started_reasoning，采用 真值 True。
+                            # 设置推理开始
                             started_reasoning = True
-                            # agent._on_stream：执行响应流式数据，传入 文本 'response.reasoning_summary_part.added', 空字典。
+                            # agent._on_stream：执行响应流式数据
                             agent._on_stream("response.reasoning_summary_part.added", {})
-                        # 更新 reasoning：reasoning += piece；在原有值上应用本次变化。
+
                         reasoning += piece
-                        # agent._on_stream：执行响应流式数据，传入 文本 'response.reasoning_summary_text.delta', 按字段组织的字典。
+                        # 流式更新
                         agent._on_stream("response.reasoning_summary_text.delta", {"delta": piece})
-                # 分支条件：从 delta 读取键 文本 'content'，缺失时得到 None。
+
+                # 处理响应内容
                 if delta.get("content"):
-                    # 更新 content：content += delta['content']；在原有值上应用本次变化。
                     content += delta["content"]
                     # agent._on_stream：执行响应流式数据，传入 文本 'response.output_text.delta', 按字段组织的字典。
                     agent._on_stream("response.output_text.delta", {"delta": delta["content"]})
-                # 遍历 从 delta 读取键 文本 'tool_calls'，缺失时得到 None 或 空列表；逐项处理以保留条目之间的对应关系。
-                # 循环变量 tc：工具调用。
+                
+                # 处理 tool_calls
                 for tc in delta.get("tool_calls") or []:
-                    # slot：连接槽；此处设为 调用 calls.setdefault（转换成整数（从 tc 读取键 'index'，缺失时用 len(calls)）, 按字段组织的…） 得到的结果。
+                    # 为当前工具调用片段找到对应的“拼装槽位”；
+                    # - 用 tc["index"] 作为键；如果没有 index，就用当前 calls 字典的长度；
+                    # - 如果这个键还不存在，就创建一个空工具调用结构。
+                    # - slot 得到这个槽位里的字典，后面会把分段到达的 id、函数名和参数逐步填进去。
                     slot = calls.setdefault(int(tc.get("index", len(calls))),
                                             {"id": None, "type": "function", "function": {"name": "", "arguments": ""}})
-                    # 更新 slot['id']，写入 从 tc 读取键 文本 'id'，缺失时得到 None 或 slot 中 文本 'id' 对应的部分。
+
+                    # 同一个工具调用后续的片段用相同 index，就会继续填同一个 slot。
                     slot["id"] = tc.get("id") or slot["id"]
-                    # fn：待调用函数；此处设为 从 tc 读取键 文本 'function'，缺失时得到 None 或 空字典。
                     fn = tc.get("function") or {}
-                    # 更新 slot['function']['name']：slot['function']['name'] += fn.get('name') or ''；在原有值上应用本次变化。
+                    # name 这里接收的是流式增量片段，不是每次重复发送完整名称，所以要用 += 拼回完整函数名。
+                    # 例如服务商分两段发 "get_"、"weather"，最后 name 才变成 "get_weather"。arguments 也是同样的拼接方式。若服务商每段都重复发完整名称，确实会拼重；代码依赖它按增量格式返回。
                     slot["function"]["name"] += fn.get("name") or ""
-                    # 更新 slot['function']['arguments']：slot['function']['arguments'] += fn.get('arguments') or
-                    # ''；在原有值上应用本次变化。
                     slot["function"]["arguments"] += fn.get("arguments") or ""
-                    # Keep vendor tool-call fields (e.g. Gemini 2.5/3 `extra_content.google.thought_signature`).
-                    # 遍历 调用 tc.items 得到的结果；逐项处理以保留条目之间的对应关系。
-                    # 循环变量 k：遍历时的键或位置。
-                    # 循环变量 v：遍历时对应的值。
+
                     for k, v in tc.items():
-                        # 分支条件：k 不属于 包含 4 项的元组 且 v 不是同一对象 空值 None。
                         if k not in ("index", "id", "type", "function") and v is not None:
                             # 分支条件：调用 isinstance（v, dict） 得到的结果 且 调用 isinstance（从 slot 读取键 k，缺失时得到 None, dict） 得到的结果。
                             if isinstance(v, dict) and isinstance(slot.get(k), dict):
-                                # 更新 slot[k]，写入 按字段组织的字典。
+                                # 浅层字典合并：先复制 slot[k] 的键值，再合并 v；相同键由 v 的值覆盖。结果是一个新字典，赋回 slot[k]
                                 slot[k] = {**slot[k], **v}
                             else:
                                 # 更新 slot[k]，写入 v。
                                 slot[k] = v
                 # 更新 finish，采用 从 choice 读取键 文本 'finish_reason'，缺失时得到 None 或 finish。
                 finish = choice.get("finish_reason") or finish
-        # 分支条件：done 不成立 且 finish 是同一对象 空值 None。
+
+        # 未完成但事件ended
         if not done and finish is None:
-            # 抛出 调用 StreamInterrupted（文本 'the stream ended before its final chun…） 得到的结果，让上层按错误路径处理。
             raise StreamInterrupted("the stream ended before its final chunk")
-        # 分支条件：started_reasoning。
-        if started_reasoning:
-            # agent._on_stream：执行响应流式数据，传入 文本 'response.reasoning_summary_part.done', 空字典。
+
+        # 响应后处理
+        if started_reasoning: # 推理done
             agent._on_stream("response.reasoning_summary_part.done", {})
-        # agent._on_stream：执行响应流式数据，传入 文本 'response.output_item.done', 空字典。
-        agent._on_stream("response.output_item.done", {})
-        # agent._on_stream：执行响应流式数据，传入 文本 'response.completed', 空字典。
-        agent._on_stream("response.completed", {})
-        # msg：当前消息；此处设为 按字段组织的字典。
+
+        agent._on_stream("response.output_item.done", {}) # 输出done
+        agent._on_stream("response.completed", {}) # 响应完成
+
+        # output
         msg: dict[str, Any] = {"role": "assistant", "content": content or ("" if calls else None)}
-        # 分支条件：calls。
+
+        # 包含 calls
+        # tool_calls 也会先在本地按 index 拼接名称和参数，不会把每个片段交给 _on_stream()。
+        # 等整条响应读完，完整工具调用才返回给 run_turn() 解析和执行。这样可以避免拿尚未拼完的参数（通常还是不完整 JSON）去执行工具
         if calls:
-            # 更新 msg['tool_calls']，写入 遍历并筛选后生成 calls[i]。
             # 推导式变量 i：从 sorted(calls) 逐项取得；仅在本推导式中使用。
             msg["tool_calls"] = [calls[i] for i in sorted(calls)]
             # 遍历 同时取得序号和元素（msg 中 文本 'tool_calls' 对应的部分）；逐项处理以保留条目之间的对应关系。
-            # 循环变量 n：数量或长度。
-            # 循环变量 c：当前字符或组件。
             for n, c in enumerate(msg["tool_calls"]):
-                # 更新 c['id']，写入 c 中 文本 'id' 对应的部分 或 按变量插值得到的文本。
                 c["id"] = c["id"] or f"call_{n}"
-        # 分支条件：reasoning。
+
+        # 包含推理
         if reasoning:
-            # 更新 msg['reasoning_content']，写入 reasoning。
             msg["reasoning_content"] = reasoning
-        # 分支条件：reasoning_details。
+        # 包含 reasoning_details。
         if reasoning_details:
-            # 更新 msg['reasoning_details']，写入 reasoning_details。
             msg["reasoning_details"] = reasoning_details
+
         # 将 按字段组织的字典 返回给调用方；本函数到此结束。
+        # 方法最后返回的usage，使用的是最后一次赋值的，会不会有问题？一般不会。这个 Chat provider 在请求里设置了 stream_options: {"include_usage": True}，兼容的服务商通常会在流末尾给一个汇总用量 chunk；前面的 chunk 没有 usage。所以这里保留最后一次非空的 usage，拿到的是最终统计。如果某个服务商返回的是多段、彼此独立的增量用量，而不是汇总值，这种写法才可能漏算；代码假设遵循 Chat Completions 的用量返回方式。
+        # incomplete：在这个 Chat provider 里，只有流结束时的 finish_reason 是 "length"，才把最终 status 设为 "incomplete"；意思是输出撞到长度上限，被截断了。
         return {"output": msg, "usage": self.usage(usage), "model": model,
                 "status": "incomplete" if finish == "length" else "completed",
                 "refusal": {"type": "refusal"} if refused or finish == "content_filter" else None,
